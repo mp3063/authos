@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -35,10 +36,10 @@ use Tests\Integration\IntegrationTestCase;
  * - Comprehensive inline documentation
  * - RefreshDatabase trait for isolation
  */
-#[\PHPUnit\Framework\Attributes\Group('sso')]
-#[\PHPUnit\Framework\Attributes\Group('oidc')]
-#[\PHPUnit\Framework\Attributes\Group('critical')]
-#[\PHPUnit\Framework\Attributes\Group('integration')]
+#[Group('sso')]
+#[Group('oidc')]
+#[Group('critical')]
+#[Group('integration')]
 class SsoOidcFlowTest extends IntegrationTestCase
 {
     protected User $user;
@@ -67,23 +68,12 @@ class SsoOidcFlowTest extends IntegrationTestCase
                 'https://app.example.com/callback2',
                 'https://app.example.com/oauth/callback',
             ],
-        ]);
-
-        // Create OAuth client
-        $this->oauthClient = Client::create([
-            'name' => 'SSO OIDC Test Client',
-            'secret' => 'test-secret-oidc-123',
-            'redirect' => implode(',', $this->application->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        // Link OAuth client to application
-        $this->application->update([
-            'client_id' => $this->oauthClient->id,
             'client_secret' => 'test-secret-oidc-123',
+            'settings' => ['require_pkce' => false],
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
+
+        $this->oauthClient = Client::find($this->application->client_id);
     }
 
     // ============================================================

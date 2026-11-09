@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Token;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -45,24 +46,14 @@ class TokenManagementTest extends TestCase
             'name' => 'Token Test App',
             'organization_id' => $this->user->organization_id,
             'redirect_uris' => [$this->redirectUri],
-        ]);
-
-        $this->oauthClient = Client::create([
-            'name' => 'Token Test Client',
-            'secret' => 'test-secret-123',
-            'redirect' => $this->redirectUri,
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        $this->application->update([
-            'client_id' => $this->oauthClient->id,
             'client_secret' => 'test-secret-123',
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
+
+        $this->oauthClient = Client::find($this->application->client_id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_access_token_generation(): void
     {
         $tokens = $this->performOAuthFlow();
@@ -79,7 +70,7 @@ class TokenManagementTest extends TestCase
         $this->assertGreaterThan(0, $tokens['expires_in']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_refresh_token_flow(): void
     {
         $originalTokens = $this->performOAuthFlow();
@@ -111,7 +102,7 @@ class TokenManagementTest extends TestCase
         $this->assertIsInt($newTokens['expires_in']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_refresh_token_rotation(): void
     {
         $originalTokens = $this->performOAuthFlow();
@@ -154,7 +145,7 @@ class TokenManagementTest extends TestCase
         $secondRefresh->assertStatus(200);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_invalid_refresh_token_rejected(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -170,7 +161,7 @@ class TokenManagementTest extends TestCase
         $response->assertJsonFragment(['error' => 'invalid_grant']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_token_expiration(): void
     {
         $tokens = $this->performOAuthFlow();
@@ -188,7 +179,7 @@ class TokenManagementTest extends TestCase
         $this->assertTrue($expiresAt->isFuture());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_token_with_different_scopes(): void
     {
         // Request token with specific scopes
@@ -203,7 +194,7 @@ class TokenManagementTest extends TestCase
         $this->assertNotEquals($tokens['access_token'], $tokens2['access_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_token_introspection_valid_token(): void
     {
         $tokens = $this->performOAuthFlow();
@@ -225,7 +216,7 @@ class TokenManagementTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_token_revocation_via_api(): void
     {
         $tokens = $this->performOAuthFlow();
@@ -242,7 +233,7 @@ class TokenManagementTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_multiple_active_tokens_for_same_user(): void
     {
         // Generate first token
@@ -260,7 +251,7 @@ class TokenManagementTest extends TestCase
         $this->assertIsString($tokens2['access_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_refresh_token_without_client_secret_fails(): void
     {
         $tokens = $this->performOAuthFlow();
@@ -276,7 +267,7 @@ class TokenManagementTest extends TestCase
         $response->assertStatus(400);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_refresh_token_with_wrong_client_secret_fails(): void
     {
         $tokens = $this->performOAuthFlow();
@@ -291,7 +282,7 @@ class TokenManagementTest extends TestCase
         $response->assertStatus(401);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_token_includes_user_context(): void
     {
         $tokens = $this->performOAuthFlow();
@@ -318,7 +309,7 @@ class TokenManagementTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_refresh_preserves_user_context(): void
     {
         $originalTokens = $this->performOAuthFlow();
@@ -348,7 +339,7 @@ class TokenManagementTest extends TestCase
         $this->assertEquals($this->user->id, $newUserId);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_concurrent_refresh_token_usage(): void
     {
         $tokens = $this->performOAuthFlow();

@@ -69,23 +69,11 @@ class TokenRefreshTest extends IntegrationTestCase
             'name' => 'Token Refresh Test App',
             'organization_id' => $this->user->organization_id,
             'redirect_uris' => [$this->redirectUri],
-        ]);
-
-        // Create OAuth client for token operations
-        $this->oauthClient = Client::create([
-            'name' => 'Token Refresh Test Client',
-            'secret' => 'test-secret-123',
-            'redirect' => $this->redirectUri,
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        // Link application to OAuth client
-        $this->application->update([
-            'client_id' => $this->oauthClient->id,
             'client_secret' => 'test-secret-123',
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
+
+        $this->oauthClient = Client::find($this->application->client_id);
     }
 
     /**

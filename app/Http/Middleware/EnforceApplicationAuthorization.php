@@ -35,9 +35,20 @@ class EnforceApplicationAuthorization
         $client = is_string($clientId) ? $this->clients->findActive($clientId) : null;
         $application = $client instanceof OAuthClient ? $client->application : null;
 
+        if ($client === null) {
+            return $next($request);
+        }
+
+        if ($application === null || ! $application->is_active) {
+            return $this->withSecurityHeaders($request, response()->json([
+                'error' => 'invalid_client',
+                'error_description' => 'Client authentication failed',
+            ], 401));
+        }
+
         $user = $request->user(config('passport.guard'));
 
-        if ($application === null || ! $application->is_active || ! $user instanceof User) {
+        if (! $user instanceof User) {
             return $next($request);
         }
 

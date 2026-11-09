@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -30,10 +31,10 @@ use Tests\Integration\IntegrationTestCase;
  * @see https://openid.net/specs/openid-connect-core-1_0.html OIDC Core Spec
  * @see https://datatracker.ietf.org/doc/html/rfc7636 PKCE Spec
  */
-#[\PHPUnit\Framework\Attributes\Group('sso')]
-#[\PHPUnit\Framework\Attributes\Group('oidc')]
-#[\PHPUnit\Framework\Attributes\Group('critical')]
-#[\PHPUnit\Framework\Attributes\Group('integration')]
+#[Group('sso')]
+#[Group('oidc')]
+#[Group('critical')]
+#[Group('integration')]
 class EnhancedOidcFlowTest extends IntegrationTestCase
 {
     protected User $user;
@@ -64,23 +65,12 @@ class EnhancedOidcFlowTest extends IntegrationTestCase
                 'https://app.example.com/oauth/callback',
             ],
             'is_active' => true,
-        ]);
-
-        // Create OAuth client for Passport
-        $this->oauthClient = Client::create([
-            'name' => 'Enhanced OIDC Test Client',
-            'secret' => 'test-secret-enhanced-oidc',
-            'redirect' => implode(',', $this->application->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        // Link OAuth client to application
-        $this->application->update([
-            'client_id' => (string) $this->oauthClient->id,
             'client_secret' => 'test-secret-enhanced-oidc',
+            'settings' => ['require_pkce' => false],
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
+
+        $this->oauthClient = Client::find($this->application->client_id);
     }
 
     // ============================================================

@@ -7,6 +7,7 @@ use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Testing\TestResponse;
+use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -278,6 +279,34 @@ class AuthorizeEnforcementTest extends IntegrationTestCase
 
         $response->assertOk();
         $response->assertViewIs('passport.authorize');
+    }
+
+    #[Test]
+    public function it_rejects_an_active_client_without_an_application(): void
+    {
+        $client = Passport::client()->newQuery()->forceCreate([
+            'name' => 'Hand-made client',
+            'secret' => 'hand-made-secret',
+            'redirect' => $this->redirectUri,
+            'personal_access_client' => false,
+            'password_client' => false,
+            'revoked' => false,
+        ]);
+        $pkce = $this->generatePkceChallenge();
+
+        $response = $this->actingAs($this->user, 'web')->getJson('/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client->id,
+            'redirect_uri' => $this->redirectUri,
+            'scope' => 'openid',
+            'state' => 'state-123',
+            'code_challenge' => $pkce['challenge'],
+            'code_challenge_method' => 'S256',
+        ]));
+
+        $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->assertNull($response->headers->get('Location'));
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
     }
 
     #[Test]

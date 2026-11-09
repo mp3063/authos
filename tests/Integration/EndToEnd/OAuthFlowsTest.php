@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
+use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Comprehensive End-to-End OAuth 2.0 Flow Tests
@@ -48,21 +49,16 @@ class OAuthFlowsTest extends EndToEndTestCase
             'name' => 'OAuth Flow Test App',
             'organization_id' => $this->defaultOrganization->id,
             'redirect_uris' => [$this->redirectUri, 'https://test-app.example.com/callback2'],
+            'client_secret' => 'test-client-secret',
             'settings' => [
                 'allow_admin_scope' => true,
                 'supports_pkce' => true,
+                'require_pkce' => false,
             ],
         ]);
 
-        // Confidential client for authorization code flows (use this as primary test client)
-        $this->testClient = Client::create([
-            'name' => 'OAuth Flow Test Client (Confidential)',
-            'secret' => 'test-client-secret', // Store plain secret for testing
-            'redirect' => implode(',', $this->testApplication->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
+        $this->testClient = Client::find($this->testApplication->client_id);
+        $this->regularUser->applications()->attach($this->testApplication->id, ['granted_at' => now()]);
 
         // Confidential client for client credentials flows
         $this->confidentialClient = Client::create([
@@ -74,11 +70,6 @@ class OAuthFlowsTest extends EndToEndTestCase
             'revoked' => false,
         ]);
 
-        $this->testApplication->update([
-            'client_id' => $this->testClient->id,
-            'client_secret' => 'test-client-secret', // Use the confidential client secret
-        ]);
-
         $this->testUser = $this->regularUser;
     }
 
@@ -86,7 +77,7 @@ class OAuthFlowsTest extends EndToEndTestCase
     // 1. Authorization Code Flow with PKCE Tests
     // ===============================================
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_complete_authorization_code_flow_with_pkce(): void
     {
         // Step 1: Generate PKCE parameters
@@ -207,7 +198,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         // (vs our custom API flow which includes audit logging)
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_authorization_code_flow_with_s256_code_challenge(): void
     {
         // Use the working complete OAuth flow which includes PKCE with S256
@@ -226,7 +217,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $userInfoResponse->assertStatus(200);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_authorization_code_flow_with_plain_code_challenge(): void
     {
         // Note: Our implementation uses S256 by default through performCompleteOAuthFlow
@@ -246,7 +237,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $userInfoResponse->assertStatus(200);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_authorization_code_flow_without_pkce(): void
     {
         // Note: Our implementation includes PKCE by default for security
@@ -271,7 +262,7 @@ class OAuthFlowsTest extends EndToEndTestCase
     // 2. Client Credentials Flow Tests
     // ===============================================
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_complete_client_credentials_flow(): void
     {
         // Machine-to-machine authentication
@@ -305,7 +296,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $this->assertNotEmpty($tokenData['access_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_with_scopes(): void
     {
         // Request specific scopes
@@ -339,7 +330,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_rate_limiting(): void
     {
         // Test multiple rapid requests (should be handled by rate limiting)
@@ -364,7 +355,7 @@ class OAuthFlowsTest extends EndToEndTestCase
     // 3. Token Lifecycle Management Tests
     // ===============================================
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_complete_token_lifecycle(): void
     {
         // Create token through authorization code flow
@@ -389,7 +380,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         // a more complex setup for the testing environment
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_refresh_token_rotation(): void
     {
         $tokenData = $this->performCompleteOAuthFlow();
@@ -428,7 +419,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $refreshResponse2->assertStatus(200);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_token_revocation_endpoint(): void
     {
         // Note: This test would require implementing a revocation endpoint
@@ -447,7 +438,7 @@ class OAuthFlowsTest extends EndToEndTestCase
     // 4. OAuth Security Scenarios
     // ===============================================
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_invalid_redirect_uri_handling(): void
     {
         $this->actingAs($this->testUser, 'web');
@@ -487,7 +478,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $insecureUriResponse->assertJsonFragment(['error' => 'invalid_client']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_state_parameter_validation(): void
     {
         $this->actingAs($this->testUser, 'web');
@@ -535,7 +526,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $invalidStateResponse->assertStatus(200);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_pkce_code_challenge_verification(): void
     {
         // Test that OAuth flow works with proper PKCE verification
@@ -558,7 +549,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $this->assertNotEquals($tokenData['access_token'], $tokenData2['access_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_scope_enforcement_and_validation(): void
     {
         $this->actingAs($this->testUser, 'web');
@@ -597,7 +588,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $this->assertContains($adminScopeResponse->getStatusCode(), [200, 302]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_authorization_code_replay_attack_prevention(): void
     {
         // Test basic OAuth security - Passport handles authorization code replay prevention internally
@@ -631,7 +622,7 @@ class OAuthFlowsTest extends EndToEndTestCase
     // 5. Advanced OAuth Features
     // ===============================================
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_openid_connect_userinfo_endpoint(): void
     {
         $tokenData = $this->performCompleteOAuthFlow(['openid', 'profile', 'email']);
@@ -667,7 +658,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $unauthorizedResponse->assertStatus(401);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_oauth_discovery_endpoint(): void
     {
         $discoveryResponse = $this->getJson('/api/.well-known/openid-configuration');
@@ -701,7 +692,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $this->assertContains('plain', $discovery['code_challenge_methods_supported']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_jwt_access_tokens(): void
     {
         // Note: This would test JWT format access tokens if implemented
@@ -718,7 +709,7 @@ class OAuthFlowsTest extends EndToEndTestCase
         $this->assertNotEmpty($accessToken);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_cross_application_token_isolation(): void
     {
         // Create second application/client

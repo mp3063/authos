@@ -208,16 +208,13 @@ class OAuthSecurityFlowsTest extends EndToEndTestCase
         $secondOrgApp = Application::factory()->create([
             'name' => 'Second Org App',
             'organization_id' => $secondOrg->id,
+            'redirect_uris' => ['https://secondorg.example.com/callback'],
+            'client_secret' => 'second_org_secret',
         ]);
+        $secondOrgUser->applications()->attach($secondOrgApp->id, ['granted_at' => now()]);
 
-        $secondOrgClient = Client::create([
-            'name' => 'Second Org Client',
-            'secret' => 'second_org_secret',
-            'redirect' => 'https://secondorg.example.com/callback',
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
+        $secondOrgClient = Client::find($secondOrgApp->client_id);
+        $secondOrgClient->plainSecret = 'second_org_secret';
 
         // Test 1: User from first org cannot access second org's application resources
         $firstOrgUser = $this->actingAsTestUser('regular');
