@@ -2,11 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Events\Auth\LoginAttempted;
-use App\Events\Auth\LoginFailed;
-use App\Events\Auth\LoginSuccessful;
-use App\Events\AuthFailedEvent;
-use App\Events\AuthLoginEvent;
+use App\Enums\LoginResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Mail\WelcomeEmail;
@@ -15,6 +11,7 @@ use App\Models\User;
 use App\Models\UserConsent;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\PasswordLogin;
 use App\Services\AuthenticationLogService;
 use App\Services\Compliance\ConsentTrackingService;
 use Carbon\Carbon;
@@ -34,6 +31,7 @@ class AuthController extends Controller
         protected AuthenticationLogService $authLogService,
         protected MfaChallengeStore $mfaChallenges,
         protected MfaSetupTokenIssuer $mfaSetupTokens,
+        protected PasswordLogin $passwordLogin,
     ) {}
 
     /**
@@ -152,138 +150,52 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        // PHASE 1: Dispatch LoginAttempted event for security checks
-        // This allows listeners to abort the login (IP blocked, account locked)
-        try {
-            LoginAttempted::dispatch(
-                $request->input('email'),
-                $request->ip(),
-                $request->userAgent(),
-                $request->input('client_id'),
-                [
-                    'scopes' => $request->input('scope', 'openid profile email'),
-                    'grant_type' => 'password',
-                ]
-            );
-        } catch (HttpResponseException $e) {
-            // Security check failed (IP blocked or account locked)
-            // The exception contains the appropriate error response
-            throw $e;
-        }
+        $clientId = $request->input('client_id');
 
-        // PHASE 2: Verify credentials
-        $user = User::where('email', $request->input('email'))->first();
+        $outcome = $this->passwordLogin->attempt(
+            $request,
+            $request->input('email'),
+            $request->input('password'),
+            $clientId,
+            [
+                'scopes' => $request->input('scope', 'openid profile email'),
+                'grant_type' => 'password',
+            ]
+        );
 
-        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
-            // Dispatch LoginFailed event for intrusion detection
-            LoginFailed::dispatch(
-                $request->input('email'),
-                $request->ip(),
-                $request->userAgent(),
-                'invalid_credentials',
-                $user,
-                $request->input('client_id'),
-                [
-                    'endpoint' => $request->path(),
-                    'method' => $request->method(),
-                ]
-            );
+        $user = $outcome->user;
 
-            AuthFailedEvent::dispatch($request->input('email'), $request->ip(), $user?->organization_id);
-
-            $this->authLogService->logAuthenticationEvent(
-                $user ?? new User(['email' => $request->input('email')]),
-                'login_failed',
-                ['client_id' => $request->input('client_id')],
-                $request
-            );
-
-            return response()->json([
+        $earlyResponse = match ($outcome->result) {
+            LoginResult::Blocked => throw new HttpResponseException($outcome->blockedResponse),
+            LoginResult::InvalidCredentials => response()->json([
                 'message' => 'Invalid credentials',
                 'error' => 'invalid_grant',
                 'error_description' => 'The provided credentials are incorrect.',
-            ], 401);
-        }
-
-        // PHASE 3: Check account status
-        if (isset($user->is_active) && ! $user->is_active) {
-            // Dispatch LoginFailed event for tracking
-            LoginFailed::dispatch(
-                $request->input('email'),
-                $request->ip(),
-                $request->userAgent(),
-                'account_inactive',
-                $user,
-                $request->input('client_id'),
-                [
-                    'endpoint' => $request->path(),
-                    'method' => $request->method(),
-                ]
-            );
-
-            AuthFailedEvent::dispatch($request->input('email'), $request->ip(), $user->organization_id);
-
-            $this->authLogService->logAuthenticationEvent(
-                $user,
-                'login_blocked',
-                ['client_id' => $request->input('client_id')],
-                $request
-            );
-
-            return response()->json([
+            ], 401),
+            LoginResult::Inactive => response()->json([
                 'message' => 'Account is inactive',
                 'error' => 'account_inactive',
                 'error_description' => 'This account has been deactivated.',
-            ], 403);
-        }
-
-        // PHASE 4: Check if MFA is required
-        if ($user->mustSetUpMfa()) {
-            return $this->mfaSetupRequiredResponse($user, $request);
-        }
-
-        if ($user->requiresMfa()) {
-            $this->authLogService->logAuthenticationEvent(
-                $user,
-                'mfa_required',
-                ['client_id' => $request->input('client_id')],
-                $request
-            );
-
-            return response()->json([
+            ], 403),
+            LoginResult::MfaSetupRequired => $this->mfaSetupRequiredResponse($user, $request),
+            LoginResult::MfaRequired => response()->json([
                 'message' => 'Multi-factor authentication is required',
                 'mfa_required' => true,
                 'challenge_token' => $this->mfaChallenges->create($user),
                 'available_methods' => $user->getMfaMethods(),
-            ], 202);
+            ], 202),
+            LoginResult::Success => null,
+        };
+
+        if ($earlyResponse !== null) {
+            return $earlyResponse;
         }
 
-        // PHASE 5: Generate tokens (successful login)
         $scopes = $request->getScopes();
         $tokenResult = $user->createToken('API Access Token', $scopes);
         $token = $tokenResult->token;
 
-        // Dispatch LoginSuccessful event for security cleanup
-        LoginSuccessful::dispatch(
-            $user,
-            $request->ip(),
-            $request->userAgent(),
-            $request->input('client_id'),
-            $scopes,
-            [
-                'endpoint' => $request->path(),
-                'method' => $request->method(),
-            ]
-        );
-
-        AuthLoginEvent::dispatch($user, $request->ip());
-
-        $this->authLogService->logAuthenticationEvent(
-            $user,
-            'login_success',
-            ['client_id' => $request->input('client_id')],
-            $request
-        );
+        $this->passwordLogin->completeSuccessfulLogin($request, $user, $clientId, $scopes);
 
         return response()->json([
             'user' => [
