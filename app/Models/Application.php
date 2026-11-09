@@ -56,6 +56,11 @@ class Application extends Model
         return $this->getConnection()->transaction(fn (): bool => parent::save($options));
     }
 
+    public function delete(): ?bool
+    {
+        return $this->getConnection()->transaction(fn (): ?bool => parent::delete());
+    }
+
     public function isPublicClient(): bool
     {
         return ($this->settings['client_type'] ?? 'confidential') === 'public';

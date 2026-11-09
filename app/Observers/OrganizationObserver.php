@@ -7,12 +7,13 @@ use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Services\CacheInvalidationService;
+use App\Services\OAuth\ApplicationClientSync;
 
 class OrganizationObserver
 {
     protected CacheInvalidationService $cacheInvalidationService;
 
-    public function __construct(CacheInvalidationService $cacheInvalidationService)
+    public function __construct(CacheInvalidationService $cacheInvalidationService, private ApplicationClientSync $clientSync)
     {
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
@@ -47,6 +48,11 @@ class OrganizationObserver
         $organization->applications()->each(fn (Application $application) => $organization->isForceDeleting()
             ? $application->delete()
             : $application->update(['is_active' => false]));
+    }
+
+    public function restored(Organization $organization): void
+    {
+        $organization->applications()->each(fn (Application $application) => $this->clientSync->sync($application));
     }
 
     /**
