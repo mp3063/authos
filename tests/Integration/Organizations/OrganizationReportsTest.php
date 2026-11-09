@@ -9,6 +9,7 @@ use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Services\OrganizationReportingService;
 use Illuminate\Support\Facades\DB;
+use Laravel\Passport\Token;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -172,6 +173,26 @@ class OrganizationReportsTest extends IntegrationTestCase
         $this->assertEquals(3, $summary['total_applications']);
         $applications = $response->json('data.applications');
         $this->assertCount(3, $applications);
+    }
+
+    #[Test]
+    public function test_app_usage_report_counts_an_applications_tokens(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->organization->id]);
+        foreach ([false, false, true] as $index => $revoked) {
+            Token::forceCreate([
+                'id' => "report-token-{$index}",
+                'client_id' => $application->client_id,
+                'revoked' => $revoked,
+            ]);
+        }
+
+        $report = app(OrganizationReportingService::class)->generateApplicationUsageReport($this->organization->id);
+
+        $stats = collect($report['token_statistics'])->firstWhere('application_id', $application->id);
+        $this->assertSame(3, (int) $stats->total_tokens);
+        $this->assertSame(2, (int) $stats->active_tokens);
+        $this->assertSame(1, (int) $stats->revoked_tokens);
     }
 
     #[Test]
