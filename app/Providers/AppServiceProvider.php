@@ -25,6 +25,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkeys;
+use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
 use Spatie\Permission\PermissionRegistrar;
@@ -47,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Bind Laravel Passport contracts
         $this->app->bind(AuthorizationViewResponse::class, CustomAuthorizationViewResponse::class);
+
+        $this->app->singleton(ClientRepository::class, \App\OAuth\ClientRepository::class);
 
         // Performance optimization services
         $this->app->singleton(PerformanceMonitoringService::class);
