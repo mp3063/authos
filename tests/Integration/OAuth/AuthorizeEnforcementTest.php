@@ -218,6 +218,56 @@ class AuthorizeEnforcementTest extends IntegrationTestCase
         }
     }
 
+    private function assertS256PkceRequired(TestResponse $response): void
+    {
+        $response->assertRedirect();
+        $this->assertSame([
+            'error' => 'invalid_request',
+            'error_description' => 'S256 PKCE required',
+            'state' => 'state-123',
+        ], $this->redirectQuery($response));
+    }
+
+    #[Test]
+    public function it_rejects_s256_without_a_code_challenge(): void
+    {
+        $application = $this->createApp(['require_pkce' => true, 'auto_approve' => true]);
+        $this->grantAccess($this->user, $application);
+
+        $response = $this->authorize($this->user, $application, ['code_challenge' => null]);
+
+        $this->assertS256PkceRequired($response);
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+
+    #[Test]
+    public function it_rejects_a_malformed_code_challenge(): void
+    {
+        $application = $this->createApp(['require_pkce' => true, 'auto_approve' => true]);
+        $this->grantAccess($this->user, $application);
+
+        foreach ([str_repeat('a', 42), str_repeat('a', 129), str_repeat('a', 40).'+/=', 'a'] as $challenge) {
+            $response = $this->authorize($this->user, $application, ['code_challenge' => $challenge]);
+
+            $this->assertS256PkceRequired($response);
+        }
+
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+
+    #[Test]
+    public function it_enforces_access_on_head_requests(): void
+    {
+        $application = $this->createApp(['auto_approve' => true]);
+
+        $response = $this->actingAs($this->user, 'web')
+            ->call('HEAD', '/oauth/authorize?'.http_build_query($this->authorizeQuery($application)));
+
+        $response->assertForbidden();
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+        $this->assertAccessDeniedLogged($this->user, $application);
+    }
+
     #[Test]
     public function it_allows_no_pkce_for_a_confidential_client_when_require_pkce_is_off(): void
     {

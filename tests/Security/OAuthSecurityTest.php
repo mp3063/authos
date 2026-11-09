@@ -45,6 +45,19 @@ class OAuthSecurityTest extends TestCase
         $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
     }
 
+    /**
+     * @param  array<string, string>  $parameters
+     * @return array<string, string>
+     */
+    private function withS256Pkce(array $parameters): array
+    {
+        return [
+            ...$parameters,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ];
+    }
+
     #[Test]
     public function it_validates_redirect_uri_strictly(): void
     {
@@ -60,14 +73,14 @@ class OAuthSecurityTest extends TestCase
         ];
 
         foreach ($maliciousUris as $uri) {
-            $response = $this->getJson('/oauth/authorize?'.http_build_query([
+            $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
                 'client_id' => $this->application->client_id,
                 'redirect_uri' => $uri,
                 'response_type' => 'code',
                 'state' => Str::random(40),
-            ]));
+            ])));
 
-            $this->assertContains($response->getStatusCode(), [400, 401, 422], "Should reject malicious URI: {$uri}");
+            $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
         }
     }
 
@@ -78,33 +91,28 @@ class OAuthSecurityTest extends TestCase
 
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => 'http://app.example.com/callback', // HTTP in production
             'response_type' => 'code',
-        ]));
+        ])));
 
-        if (config('app.env') === 'production') {
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
-        }
+        $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
     }
 
     #[Test]
-    public function it_validates_state_parameter_length(): void
+    public function it_accepts_a_short_state_parameter(): void
     {
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => $this->application->redirect_uris[0],
             'response_type' => 'code',
-            'state' => 'short', // Too short for security
-            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
-            'code_challenge_method' => 'S256',
-        ]));
+            'state' => 'short',
+        ])));
 
-        // Should validate state parameter length
-        $this->assertContains($response->getStatusCode(), [200, 400, 401, 422]);
+        $response->assertOk()->assertViewIs('passport.authorize');
     }
 
     #[Test]
@@ -124,8 +132,7 @@ class OAuthSecurityTest extends TestCase
             'code_challenge_method' => 'S256',
         ]));
 
-        // Should accept PKCE parameters
-        $this->assertContains($response->getStatusCode(), [200, 302, 401]);
+        $response->assertOk()->assertViewIs('passport.authorize');
     }
 
     #[Test]
@@ -142,8 +149,10 @@ class OAuthSecurityTest extends TestCase
             'code_challenge_method' => 'MD5', // Weak method
         ]));
 
-        // Should only accept S256 or plain, or may require authentication
-        $this->assertContains($response->getStatusCode(), [200, 302, 400, 401, 422]);
+        $response->assertRedirect();
+        parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertSame('invalid_request', $query['error'] ?? null);
+        $this->assertSame('S256 PKCE required', $query['error_description'] ?? null);
     }
 
     #[Test]
@@ -258,16 +267,17 @@ class OAuthSecurityTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => $this->application->redirect_uris[0],
             'response_type' => 'code',
             'state' => Str::random(40),
             'scope' => 'read write admin superuser', // Try to request elevated scopes
-        ]));
+        ])));
 
-        // Should validate and potentially reject invalid scopes
-        $this->assertContains($response->getStatusCode(), [200, 302, 400, 401, 422]);
+        $response->assertRedirect();
+        parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertSame('invalid_scope', $query['error'] ?? null);
     }
 
     #[Test]
@@ -282,14 +292,14 @@ class OAuthSecurityTest extends TestCase
         ];
 
         foreach ($openRedirects as $uri) {
-            $response = $this->getJson('/oauth/authorize?'.http_build_query([
+            $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
                 'client_id' => $this->application->client_id,
                 'redirect_uri' => $uri,
                 'response_type' => 'code',
                 'state' => Str::random(40),
-            ]));
+            ])));
 
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
+            $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
         }
     }
 
@@ -306,15 +316,14 @@ class OAuthSecurityTest extends TestCase
         ];
 
         foreach ($invalidResponseTypes as $responseType) {
-            $response = $this->getJson('/oauth/authorize?'.http_build_query([
+            $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
                 'client_id' => $this->application->client_id,
                 'redirect_uri' => $this->application->redirect_uris[0],
                 'response_type' => $responseType,
                 'state' => Str::random(40),
-            ]));
+            ])));
 
-            // Should validate response_type
-            $this->assertContains($response->getStatusCode(), [200, 302, 400, 401, 422]);
+            $response->assertStatus(400)->assertJsonPath('error', 'unsupported_grant_type');
         }
     }
 
@@ -438,16 +447,15 @@ class OAuthSecurityTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => $this->application->redirect_uris[0],
             'response_type' => 'code',
             'state' => Str::random(40),
             'nonce' => Str::random(32), // OIDC nonce
             'scope' => 'openid profile email',
-        ]));
+        ])));
 
-        // Should accept nonce for OIDC
-        $this->assertContains($response->getStatusCode(), [200, 302, 401]);
+        $response->assertOk()->assertViewIs('passport.authorize');
     }
 }

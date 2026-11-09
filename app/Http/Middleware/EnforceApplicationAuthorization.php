@@ -27,7 +27,7 @@ class EnforceApplicationAuthorization
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->isMethod('GET') || ! $request->routeIs('passport.authorizations.authorize')) {
+        if (! $request->routeIs('passport.authorizations.authorize')) {
             return $next($request);
         }
 
@@ -45,11 +45,20 @@ class EnforceApplicationAuthorization
             return $this->withSecurityHeaders($request, $this->denyAccess($request, $user, $application));
         }
 
-        if (($application->settings['require_pkce'] ?? true) && $request->query('code_challenge_method') !== 'S256') {
+        if (($application->settings['require_pkce'] ?? true) && ! $this->hasValidS256Challenge($request)) {
             return $this->withSecurityHeaders($request, $this->rejectMissingS256Pkce($request, $client));
         }
 
         return $next($request);
+    }
+
+    private function hasValidS256Challenge(Request $request): bool
+    {
+        $challenge = $request->query('code_challenge');
+
+        return $request->query('code_challenge_method') === 'S256'
+            && is_string($challenge)
+            && preg_match('/^[A-Za-z0-9\-._~]{43,128}$/', $challenge) === 1;
     }
 
     private function withSecurityHeaders(Request $request, Response $response): Response
