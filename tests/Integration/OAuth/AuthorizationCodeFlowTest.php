@@ -48,7 +48,9 @@ class AuthorizationCodeFlowTest extends TestCase
             'client_secret' => 'test-secret-123',
             'redirect_uris' => [$this->redirectUri, 'https://app.example.com/callback2'],
             'allowed_grant_types' => ['authorization_code', 'refresh_token'],
+            'settings' => ['require_pkce' => false],
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
 
         $this->oauthClient = Client::find($this->application->client_id);
     }

@@ -51,6 +51,7 @@
                         <!-- Cancel Form -->
                         <form method="post" action="{{ route('passport.authorizations.deny') }}">
                             @csrf
+                            @method('DELETE')
                             <input type="hidden" name="state" value="{{ $request->state }}">
                             <input type="hidden" name="client_id" value="{{ $client->id }}">
                             <input type="hidden" name="auth_token" value="{{ $authToken }}">

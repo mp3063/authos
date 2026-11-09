@@ -204,7 +204,7 @@ class PanelMfaTest extends IntegrationTestCase
     {
         $organization = Organization::factory()->create();
         $user = $this->panelUser($organization);
-        $application = Application::factory()->create();
+        $application = $this->applicationFor($user);
         $authorizeUrl = $this->authorizeUrl($application);
         $setUpUrl = route('filament.admin.auth.multi-factor-authentication.set-up-required');
         $this->submitLogin($user)->assertHasNoErrors();
@@ -298,7 +298,7 @@ class PanelMfaTest extends IntegrationTestCase
     public function it_returns_to_the_oauth_authorize_prompt_after_the_panel_mfa_challenge(): void
     {
         $user = $this->panelUser(Organization::factory()->create(), withMfa: true);
-        $application = Application::factory()->create();
+        $application = $this->applicationFor($user);
         $authorizeUrl = $this->authorizeUrl($application);
 
         $this->get($authorizeUrl)->assertRedirect(route('filament.admin.auth.login'));
@@ -318,11 +318,21 @@ class PanelMfaTest extends IntegrationTestCase
     {
         return url('/oauth/authorize?'.http_build_query([
             'client_id' => $application->passport_client_id,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', 'verifier', true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
             'redirect_uri' => $application->redirect_uris[0],
             'response_type' => 'code',
             'scope' => '',
             'state' => 'abc123',
         ]));
+    }
+
+    private function applicationFor(User $user): Application
+    {
+        $application = Application::factory()->create(['organization_id' => $user->organization_id]);
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
+
+        return $application;
     }
 
     private function authTokenFrom(string $html): string

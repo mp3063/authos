@@ -1,0 +1,245 @@
+<?php
+
+namespace Tests\Integration\OAuth;
+
+use App\Models\Application;
+use App\Models\AuthenticationLog;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\IntegrationTestCase;
+
+class AuthorizeEnforcementTest extends IntegrationTestCase
+{
+    private string $redirectUri = 'https://app.example.com/callback';
+
+    private Organization $organization;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->organization = Organization::factory()->create();
+        $this->user = User::factory()->create(['organization_id' => $this->organization->id]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     */
+    private function createApp(array $settings = [], array $attributes = []): Application
+    {
+        return Application::factory()->create([
+            'organization_id' => $this->organization->id,
+            'redirect_uris' => [$this->redirectUri],
+            'allowed_grant_types' => ['authorization_code', 'refresh_token'],
+            'settings' => $settings,
+            ...$attributes,
+        ]);
+    }
+
+    private function grantAccess(User $user, Application $application): void
+    {
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
+    }
+
+    /**
+     * @param  array<string, string>  $overrides
+     * @return array<string, string>
+     */
+    private function authorizeQuery(Application $application, array $overrides = []): array
+    {
+        $pkce = $this->generatePkceChallenge();
+
+        return array_filter([
+            'response_type' => 'code',
+            'client_id' => $application->client_id,
+            'redirect_uri' => $this->redirectUri,
+            'scope' => 'openid',
+            'state' => 'state-123',
+            'code_challenge' => $pkce['challenge'],
+            'code_challenge_method' => 'S256',
+            ...$overrides,
+        ], fn (?string $value): bool => $value !== null);
+    }
+
+    private function authorize(User $user, Application $application, array $overrides = []): TestResponse
+    {
+        return $this->actingAs($user, 'web')
+            ->get('/oauth/authorize?'.http_build_query($this->authorizeQuery($application, $overrides)));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function redirectQuery(TestResponse $response): array
+    {
+        parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+
+        return $query;
+    }
+
+    private function assertAccessDeniedLogged(User $user, Application $application): void
+    {
+        $log = AuthenticationLog::query()->where('user_id', $user->id)->where('event', 'oauth_access_denied')->sole();
+
+        $this->assertFalse($log->success);
+        $this->assertSame($application->id, $log->metadata['application_id'] ?? null);
+    }
+
+    #[Test]
+    public function it_does_not_approve_when_the_user_cancels_consent(): void
+    {
+        $application = $this->createApp();
+        $this->grantAccess($this->user, $application);
+        $consent = $this->authorize($this->user, $application)->assertOk();
+
+        preg_match_all('/<form[^>]*action="([^"]+)"[^>]*>(.*?)<\/form>/s', $consent->getContent(), $forms, PREG_SET_ORDER);
+        $cancelForm = collect($forms)->first(fn (array $form): bool => str_contains($form[2], 'Cancel'));
+        preg_match_all('/<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"/', $cancelForm[2], $inputs, PREG_SET_ORDER);
+        $fields = collect($inputs)->mapWithKeys(fn (array $input): array => [$input[1] => html_entity_decode($input[2])])->all();
+
+        $response = $this->post(html_entity_decode($cancelForm[1]), $fields);
+
+        $this->assertSame('DELETE', $fields['_method'] ?? null);
+        $response->assertRedirect();
+        $this->assertSame('access_denied', $this->redirectQuery($response)['error'] ?? null);
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+
+    #[Test]
+    public function it_denies_a_user_from_another_organization(): void
+    {
+        $application = $this->createApp();
+        $outsider = User::factory()->create();
+        $this->grantAccess($outsider, $application);
+
+        $response = $this->authorize($outsider, $application);
+
+        $response->assertForbidden();
+        $response->assertViewIs('oauth.access-denied');
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+        $this->assertAccessDeniedLogged($outsider, $application);
+    }
+
+    #[Test]
+    public function it_denies_a_user_without_access_to_the_application(): void
+    {
+        $application = $this->createApp(['auto_approve' => true], ['name' => '<script>alert(1)</script>']);
+
+        $response = $this->authorize($this->user, $application);
+
+        $response->assertForbidden();
+        $response->assertViewIs('oauth.access-denied');
+        $response->assertSee('&lt;script&gt;', false);
+        $response->assertDontSee('<script>alert(1)</script>', false);
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+        $this->assertAccessDeniedLogged($this->user, $application);
+    }
+
+    #[Test]
+    public function it_skips_consent_when_auto_approve_is_on(): void
+    {
+        $application = $this->createApp(['auto_approve' => true]);
+        $this->grantAccess($this->user, $application);
+
+        $response = $this->authorize($this->user, $application);
+
+        $response->assertRedirect();
+        $query = $this->redirectQuery($response);
+        $this->assertNotEmpty($query['code'] ?? null);
+        $this->assertSame('state-123', $query['state'] ?? null);
+        $this->assertDatabaseCount('oauth_auth_codes', 1);
+    }
+
+    #[Test]
+    public function it_shows_consent_when_auto_approve_is_off(): void
+    {
+        $application = $this->createApp(['auto_approve' => false]);
+        $this->grantAccess($this->user, $application);
+
+        $response = $this->authorize($this->user, $application);
+
+        $response->assertOk();
+        $response->assertViewIs('passport.authorize');
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+
+    #[Test]
+    public function it_requires_s256_pkce_when_the_application_requires_pkce(): void
+    {
+        $application = $this->createApp(['require_pkce' => true]);
+        $this->grantAccess($this->user, $application);
+
+        foreach ([['code_challenge_method' => 'plain'], ['code_challenge_method' => null]] as $overrides) {
+            $response = $this->authorize($this->user, $application, $overrides);
+
+            $response->assertRedirect();
+            $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+            $this->assertStringStartsWith($this->redirectUri.'?', (string) $response->headers->get('Location'));
+            $this->assertSame([
+                'error' => 'invalid_request',
+                'error_description' => 'S256 PKCE required',
+                'state' => 'state-123',
+            ], $this->redirectQuery($response));
+        }
+
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+
+    #[Test]
+    public function it_requires_s256_pkce_by_default(): void
+    {
+        $application = $this->createApp();
+        $this->grantAccess($this->user, $application);
+
+        $response = $this->authorize($this->user, $application, ['code_challenge' => null, 'code_challenge_method' => null]);
+
+        $response->assertRedirect();
+        $this->assertSame('invalid_request', $this->redirectQuery($response)['error'] ?? null);
+    }
+
+    #[Test]
+    public function it_returns_400_instead_of_redirecting_a_pkce_error_to_an_unregistered_uri(): void
+    {
+        $application = $this->createApp(['require_pkce' => true]);
+        $this->grantAccess($this->user, $application);
+
+        foreach (['https://evil.example.com/callback', $this->redirectUri.'/extra', null] as $redirectUri) {
+            $response = $this->authorize($this->user, $application, [
+                'redirect_uri' => $redirectUri,
+                'code_challenge_method' => 'plain',
+            ]);
+
+            $response->assertStatus(400);
+            $this->assertNull($response->headers->get('Location'));
+        }
+    }
+
+    #[Test]
+    public function it_allows_no_pkce_for_a_confidential_client_when_require_pkce_is_off(): void
+    {
+        $application = $this->createApp(['require_pkce' => false]);
+        $this->grantAccess($this->user, $application);
+
+        $response = $this->authorize($this->user, $application, ['code_challenge' => null, 'code_challenge_method' => null]);
+
+        $response->assertOk();
+        $response->assertViewIs('passport.authorize');
+    }
+
+    #[Test]
+    public function it_rejects_an_inactive_application_at_authorize(): void
+    {
+        $application = $this->createApp(attributes: ['is_active' => false]);
+        $this->grantAccess($this->user, $application);
+
+        $response = $this->actingAs($this->user, 'web')
+            ->getJson('/oauth/authorize?'.http_build_query($this->authorizeQuery($application)));
+
+        $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+}

@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Responses\AuthorizationViewResponse as CustomAuthorizationViewResponse;
 use App\Models\Application;
+use App\Models\OAuthClient;
 use App\Models\Organization;
 use App\Models\User;
 use App\Observers\ApplicationObserver;
@@ -107,5 +108,7 @@ class AppServiceProvider extends ServiceProvider
         Passport::tokensCan(config('passport.scopes'));
 
         Passport::defaultScopes(['openid']);
+
+        Passport::useClientModel(OAuthClient::class);
     }
 }

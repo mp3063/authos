@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApiMonitoring;
 use App\Http\Middleware\ApiResponseCache;
 use App\Http\Middleware\ApiVersioning;
+use App\Http\Middleware\EnforceApplicationAuthorization;
 use App\Http\Middleware\EnforceOrganizationBoundary;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 use App\Http\Middleware\EnsureSuperAdmin;
@@ -71,6 +72,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(AuthenticatesRequests::class, SetPermissionContext::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RestrictMfaSetupTokens::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureOrganizationMfaIsSetUp::class);
+        $middleware->appendToPriorityList(EnsureOrganizationMfaIsSetUp::class, EnforceApplicationAuthorization::class);
 
         $middleware->throttleApi();
 

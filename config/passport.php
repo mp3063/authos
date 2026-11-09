@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnforceApplicationAuthorization;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 
 return [
@@ -19,6 +20,7 @@ return [
 
     'middleware' => [
         EnsureOrganizationMfaIsSetUp::class,
+        EnforceApplicationAuthorization::class,
     ],
 
     /*

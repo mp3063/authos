@@ -225,6 +225,10 @@ abstract class EndToEndTestCase extends TestCase
 
         $this->oauthClient = Client::find($this->oauthApplication->client_id);
         $this->oauthClient->plainSecret = $plainSecret;
+
+        foreach ([$this->organizationOwner, $this->organizationAdmin, $this->regularUser] as $user) {
+            $user->applications()->attach($this->oauthApplication->id, ['granted_at' => now()]);
+        }
     }
 
     /**

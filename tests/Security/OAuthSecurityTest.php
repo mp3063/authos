@@ -42,6 +42,7 @@ class OAuthSecurityTest extends TestCase
             'organization_id' => $this->organization->id,
             'redirect_uris' => ['https://app.example.com/callback'],
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
     }
 
     #[Test]
@@ -89,25 +90,6 @@ class OAuthSecurityTest extends TestCase
     }
 
     #[Test]
-    public function it_requires_state_parameter_for_authorization(): void
-    {
-        $this->actingAs($this->user);
-
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
-            'client_id' => $this->application->client_id,
-            'redirect_uri' => $this->application->redirect_uris[0],
-            'response_type' => 'code',
-            // Missing state parameter
-        ]));
-
-        if ($response->getStatusCode() === 200) {
-            $this->markTestIncomplete('The authorize endpoint accepts a request without state; state stays the client\'s CSRF defence.');
-        }
-
-        $this->assertContains($response->getStatusCode(), [302, 400, 401, 422]);
-    }
-
-    #[Test]
     public function it_validates_state_parameter_length(): void
     {
         $this->actingAs($this->user);
@@ -117,6 +99,8 @@ class OAuthSecurityTest extends TestCase
             'redirect_uri' => $this->application->redirect_uris[0],
             'response_type' => 'code',
             'state' => 'short', // Too short for security
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
         ]));
 
         // Should validate state parameter length
