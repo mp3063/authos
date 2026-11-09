@@ -44,7 +44,9 @@ class OrganizationObserver
 
     public function deleting(Organization $organization): void
     {
-        $organization->applications()->each(fn (Application $application) => $application->delete());
+        $organization->applications()->each(fn (Application $application) => $organization->isForceDeleting()
+            ? $application->delete()
+            : $application->update(['is_active' => false]));
     }
 
     /**

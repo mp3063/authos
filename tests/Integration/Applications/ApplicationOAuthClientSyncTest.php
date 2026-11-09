@@ -285,14 +285,30 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_deletes_passport_clients_when_the_organization_is_deleted(): void
+    public function it_revokes_passport_clients_when_the_organization_is_soft_deleted(): void
     {
         $application = Application::factory()->withGrantTypes(['client_credentials'])->create();
         $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)->assertOk();
 
         $application->organization->delete();
 
+        $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)
+            ->assertUnauthorized()
+            ->assertJsonPath('error', 'invalid_client');
+        $this->assertFalse($application->fresh()->is_active);
+        $this->assertTrue(Client::find($application->client_id)->revoked);
+    }
+
+    #[Test]
+    public function it_deletes_passport_clients_when_the_organization_is_force_deleted(): void
+    {
+        $application = Application::factory()->withGrantTypes(['client_credentials'])->create();
+        $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)->assertOk();
+
+        $application->organization->forceDelete();
+
         $this->assertNull(Client::find($application->client_id));
+        $this->assertNull(Application::find($application->id));
         $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)
             ->assertUnauthorized()
             ->assertJsonPath('error', 'invalid_client');
