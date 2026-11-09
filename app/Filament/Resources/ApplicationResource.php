@@ -25,6 +25,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
@@ -64,15 +65,6 @@ class ApplicationResource extends Resource
                     ->disabled()
                     ->dehydrated(false)
                     ->helperText('Auto-generated UUID for OAuth identification'),
-
-                TextInput::make('client_secret')
-                    ->label('Client Secret')
-                    ->password()
-                    ->revealable()
-                    ->copyable(copyMessage: 'Copied Client Secret!', copyMessageDuration: 3000)
-                    ->disabled()
-                    ->dehydrated(false)
-                    ->helperText('Auto-generated secure secret for OAuth flows'),
 
                 Select::make('client_type')
                     ->label('Client Type')
@@ -198,8 +190,7 @@ class ApplicationResource extends Resource
                     ->modalHeading('Regenerate Client Secret')
                     ->modalDescription('This will generate a new client secret. The old secret will stop working immediately; existing tokens stay valid.')
                     ->visible(fn (Application $record): bool => ! $record->isPublicClient())
-                    ->action(fn (Application $record): string => $record->regenerateSecret())
-                    ->successNotificationTitle('Client secret regenerated successfully'),
+                    ->action(fn (Application $record) => static::notifySecretOnce('Client secret regenerated', $record->regenerateSecret())),
                 DeleteAction::make()
                     ->requiresConfirmation()
                     ->modalHeading('Delete Application')
@@ -220,6 +211,20 @@ class ApplicationResource extends Resource
                 })->deselectRecordsAfterCompletion()->successNotificationTitle('Applications deactivated successfully'),
             ]),
         ])->defaultSort('created_at', 'desc');
+    }
+
+    public static function notifySecretOnce(string $title, ?string $secret): void
+    {
+        if ($secret === null) {
+            return;
+        }
+
+        Notification::make()
+            ->title($title)
+            ->body('Copy this secret now. It will not be shown again.<br><code>'.e($secret).'</code>')
+            ->warning()
+            ->persistent()
+            ->send();
     }
 
     public static function getRelations(): array

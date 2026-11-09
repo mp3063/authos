@@ -159,7 +159,7 @@ class ApplicationController extends BaseController
         ]);
 
         return response()->json([
-            'data' => $this->formatApplicationResponse($application, true),
+            'data' => [...$this->formatApplicationResponse($application, true), 'client_secret' => $application->plainSecret],
             'message' => 'Application created successfully',
         ], 201);
     }
@@ -167,16 +167,11 @@ class ApplicationController extends BaseController
     /**
      * Display the specified application
      */
-    public function show(Request $request, string $id): JsonResponse
+    public function show(string $id): JsonResponse
     {
         $application = $this->findApplicationWithOrgScope($id)->load(['organization', 'users']);
-        $data = $this->formatApplicationResponse($application, true);
 
-        if (! $request->user()->can('update', $application)) {
-            unset($data['client_secret']);
-        }
-
-        return $this->successResponse($data);
+        return $this->successResponse($this->formatApplicationResponse($application, true));
     }
 
     /**
@@ -253,14 +248,14 @@ class ApplicationController extends BaseController
             return $this->validationErrorResponse(['client_type' => ['Public clients have no secret to regenerate.']]);
         }
 
-        $newClientSecret = $application->regenerateSecret();
+        $application->regenerateSecret();
 
         Token::where('client_id', $application->passport_client_id)->delete();
 
         return response()->json([
             'data' => [
                 'client_id' => $application->client_id,
-                'client_secret' => $newClientSecret,
+                'client_secret' => $application->plainSecret,
             ],
             'message' => 'Application credentials regenerated successfully',
         ]);
@@ -354,8 +349,6 @@ class ApplicationController extends BaseController
         ];
 
         if ($detailed) {
-            $data['client_secret'] = $application->client_secret ?: null;
-
             if ($application->relationLoaded('users')) {
                 $data['users'] = $application->users->map(function ($user) {
                     return [

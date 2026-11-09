@@ -47,8 +47,8 @@ class ApplicationClientSync
         $plainSecret = Str::random(64);
 
         $application->plainSecret = $plainSecret;
-        $application->client_secret = $plainSecret;
-        $application->save();
+        $this->sync($application);
+        $application->touch();
 
         return $plainSecret;
     }

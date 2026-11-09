@@ -180,6 +180,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
         $application = Application::where('name', 'Relation App')->firstOrFail();
         $this->assertNotNull(Client::find($application->client_id));
         $this->assertSame($application->client_id, $application->passport_client_id);
+        $this->assertTrue(password_verify($this->lastNotifiedSecret(), Client::find($application->client_id)->secret));
     }
 
     #[Test]
@@ -256,14 +257,14 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
         $this->actingAs($this->admin, 'web');
 
         Livewire::test(ListApplications::class)->callTableAction('regenerate_secret', $application);
-        $listSecret = $application->fresh()->client_secret;
+        $listSecret = $this->lastNotifiedSecret();
 
         $this->requestClientCredentialsToken($application->client_id, $oldSecret)->assertUnauthorized();
         $this->requestClientCredentialsToken($application->client_id, $listSecret)->assertOk();
 
         Livewire::test(ViewApplication::class, ['record' => $application->getRouteKey()])
             ->callAction('regenerate_secret');
-        $viewSecret = $application->fresh()->client_secret;
+        $viewSecret = $this->lastNotifiedSecret();
 
         $this->requestClientCredentialsToken($application->client_id, $listSecret)->assertUnauthorized();
         $this->requestClientCredentialsToken($application->client_id, $viewSecret)->assertOk();
@@ -374,6 +375,15 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
             'client_id' => $response->json('data.client_id'),
             'client_secret' => $response->json('data.client_secret'),
         ];
+    }
+
+    private function lastNotifiedSecret(): string
+    {
+        $body = collect(session('filament.claimed_notifications') ?? session('filament.notifications'))
+            ->last(fn (array $notification): bool => str_contains((string) $notification['body'], 'Copy this secret now. It will not be shown again.'))['body'];
+        preg_match('/<code>([A-Za-z0-9]{64})<\/code>/', $body, $matches);
+
+        return $matches[1];
     }
 
     private function requestClientCredentialsToken(string $clientId, ?string $clientSecret): TestResponse

@@ -13,7 +13,7 @@ use LogicException;
 
 class ApplicationObserver
 {
-    private const array CLIENT_ATTRIBUTES = ['name', 'redirect_uris', 'is_active', 'allowed_grant_types', 'client_secret', 'settings'];
+    private const array CLIENT_ATTRIBUTES = ['name', 'redirect_uris', 'is_active', 'allowed_grant_types', 'settings'];
 
     protected CacheInvalidationService $cacheInvalidationService;
 
@@ -26,13 +26,15 @@ class ApplicationObserver
     {
         if ($application->isPublicClient()) {
             $application->settings = array_merge($application->settings ?? [], ['require_pkce' => true]);
-            $application->client_secret = '';
+            $application->client_secret = null;
             $application->plainSecret = null;
         }
     }
 
     public function updating(Application $application): void
     {
+        $application->client_secret = null;
+
         $originalType = $application->getOriginal('settings')['client_type'] ?? 'confidential';
 
         if ($originalType !== ($application->settings['client_type'] ?? 'confidential')) {
@@ -48,7 +50,7 @@ class ApplicationObserver
 
         $application->client_id = $client->id;
         $application->passport_client_id = $client->id;
-        $application->client_secret = $plainSecret ?? '';
+        $application->client_secret = null;
         $application->plainSecret = $plainSecret;
     }
 

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\OrganizationResource\RelationManagers;
 
+use App\Filament\Resources\ApplicationResource;
+use App\Models\Application;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -102,7 +104,8 @@ class ApplicationsRelationManager extends RelationManager
                     ->native(false),
             ])
             ->headerActions([
-                CreateAction::make(),
+                CreateAction::make()
+                    ->after(fn (Application $record) => ApplicationResource::notifySecretOnce('Application created', $record->plainSecret)),
             ])
             ->recordActions([
                 EditAction::make(),

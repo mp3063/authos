@@ -12,6 +12,7 @@ use App\Models\ApplicationGroup;
 use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\SocialAccount;
+use Laravel\Passport\Client;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
@@ -40,7 +41,7 @@ class ApplicationActionAuthorizationTest extends IntegrationTestCase
     {
         $this->actingAsRole('Organization Member');
         $application = Application::factory()->create(['organization_id' => $this->organization->id]);
-        $secret = $application->client_secret;
+        $secret = Client::find($application->client_id)->secret;
 
         $list = Livewire::test(ListApplications::class)->assertTableActionHidden('regenerate_secret', $application);
         $this->forceTableAction($list, 'regenerate_secret', $application);
@@ -48,7 +49,7 @@ class ApplicationActionAuthorizationTest extends IntegrationTestCase
         $view = Livewire::test(ViewApplication::class, ['record' => $application->getRouteKey()])->assertActionHidden('regenerate_secret');
         $this->forcePageAction($view, 'regenerate_secret');
 
-        $this->assertSame($secret, $application->fresh()->client_secret);
+        $this->assertSame($secret, Client::find($application->client_id)->secret);
     }
 
     #[Test]
@@ -56,13 +57,13 @@ class ApplicationActionAuthorizationTest extends IntegrationTestCase
     {
         $this->actingAsRole('Application Manager');
         $application = Application::factory()->create(['organization_id' => $this->organization->id]);
-        $secret = $application->client_secret;
+        $secret = Client::find($application->client_id)->secret;
 
         Livewire::test(ListApplications::class)
             ->assertTableActionVisible('regenerate_secret', $application)
             ->callTableAction('regenerate_secret', $application);
 
-        $this->assertNotSame($secret, $application->fresh()->client_secret);
+        $this->assertNotSame($secret, Client::find($application->client_id)->secret);
     }
 
     #[Test]

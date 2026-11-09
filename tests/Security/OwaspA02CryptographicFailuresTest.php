@@ -3,11 +3,16 @@
 namespace Tests\Security;
 
 use App\Models\Application;
+use App\Models\AuthenticationLog;
+use App\Models\LdapConfiguration;
 use App\Models\Organization;
+use App\Models\SocialAccount;
+use App\Models\SSOConfiguration;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -104,7 +109,7 @@ class OwaspA02CryptographicFailuresTest extends TestCase
         $this->assertNotNull($response, 'Response should not be null');
 
         // Check that password is not logged in authentication logs
-        $authLog = \App\Models\AuthenticationLog::latest()->first();
+        $authLog = AuthenticationLog::latest()->first();
 
         if ($authLog && isset($authLog->metadata)) {
             $this->assertArrayNotHasKey('password', $authLog->metadata, 'Password should not be in log metadata');
@@ -186,7 +191,7 @@ class OwaspA02CryptographicFailuresTest extends TestCase
             'organization_id' => $this->organization->id,
         ]);
 
-        $ssoConfig = \App\Models\SSOConfiguration::factory()->oidc()->create([
+        $ssoConfig = SSOConfiguration::factory()->oidc()->create([
             'application_id' => $app->id,
         ]);
 
@@ -286,7 +291,7 @@ class OwaspA02CryptographicFailuresTest extends TestCase
         Passport::actingAs($this->user);
 
         // Enable MFA properly by setting up the user with confirmed TOTP
-        $google2fa = new \PragmaRX\Google2FA\Google2FA;
+        $google2fa = new Google2FA;
         $secret = $google2fa->generateSecretKey();
 
         $this->user->update([
@@ -355,8 +360,7 @@ class OwaspA02CryptographicFailuresTest extends TestCase
             'organization_id' => $this->organization->id,
         ]);
 
-        // Get the plain text secret from the application model (stored during creation)
-        $plainSecret = $app1->client_secret;
+        $plainSecret = $app1->plainSecret;
 
         // Generate access token using client credentials
         $response = $this->postJson('/oauth/token', [
@@ -406,7 +410,7 @@ class OwaspA02CryptographicFailuresTest extends TestCase
     #[Test]
     public function it_validates_encryption_is_used_for_ldap_bind_passwords()
     {
-        $ldapConfig = \App\Models\LdapConfiguration::factory()->create([
+        $ldapConfig = LdapConfiguration::factory()->create([
             'organization_id' => $this->organization->id,
             'password' => 'ldap-secret-password', // Correct column name is 'password', not 'bind_password'
         ]);
@@ -476,7 +480,7 @@ class OwaspA02CryptographicFailuresTest extends TestCase
     #[Test]
     public function it_validates_social_account_tokens_are_encrypted()
     {
-        $socialAccount = \App\Models\SocialAccount::factory()->create([
+        $socialAccount = SocialAccount::factory()->create([
             'user_id' => $this->user->id,
             'provider' => 'google',
             'provider_token' => 'google-oauth-token-12345',

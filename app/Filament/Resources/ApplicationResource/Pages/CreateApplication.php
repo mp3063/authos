@@ -20,6 +20,11 @@ class CreateApplication extends CreateRecord
         return $this->forceCallerOrganization($data);
     }
 
+    protected function afterCreate(): void
+    {
+        ApplicationResource::notifySecretOnce('Application created', $this->record->plainSecret);
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');

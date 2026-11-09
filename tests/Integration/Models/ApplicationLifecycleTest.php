@@ -79,9 +79,9 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         $application = Application::create($data);
 
         // ASSERT: client_secret should be auto-generated as 64-char random string
-        $this->assertNotNull($application->client_secret);
-        $this->assertEquals(64, strlen($application->client_secret));
-        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $application->client_secret);
+        $this->assertNotNull($application->plainSecret);
+        $this->assertEquals(64, strlen($application->plainSecret));
+        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $application->plainSecret);
     }
 
     #[Test]
@@ -116,7 +116,8 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         $application = Application::create($data);
 
         // ASSERT: Should use provided client_secret
-        $this->assertEquals($customSecret, $application->client_secret);
+        $this->assertEquals($customSecret, $application->plainSecret);
+        $this->assertTrue(password_verify($customSecret, Client::find($application->client_id)->secret));
     }
 
     #[Test]
@@ -204,15 +205,15 @@ class ApplicationLifecycleTest extends IntegrationTestCase
             'client_secret' => 'original-secret-12345678901234567890123456789012345678901234567890123456',
         ]);
 
-        $originalSecret = $application->client_secret;
+        $originalSecret = $application->plainSecret;
 
         // ACT: Regenerate secret
         $application->regenerateSecret();
         $application->refresh();
 
         // ASSERT: Secret should be different and meet format requirements
-        $this->assertNotEquals($originalSecret, $application->client_secret);
-        $this->assertEquals(64, strlen($application->client_secret));
+        $this->assertNotEquals($originalSecret, $application->plainSecret);
+        $this->assertEquals(64, strlen($application->plainSecret));
         $this->assertDatabaseHas('applications', [
             'id' => $application->id,
         ]);
@@ -276,9 +277,9 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         ]);
 
         // ASSERT: All client_secrets should be unique and meet format requirements
-        $this->assertNotEquals($app1->client_secret, $app2->client_secret);
-        $this->assertEquals(64, strlen($app1->client_secret));
-        $this->assertEquals(64, strlen($app2->client_secret));
+        $this->assertNotEquals($app1->plainSecret, $app2->plainSecret);
+        $this->assertEquals(64, strlen($app1->plainSecret));
+        $this->assertEquals(64, strlen($app2->plainSecret));
     }
 
     #[Test]

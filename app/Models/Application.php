@@ -31,6 +31,10 @@ class Application extends Model
         'is_active',
     ];
 
+    protected $hidden = [
+        'client_secret',
+    ];
+
     protected function casts(): array
     {
         return [

@@ -344,7 +344,7 @@ class ApplicationTokensTest extends IntegrationTestCase
         $token2 = $this->createAccessToken($user2, ['*'], $this->passportClient->id);
 
         $originalClientId = $this->application->client_id;
-        $originalClientSecret = $this->application->client_secret;
+        $originalClientSecret = $this->application->plainSecret;
 
         // ACT: Regenerate credentials
         $response = $this->actingAsApiUserWithToken($this->user)
@@ -372,7 +372,6 @@ class ApplicationTokensTest extends IntegrationTestCase
         // ASSERT: Database updated
         $this->application->refresh();
         $this->assertEquals($newCredentials['client_id'], $this->application->client_id);
-        $this->assertEquals($newCredentials['client_secret'], $this->application->client_secret);
 
         // ASSERT: Passport client updated (secret is bcrypt hashed)
         $this->passportClient->refresh();
@@ -391,7 +390,7 @@ class ApplicationTokensTest extends IntegrationTestCase
     {
         // ARRANGE: Setup application with specific settings
         $originalClientId = $this->application->client_id;
-        $originalSecret = $this->application->client_secret;
+        $originalSecret = $this->application->plainSecret;
 
         // Create an active token
         $user = $this->createApiUser(['organization_id' => $this->organization->id]);

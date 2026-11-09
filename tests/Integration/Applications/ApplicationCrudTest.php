@@ -187,7 +187,7 @@ class ApplicationCrudTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_shows_the_client_secret_only_to_users_who_may_update_the_application(): void
+    public function it_shows_the_client_secret_to_no_one_after_creation(): void
     {
         $application = $this->createOAuthApplication(['organization_id' => $this->organization->id]);
         $member = $this->createApiUser(['organization_id' => $this->organization->id]);
@@ -202,7 +202,8 @@ class ApplicationCrudTest extends IntegrationTestCase
         $this->actingAsApiUserWithToken($admin)
             ->getJson("/api/v1/applications/{$application->id}")
             ->assertOk()
-            ->assertJsonPath('data.client_secret', $application->client_secret);
+            ->assertJsonPath('data.id', $application->id)
+            ->assertJsonMissingPath('data.client_secret');
     }
 
     #[Test]
@@ -231,7 +232,6 @@ class ApplicationCrudTest extends IntegrationTestCase
                     'id',
                     'name',
                     'client_id',
-                    'client_secret', // Detailed view includes secret
                     'redirect_uris',
                     'allowed_origins',
                     'allowed_grant_types',
@@ -256,8 +256,7 @@ class ApplicationCrudTest extends IntegrationTestCase
                 ],
             ]);
 
-        // ASSERT: Client secret exposed in detailed view
-        $this->assertEquals($application->client_secret, $response->json('data.client_secret'));
+        $response->assertJsonMissingPath('data.client_secret');
 
         // ASSERT: Users included with pivot data
         $users = $response->json('data.users');
@@ -277,7 +276,7 @@ class ApplicationCrudTest extends IntegrationTestCase
         ]);
 
         $originalClientId = $application->client_id;
-        $originalClientSecret = $application->client_secret;
+        $originalClientSecret = Client::find($application->client_id)->secret;
 
         // ARRANGE: Prepare update data
         $updateData = [
@@ -322,7 +321,7 @@ class ApplicationCrudTest extends IntegrationTestCase
         // ASSERT: Credentials unchanged (update doesn't regenerate)
         $application->refresh();
         $this->assertEquals($originalClientId, $application->client_id);
-        $this->assertEquals($originalClientSecret, $application->client_secret);
+        $this->assertEquals($originalClientSecret, Client::find($application->client_id)->secret);
 
         // ASSERT: Settings merged correctly
         $this->assertEquals(7200, $application->settings['token_lifetime']);
