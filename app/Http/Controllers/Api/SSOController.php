@@ -105,13 +105,13 @@ class SSOController extends Controller
     {
         $request->validate([
             'code' => 'required|string',
-            'state' => 'sometimes|string',
+            'state' => 'required|string',
         ]);
 
         try {
             $result = $this->oidcFlow->handleOIDCCallback([
                 'code' => $request->code,
-                'state' => $request->state ?? 'default-state',
+                'state' => $request->state,
             ]);
 
             $challengeResponse = $this->sessionIssuer->challengeResponse($result);

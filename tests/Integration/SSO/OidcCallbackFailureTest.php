@@ -58,6 +58,20 @@ class OidcCallbackFailureTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_rejects_a_callback_without_state(): void
+    {
+        Http::fake();
+        $this->initiate();
+
+        $this->postJson('/api/v1/sso/callback', ['code' => 'idp-code'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('state');
+
+        Http::assertNothingSent();
+        $this->assertSame(1, SSOSession::count());
+    }
+
+    #[Test]
     public function it_creates_no_session_when_the_token_endpoint_times_out(): void
     {
         Http::fake([
