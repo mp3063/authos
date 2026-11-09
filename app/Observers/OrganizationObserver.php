@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Events\OrganizationUpdatedEvent;
 use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
+use App\Models\Application;
 use App\Models\Organization;
 use App\Services\CacheInvalidationService;
 
@@ -39,6 +40,11 @@ class OrganizationObserver
         }
 
         OrganizationUpdatedEvent::dispatch($organization);
+    }
+
+    public function deleting(Organization $organization): void
+    {
+        $organization->applications()->each(fn (Application $application) => $application->delete());
     }
 
     /**

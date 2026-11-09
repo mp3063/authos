@@ -9,6 +9,7 @@ use App\Models\Application;
 use App\Services\CacheInvalidationService;
 use App\Services\OAuth\ApplicationClientSync;
 use Illuminate\Support\Str;
+use LogicException;
 
 class ApplicationObserver
 {
@@ -27,9 +28,15 @@ class ApplicationObserver
             $application->settings = array_merge($application->settings ?? [], ['require_pkce' => true]);
             $application->client_secret = '';
             $application->plainSecret = null;
-        } elseif ($application->exists && $application->client_secret === '') {
-            $application->plainSecret = Str::random(64);
-            $application->client_secret = $application->plainSecret;
+        }
+    }
+
+    public function updating(Application $application): void
+    {
+        $originalType = $application->getOriginal('settings')['client_type'] ?? 'confidential';
+
+        if ($originalType !== ($application->settings['client_type'] ?? 'confidential')) {
+            throw new LogicException('The client type of an application cannot change after creation.');
         }
     }
 

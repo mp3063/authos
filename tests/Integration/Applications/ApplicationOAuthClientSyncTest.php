@@ -43,7 +43,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     #[Test]
     public function it_creates_the_client_for_applications_created_in_the_panel(): void
     {
-        $this->actingAs($this->admin);
+        $this->actingAs($this->admin, 'web');
 
         Livewire::test(CreateApplication::class)
             ->fillForm(['name' => 'Panel App', 'redirect_uris' => ['https://panel.example.com/cb']])
@@ -60,7 +60,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     #[Test]
     public function it_creates_a_public_client_from_the_panel(): void
     {
-        $this->actingAs($this->admin);
+        $this->actingAs($this->admin, 'web');
 
         Livewire::test(CreateApplication::class)
             ->fillForm(['name' => 'Panel SPA', 'client_type' => 'public', 'redirect_uris' => ['https://spa.example.com/cb']])
@@ -73,19 +73,80 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_drops_the_secret_when_the_panel_switches_an_application_to_public(): void
+    public function it_does_not_allow_changing_the_client_type(): void
     {
-        $application = Application::factory()->create(['organization_id' => $this->admin->organization_id, 'webhook_url' => null]);
-        $this->actingAs($this->admin);
+        $credentials = $this->createApplicationThroughTheApi();
+        $application = Application::where('client_id', $credentials['client_id'])->firstOrFail();
 
-        Livewire::test(EditApplication::class, ['record' => $application->getRouteKey()])
-            ->assertFormSet(['client_type' => 'confidential'])
-            ->fillForm(['client_type' => 'public'])
+        $this->actingAsApiUserWithToken($this->apiAdmin())
+            ->putJson("/api/v1/applications/{$application->id}", ['settings' => ['client_type' => 'public']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('settings.client_type');
+
+        $public = Application::factory()->create([
+            'organization_id' => $this->admin->organization_id,
+            'webhook_url' => null,
+            'allowed_grant_types' => ['authorization_code'],
+            'settings' => ['client_type' => 'public'],
+        ]);
+        $this->actingAs($this->admin, 'web');
+
+        Livewire::test(EditApplication::class, ['record' => $public->getRouteKey()])
+            ->assertFormFieldIsDisabled('client_type')
+            ->fillForm(['name' => 'Still Public'])
             ->call('save')
             ->assertHasNoFormErrors();
 
-        $this->assertTrue($application->fresh()->isPublicClient());
-        $this->assertFalse(Client::find($application->client_id)->confidential());
+        $this->assertTrue($public->fresh()->isPublicClient());
+        $this->assertFalse(Client::find($public->client_id)->confidential());
+        $this->assertFalse($application->fresh()->isPublicClient());
+    }
+
+    #[Test]
+    public function it_rejects_password_grant_for_a_public_client(): void
+    {
+        $this->actingAsApiUserWithToken($this->apiAdmin())
+            ->postJson('/api/v1/applications', [
+                'name' => 'Public With Password',
+                'redirect_uris' => ['https://spa.example.com/cb'],
+                'allowed_grant_types' => ['authorization_code', 'password'],
+                'settings' => ['client_type' => 'public'],
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('allowed_grant_types');
+
+        $credentials = $this->createApplicationThroughTheApi(['settings' => ['client_type' => 'public']]);
+        $application = Application::where('client_id', $credentials['client_id'])->firstOrFail();
+
+        $this->actingAsApiUserWithToken($this->apiAdmin())
+            ->putJson("/api/v1/applications/{$application->id}", ['allowed_grant_types' => ['client_credentials']])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('allowed_grant_types');
+
+        $this->actingAs($this->admin, 'web');
+
+        Livewire::test(CreateApplication::class)
+            ->fillForm([
+                'name' => 'Panel Public Password',
+                'client_type' => 'public',
+                'redirect_uris' => ['https://spa.example.com/cb'],
+                'allowed_grant_types' => ['authorization_code', 'password'],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['allowed_grant_types']);
+
+        $this->assertFalse(Application::whereIn('name', ['Public With Password', 'Panel Public Password'])->exists());
+    }
+
+    #[Test]
+    public function it_does_not_mark_a_public_client_as_a_password_client(): void
+    {
+        $application = Application::factory()->create([
+            'allowed_grant_types' => ['authorization_code', 'password'],
+            'settings' => ['client_type' => 'public'],
+        ]);
+
+        $this->assertFalse(Client::find($application->client_id)->password_client);
     }
 
     #[Test]
@@ -103,7 +164,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     #[Test]
     public function it_creates_the_client_for_applications_created_from_the_organization_relation_manager(): void
     {
-        $this->actingAs($this->admin);
+        $this->actingAs($this->admin, 'web');
 
         Livewire::test(ApplicationsRelationManager::class, [
             'ownerRecord' => $this->admin->organization,
@@ -171,7 +232,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
             'organization_id' => $this->admin->organization_id,
         ]);
         $secret = $application->plainSecret;
-        $this->actingAs($this->admin);
+        $this->actingAs($this->admin, 'web');
 
         Livewire::test(ListApplications::class)->callTableBulkAction('deactivate', [$application]);
 
@@ -191,7 +252,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
             'organization_id' => $this->admin->organization_id,
         ]);
         $oldSecret = $application->plainSecret;
-        $this->actingAs($this->admin);
+        $this->actingAs($this->admin, 'web');
 
         Livewire::test(ListApplications::class)->callTableAction('regenerate_secret', $application);
         $listSecret = $application->fresh()->client_secret;
@@ -221,6 +282,20 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
 
         $this->assertNull(Client::find($credentials['client_id']));
         $this->assertSame(0, Token::where('client_id', $credentials['client_id'])->count());
+    }
+
+    #[Test]
+    public function it_deletes_passport_clients_when_the_organization_is_deleted(): void
+    {
+        $application = Application::factory()->withGrantTypes(['client_credentials'])->create();
+        $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)->assertOk();
+
+        $application->organization->delete();
+
+        $this->assertNull(Client::find($application->client_id));
+        $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)
+            ->assertUnauthorized()
+            ->assertJsonPath('error', 'invalid_client');
     }
 
     private function apiAdmin(): User

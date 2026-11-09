@@ -43,6 +43,8 @@ class Application extends Model
         ];
     }
 
+    public const array CONFIDENTIAL_ONLY_GRANTS = ['password', 'client_credentials'];
+
     public ?string $plainSecret = null;
 
     public function save(array $options = []): bool

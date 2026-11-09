@@ -77,7 +77,7 @@ class ApplicationClientSync
         return [
             'name' => $application->name,
             'redirect' => implode(',', $application->redirect_uris ?? []),
-            'password_client' => in_array('password', $application->allowed_grant_types ?? [], true),
+            'password_client' => ! $application->isPublicClient() && in_array('password', $application->allowed_grant_types ?? [], true),
             'revoked' => ! $application->is_active,
         ];
     }

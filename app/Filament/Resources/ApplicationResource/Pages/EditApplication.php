@@ -28,7 +28,7 @@ class EditApplication extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        $data['settings'] = [...($data['settings'] ?? []), 'client_type' => $data['client_type'] ?? 'confidential'];
+        $data['settings'] = [...($data['settings'] ?? []), 'client_type' => $this->record->settings['client_type'] ?? 'confidential'];
         unset($data['client_type']);
 
         return $data;

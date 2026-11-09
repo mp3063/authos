@@ -10,6 +10,7 @@ use App\Filament\Resources\ApplicationResource\Pages\ViewApplication;
 use App\Filament\Resources\ApplicationResource\RelationManagers\UsersRelationManager;
 use App\Models\Application;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -26,6 +27,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -80,7 +82,8 @@ class ApplicationResource extends Resource
                     ])
                     ->default('confidential')
                     ->required()
-                    ->helperText('Public clients get no secret and must use PKCE'),
+                    ->disabled(fn (string $operation): bool => $operation === 'edit')
+                    ->helperText('Public clients get no secret and must use PKCE. Cannot be changed later.'),
 
                 TagsInput::make('redirect_uris')
                     ->label('Redirect URIs')
@@ -102,6 +105,11 @@ class ApplicationResource extends Resource
                         'password' => 'Password Grant (Legacy)',
                     ])
                     ->default(['authorization_code', 'refresh_token'])
+                    ->rules([fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                        if ($get('client_type') === 'public' && array_intersect((array) $value, Application::CONFIDENTIAL_ONLY_GRANTS) !== []) {
+                            $fail('A public client cannot use the password or client_credentials grant.');
+                        }
+                    }])
                     ->columns(2)
                     ->helperText('OAuth 2.0 grant types allowed for this application'),
             ])->columnSpanFull(), // Force full width
@@ -188,7 +196,7 @@ class ApplicationResource extends Resource
                     ->color('warning')
                     ->requiresConfirmation()
                     ->modalHeading('Regenerate Client Secret')
-                    ->modalDescription('Are you sure you want to regenerate the client secret? This will invalidate all existing tokens.')
+                    ->modalDescription('This will generate a new client secret. The old secret will stop working immediately; existing tokens stay valid.')
                     ->visible(fn (Application $record): bool => ! $record->isPublicClient())
                     ->action(fn (Application $record): string => $record->regenerateSecret())
                     ->successNotificationTitle('Client secret regenerated successfully'),

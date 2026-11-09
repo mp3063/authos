@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\Traits\FindsOrgScopedApplications;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Services\AuthenticationLogService;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
@@ -120,7 +121,7 @@ class ApplicationController extends BaseController
             'redirect_uris.*' => 'required|url|max:2048',
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
-            'allowed_grant_types' => 'required|array',
+            'allowed_grant_types' => ['required', 'array', $this->publicClientGrantRule($request->input('settings.client_type') === 'public')],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
             'scopes.*' => 'in:openid,profile,email,read,write,admin',
@@ -192,7 +193,7 @@ class ApplicationController extends BaseController
             'redirect_uris.*' => 'required|url|max:2048',
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
-            'allowed_grant_types' => 'sometimes|array',
+            'allowed_grant_types' => ['sometimes', 'array', $this->publicClientGrantRule($application->isPublicClient())],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
             'scopes.*' => 'in:openid,profile,email,read,write,admin',
@@ -201,7 +202,7 @@ class ApplicationController extends BaseController
             'settings.refresh_token_lifetime' => 'sometimes|integer|min:3600|max:31536000',
             'settings.require_pkce' => 'sometimes|boolean',
             'settings.auto_approve' => 'sometimes|boolean',
-            'settings.client_type' => 'sometimes|in:confidential,public',
+            'settings.client_type' => ['sometimes', Rule::in([$application->isPublicClient() ? 'public' : 'confidential'])],
             'is_active' => 'sometimes|boolean',
         ]);
 
@@ -319,6 +320,15 @@ class ApplicationController extends BaseController
     /**
      * Format application response
      */
+    private function publicClientGrantRule(bool $isPublicClient): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($isPublicClient): void {
+            if ($isPublicClient && array_intersect((array) $value, Application::CONFIDENTIAL_ONLY_GRANTS) !== []) {
+                $fail('A public client cannot use the password or client_credentials grant.');
+            }
+        };
+    }
+
     private function formatApplicationResponse(Application $application, bool $detailed = false): array
     {
         $data = [
