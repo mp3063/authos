@@ -34,7 +34,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 use UnitEnum;
 
 class ApplicationResource extends Resource
@@ -72,6 +71,16 @@ class ApplicationResource extends Resource
                     ->disabled()
                     ->dehydrated(false)
                     ->helperText('Auto-generated secure secret for OAuth flows'),
+
+                Select::make('client_type')
+                    ->label('Client Type')
+                    ->options([
+                        'confidential' => 'Confidential (server-side, has a secret)',
+                        'public' => 'Public (SPA or native app, PKCE, no secret)',
+                    ])
+                    ->default('confidential')
+                    ->required()
+                    ->helperText('Public clients get no secret and must use PKCE'),
 
                 TagsInput::make('redirect_uris')
                     ->label('Redirect URIs')
@@ -180,10 +189,8 @@ class ApplicationResource extends Resource
                     ->requiresConfirmation()
                     ->modalHeading('Regenerate Client Secret')
                     ->modalDescription('Are you sure you want to regenerate the client secret? This will invalidate all existing tokens.')
-                    ->action(function (Application $record) {
-                        $record->client_secret = Str::random(40);
-                        $record->save();
-                    })
+                    ->visible(fn (Application $record): bool => ! $record->isPublicClient())
+                    ->action(fn (Application $record): string => $record->regenerateSecret())
                     ->successNotificationTitle('Client secret regenerated successfully'),
                 DeleteAction::make()
                     ->requiresConfirmation()

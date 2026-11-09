@@ -18,6 +18,22 @@ class EditApplication extends EditRecord
         ];
     }
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['client_type'] = $data['settings']['client_type'] ?? 'confidential';
+        unset($data['settings']['client_type']);
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        $data['settings'] = [...($data['settings'] ?? []), 'client_type' => $data['client_type'] ?? 'confidential'];
+        unset($data['client_type']);
+
+        return $data;
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('index');

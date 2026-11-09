@@ -6,6 +6,8 @@ use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\AuthenticationLogService;
+use Illuminate\Http\Request;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
@@ -28,13 +30,13 @@ class ApplicationFlowsTest extends EndToEndTestCase
 
     protected Client $testOAuthClient;
 
-    protected \App\Services\AuthenticationLogService $authLogService;
+    protected AuthenticationLogService $authLogService;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->authLogService = app(\App\Services\AuthenticationLogService::class);
+        $this->authLogService = app(AuthenticationLogService::class);
         $this->setupTestApplication();
     }
 
@@ -67,18 +69,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
             'is_active' => true,
         ]);
 
-        $this->testOAuthClient = Client::create([
-            'name' => 'Complex Flow Test OAuth Client',
-            'secret' => 'complex-test-secret',
-            'redirect' => implode(',', $this->testApplication->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        $this->testApplication->update([
-            'passport_client_id' => $this->testOAuthClient->id,
-        ]);
+        $this->testOAuthClient = Client::find($this->testApplication->client_id);
     }
 
     #[Test]
@@ -528,7 +519,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
         $regenerateResponse->assertStatus(200);
 
         $newCredentials = $regenerateResponse->json()['data'];
-        $this->assertNotEquals($originalClientId, $newCredentials['client_id']);
+        $this->assertEquals($originalClientId, $newCredentials['client_id']);
         $this->assertNotEquals($originalClientSecret, $newCredentials['client_secret']);
 
         // Verify credentials are updated in database
@@ -779,7 +770,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
         $user = $this->regularUser;
 
         // Create authentication log through OAuth service
-        $mockRequest = new \Illuminate\Http\Request;
+        $mockRequest = new Request;
         $mockRequest->merge(['user_agent' => 'Test Browser']);
         $mockRequest->server->set('REMOTE_ADDR', '192.168.1.100');
 

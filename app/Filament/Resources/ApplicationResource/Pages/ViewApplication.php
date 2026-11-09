@@ -24,6 +24,7 @@ class ViewApplication extends ViewRecord
                 ->color('warning')
                 ->requiresConfirmation()
                 ->modalDescription('This will generate a new client secret. The old secret will stop working immediately.')
+                ->visible(fn ($record): bool => ! $record->isPublicClient())
                 ->action(fn ($record) => $record->regenerateSecret())
                 ->after(
                     fn () => Notification::make()

@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -41,30 +42,18 @@ class AuthorizationCodeFlowTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        // Create application
         $this->application = Application::factory()->create([
             'name' => 'Test OAuth App',
             'organization_id' => $this->user->organization_id,
-            'redirect_uris' => [$this->redirectUri, 'https://app.example.com/callback2'],
-        ]);
-
-        // Create OAuth client
-        $this->oauthClient = Client::create([
-            'name' => 'Test OAuth Client',
-            'secret' => 'test-secret-123',
-            'redirect' => implode(',', $this->application->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        $this->application->update([
-            'client_id' => $this->oauthClient->id,
             'client_secret' => 'test-secret-123',
+            'redirect_uris' => [$this->redirectUri, 'https://app.example.com/callback2'],
+            'allowed_grant_types' => ['authorization_code', 'refresh_token'],
         ]);
+
+        $this->oauthClient = Client::find($this->application->client_id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_basic_authorization_code_flow_without_pkce(): void
     {
         $state = Str::random(32);
@@ -130,7 +119,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $this->assertIsString($tokenData['refresh_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_authorization_code_flow_with_pkce_s256(): void
     {
         // Generate PKCE parameters
@@ -183,7 +172,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $tokenResponse->assertJsonStructure(['access_token', 'refresh_token', 'token_type']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_authorization_code_flow_with_pkce_plain(): void
     {
         // For plain method, code_challenge = code_verifier
@@ -230,7 +219,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $tokenResponse->assertJsonStructure(['access_token', 'refresh_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_invalid_redirect_uri_rejected(): void
     {
         $this->actingAs($this->user, 'web');
@@ -247,7 +236,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $authResponse->assertJsonFragment(['error' => 'invalid_client']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_invalid_client_id_rejected(): void
     {
         $this->actingAs($this->user, 'web');
@@ -262,7 +251,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $authResponse->assertStatus(401);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_state_parameter_preserved_in_callback(): void
     {
         $state = 'custom-state-'.Str::random(20);
@@ -290,7 +279,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $this->assertStringContainsString('state='.$state, $redirectUrl);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_authorization_code_can_only_be_used_once(): void
     {
         $state = Str::random(32);
@@ -342,7 +331,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $secondTokenResponse->assertJsonFragment(['error' => 'invalid_grant']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_wrong_code_verifier_rejected(): void
     {
         $codeVerifier = Str::random(128);
@@ -387,7 +376,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $tokenResponse->assertStatus(400);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_user_denial_returns_error(): void
     {
         $state = Str::random(32);
@@ -419,7 +408,7 @@ class AuthorizationCodeFlowTest extends TestCase
         $this->assertStringContainsString('state='.$state, $redirectUrl);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_multiple_scopes_requested(): void
     {
         $state = Str::random(32);

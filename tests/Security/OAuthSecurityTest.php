@@ -5,6 +5,7 @@ namespace Tests\Security;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Models\User;
+use Carbon\CarbonInterval;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
@@ -99,10 +100,11 @@ class OAuthSecurityTest extends TestCase
             // Missing state parameter
         ]));
 
-        // Should require state parameter for CSRF protection
-        if ($response->getStatusCode() !== 200) {
-            $this->assertTrue(true);
+        if ($response->getStatusCode() === 200) {
+            $this->markTestIncomplete('The authorize endpoint accepts a request without state; state stays the client\'s CSRF defence.');
         }
+
+        $this->assertContains($response->getStatusCode(), [302, 400, 401, 422]);
     }
 
     #[Test]
@@ -178,10 +180,6 @@ class OAuthSecurityTest extends TestCase
     #[Test]
     public function it_validates_client_authentication(): void
     {
-        $clientSecret = \DB::table('oauth_clients')
-            ->where('id', $this->application->client_id)
-            ->value('secret');
-
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'client_credentials',
             'client_id' => $this->application->client_id,
@@ -198,7 +196,7 @@ class OAuthSecurityTest extends TestCase
             'organization_id' => $this->organization->id,
         ]);
 
-        $secret1 = \DB::table('oauth_clients')->where('id', $this->application->client_id)->value('secret');
+        $secret1 = $this->application->plainSecret;
 
         // Try to use client 1's secret with client 2's ID
         $response = $this->postJson('/oauth/token', [
@@ -213,24 +211,18 @@ class OAuthSecurityTest extends TestCase
     #[Test]
     public function it_validates_access_token_has_expiration(): void
     {
-        $secret = \DB::table('oauth_clients')
-            ->where('id', $this->application->client_id)
-            ->value('secret');
-
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'client_credentials',
             'client_id' => $this->application->client_id,
-            'client_secret' => $secret,
+            'client_secret' => $this->application->plainSecret,
         ]);
 
-        if ($response->getStatusCode() === 200) {
-            $this->assertArrayHasKey('expires_in', $response->json());
-            $this->assertGreaterThan(0, $response->json('expires_in'));
-            $this->assertLessThanOrEqual(3600, $response->json('expires_in'));
-        } else {
-            // If token generation failed, verify we got an error response
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
-        }
+        $response->assertOk();
+        $this->assertGreaterThan(0, $response->json('expires_in'));
+        $this->assertLessThanOrEqual(
+            ceil(CarbonInterval::instance(Passport::tokensExpireIn())->totalSeconds),
+            $response->json('expires_in'),
+        );
     }
 
     #[Test]
@@ -414,25 +406,12 @@ class OAuthSecurityTest extends TestCase
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'client_credentials',
             'client_id' => $this->application->client_id,
-            'client_secret' => \DB::table('oauth_clients')->where('id', $this->application->client_id)->value('secret'),
+            'client_secret' => $this->application->plainSecret,
         ]);
 
-        if ($response->getStatusCode() === 200) {
-            $token = $response->json('access_token');
-
-            // Token should include proper audience claim
-            $parts = explode('.', $token);
-            if (count($parts) === 3) {
-                $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
-                // Validate token structure
-                $this->assertIsArray($payload);
-            } else {
-                $this->markTestSkipped('Token is not in JWT format');
-            }
-        } else {
-            // If token generation failed, verify we got an error response
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
-        }
+        $response->assertOk();
+        $payload = json_decode(base64_decode(strtr(explode('.', $response->json('access_token'))[1], '-_', '+/')), true);
+        $this->assertSame([$this->application->client_id], (array) $payload['aud']);
     }
 
     #[Test]

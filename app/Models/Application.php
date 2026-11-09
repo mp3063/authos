@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\OAuth\ApplicationClientSync;
 use App\Traits\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Str;
 
 class Application extends Model
 {
@@ -43,18 +43,20 @@ class Application extends Model
         ];
     }
 
-    protected static function boot(): void
-    {
-        parent::boot();
+    public ?string $plainSecret = null;
 
-        static::creating(function ($application) {
-            if (empty($application->client_id)) {
-                $application->client_id = Str::uuid();
-            }
-            if (empty($application->client_secret)) {
-                $application->client_secret = Str::random(64);
-            }
-        });
+    public function save(array $options = []): bool
+    {
+        if ($this->exists) {
+            return parent::save($options);
+        }
+
+        return $this->getConnection()->transaction(fn (): bool => parent::save($options));
+    }
+
+    public function isPublicClient(): bool
+    {
+        return ($this->settings['client_type'] ?? 'confidential') === 'public';
     }
 
     public function organization(): BelongsTo
@@ -89,9 +91,9 @@ class Application extends Model
         return $this->hasMany(AuthenticationLog::class);
     }
 
-    public function regenerateSecret(): void
+    public function regenerateSecret(): string
     {
-        $this->update(['client_secret' => Str::random(64)]);
+        return app(ApplicationClientSync::class)->rotateSecret($this);
     }
 
     public function hasSSOEnabled(): bool
