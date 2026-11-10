@@ -8,6 +8,7 @@ use App\Models\Application;
 use App\Models\OAuthClient;
 use App\Models\Organization;
 use App\Models\User;
+use App\OAuth\OidcAuthCodeRepository;
 use App\Observers\ApplicationObserver;
 use App\Observers\OrganizationObserver;
 use App\Observers\UserObserver;
@@ -29,6 +30,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkeys;
+use Laravel\Passport\Bridge\AuthCodeRepository;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
@@ -54,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(AuthorizationViewResponse::class, CustomAuthorizationViewResponse::class);
 
         $this->app->singleton(ClientRepository::class, \App\OAuth\ClientRepository::class);
+        $this->app->bind(AuthCodeRepository::class, OidcAuthCodeRepository::class);
 
         // Performance optimization services
         $this->app->singleton(PerformanceMonitoringService::class);

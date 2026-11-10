@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CaptureOidcNonce;
 use App\Http\Middleware\EnforceApplicationAuthorization;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 
@@ -21,6 +22,7 @@ return [
     'middleware' => [
         EnsureOrganizationMfaIsSetUp::class,
         EnforceApplicationAuthorization::class,
+        CaptureOidcNonce::class,
     ],
 
     /*
