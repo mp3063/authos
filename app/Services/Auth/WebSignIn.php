@@ -8,7 +8,10 @@ use Illuminate\Support\Facades\Auth;
 
 class WebSignIn
 {
-    public function __construct(protected PasswordLogin $passwordLogin) {}
+    public function __construct(
+        protected PasswordLogin $passwordLogin,
+        protected MfaChallengeStore $mfaChallenges,
+    ) {}
 
     public function signIn(Request $request, User $user, bool $remember): void
     {
@@ -17,5 +20,22 @@ class WebSignIn
         $request->session()->put('auth_time', now()->timestamp);
 
         $this->passwordLogin->completeSuccessfulLogin($request, $user, null, []);
+    }
+
+    public function beginMfaChallenge(Request $request, User $user, bool $remember): void
+    {
+        $request->session()->put([
+            'login.mfa_challenge' => $this->mfaChallenges->create($user),
+            'login.remember' => $remember,
+        ]);
+    }
+
+    public function beginMfaSetup(Request $request, User $user, bool $remember): void
+    {
+        $request->session()->forget('login.mfa_setup_begun');
+        $request->session()->put([
+            'login.mfa_setup_user_id' => $user->id,
+            'login.remember' => $remember,
+        ]);
     }
 }

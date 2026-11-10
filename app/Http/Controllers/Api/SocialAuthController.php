@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Role;
+use App\Models\User;
+use App\Services\Auth\AuthorizeReturnTo;
+use App\Services\Auth\WebSignIn;
 use App\Services\SocialAuthService;
 use App\Services\UserRoleService;
 use Filament\Facades\Filament;
@@ -12,13 +15,17 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Log;
+use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthController extends BaseController
 {
+    private const HOSTED_FAILURE = 'We could not sign you in with that provider. Please try again.';
+
     public function __construct(
-        private SocialAuthService $socialAuthService
+        private SocialAuthService $socialAuthService,
+        private WebSignIn $webSignIn,
     ) {}
 
     /**
@@ -212,20 +219,22 @@ class SocialAuthController extends BaseController
     /**
      * Handle social login from web (for admin panel)
      */
-    public function webLogin(string $provider): RedirectResponse
+    public function webLogin(Request $request, string $provider): RedirectResponse
     {
+        $returnTo = AuthorizeReturnTo::sanitize($request->query('return_to'));
+
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
-                return redirect('/admin/login?error=unsupported_provider');
+                return $this->failWebLogin($returnTo, 'unsupported_provider');
             }
 
             if (! $this->socialAuthService->isProviderEnabled($provider)) {
-                return redirect('/admin/login?error=provider_not_configured');
+                return $this->failWebLogin($returnTo, 'provider_not_configured');
             }
 
             // Get redirect URL and redirect user
-            $redirectUrl = $this->socialAuthService->getRedirectUrl($provider);
+            $redirectUrl = $this->socialAuthService->getRedirectUrl($provider, null, $returnTo);
 
             return redirect($redirectUrl);
         } catch (\Exception $e) {
@@ -234,15 +243,22 @@ class SocialAuthController extends BaseController
                 'error' => $e->getMessage(),
             ]);
 
-            return redirect('/admin/login?error=social_login_failed');
+            return $this->failWebLogin($returnTo, 'social_login_failed');
         }
     }
 
     /**
      * Handle OAuth callback for web login
      */
-    public function webCallback(string $provider): RedirectResponse
+    public function webCallback(Request $request, string $provider): RedirectResponse
     {
+        $state = $request->query('state');
+        $returnTo = is_string($state) ? $this->socialAuthService->stateReturnTo($state, $provider) : null;
+
+        if ($returnTo !== null) {
+            return $this->hostedCallback($request, $provider, $returnTo);
+        }
+
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
@@ -286,6 +302,71 @@ class SocialAuthController extends BaseController
 
             return redirect('/admin/login?error=authentication_failed');
         }
+    }
+
+    private function hostedCallback(Request $request, string $provider, string $returnTo): RedirectResponse
+    {
+        try {
+            if (! $this->socialAuthService->isProviderEnabled($provider)) {
+                return $this->refuseHostedLogin(self::HOSTED_FAILURE);
+            }
+
+            [$user, $socialUser] = $this->socialAuthService->findPanelUser($provider);
+
+            if ($user === null) {
+                return $this->refuseHostedLogin(self::HOSTED_FAILURE);
+            }
+
+            if (isset($user->is_active) && ! $user->is_active) {
+                return $this->refuseHostedLogin('This account has been deactivated.');
+            }
+
+            if ($user->mustSetUpMfa() && ! $this->socialAuthService->isLinkedTo($user, $provider, $socialUser)) {
+                return $this->refuseHostedLogin('Sign in with your email and password to set up multi-factor authentication before using social sign-in.');
+            }
+
+            $request->session()->put('url.intended', $returnTo);
+
+            return $this->continueHostedLogin($request, $user, $provider, $socialUser);
+        } catch (\Exception $e) {
+            Log::error('Hosted social callback failed', [
+                'provider' => $provider,
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->refuseHostedLogin(self::HOSTED_FAILURE);
+        }
+    }
+
+    private function continueHostedLogin(Request $request, User $user, string $provider, SocialiteUser $socialUser): RedirectResponse
+    {
+        if ($user->mustSetUpMfa()) {
+            $this->webSignIn->beginMfaSetup($request, $user, false);
+
+            return redirect()->route('mfa.setup');
+        }
+
+        if ($user->requiresMfa()) {
+            $this->webSignIn->beginMfaChallenge($request, $user, false);
+
+            return redirect()->route('login.mfa');
+        }
+
+        $this->socialAuthService->connectProvider($user, $provider, $socialUser);
+        $this->webSignIn->signIn($request, $user, false);
+        $this->socialAuthService->logAuthentication($user, $provider, true);
+
+        return redirect()->intended();
+    }
+
+    private function failWebLogin(?string $returnTo, string $error): RedirectResponse
+    {
+        return $returnTo === null ? redirect('/admin/login?error='.$error) : $this->refuseHostedLogin(self::HOSTED_FAILURE);
+    }
+
+    private function refuseHostedLogin(string $message): RedirectResponse
+    {
+        return redirect()->route('login')->withErrors(['email' => $message]);
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Auth\AuthorizeReturnTo;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use Exception;
@@ -26,7 +27,7 @@ class SocialAuthService
     /**
      * Get the redirect URL for the given provider with state parameter
      */
-    public function getRedirectUrl(string $provider, ?string $organizationSlug = null): string
+    public function getRedirectUrl(string $provider, ?string $organizationSlug = null, ?string $returnTo = null): string
     {
         // Twitter (OAuth 1.0) doesn't support stateless() or custom state parameter
         if ($provider === 'twitter') {
@@ -42,7 +43,7 @@ class SocialAuthService
         $driver = $this->addProviderScopes($driver, $provider);
 
         // Store state with organization for validation during callback
-        $state = $this->generateState($provider, $organizationSlug);
+        $state = $this->generateState($provider, $organizationSlug, $returnTo);
 
         return $driver
             ->with(['state' => $state])
@@ -53,7 +54,7 @@ class SocialAuthService
     /**
      * Generate and store OAuth state parameter for CSRF protection
      */
-    private function generateState(string $provider, ?string $organizationSlug = null): string
+    private function generateState(string $provider, ?string $organizationSlug = null, ?string $returnTo = null): string
     {
         $state = bin2hex(random_bytes(32));
 
@@ -61,11 +62,23 @@ class SocialAuthService
         cache()->put("oauth_state:{$state}", [
             'provider' => $provider,
             'organization_slug' => $organizationSlug,
+            'return_to' => AuthorizeReturnTo::sanitize($returnTo),
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ], now()->addMinutes(5));
 
         return $state;
+    }
+
+    public function stateReturnTo(string $state, string $provider): ?string
+    {
+        $stateData = cache()->get("oauth_state:{$state}");
+
+        if (! is_array($stateData) || ($stateData['provider'] ?? null) !== $provider) {
+            return null;
+        }
+
+        return AuthorizeReturnTo::sanitize($stateData['return_to'] ?? null);
     }
 
     /**
@@ -240,7 +253,7 @@ class SocialAuthService
             ?? User::where('email', $socialUser->getEmail())->first();
     }
 
-    private function isLinkedTo(User $user, string $provider, SocialiteUser $socialUser): bool
+    public function isLinkedTo(User $user, string $provider, SocialiteUser $socialUser): bool
     {
         return $user->provider === $provider && (string) $user->provider_id === (string) $socialUser->getId();
     }

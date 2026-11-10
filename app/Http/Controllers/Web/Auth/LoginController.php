@@ -5,9 +5,10 @@ namespace App\Http\Controllers\Web\Auth;
 use App\Enums\LoginResult;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\Auth\MfaChallengeStore;
+use App\Services\Auth\AuthorizeReturnTo;
 use App\Services\Auth\PasswordLogin;
 use App\Services\Auth\WebSignIn;
+use App\Services\SocialAuthService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,13 @@ class LoginController extends Controller
 {
     public function __construct(
         protected PasswordLogin $passwordLogin,
-        protected MfaChallengeStore $mfaChallenges,
+        protected SocialAuthService $socialAuth,
         protected WebSignIn $webSignIn,
     ) {}
 
-    public function show(): View
+    public function show(Request $request): View
     {
-        return view('auth.login');
+        return view('auth.login', ['socialProviders' => $this->socialProviders($request)]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -56,6 +57,31 @@ class LoginController extends Controller
         return redirect('/');
     }
 
+    /**
+     * @return array<int, array{name: string, url: string}>
+     */
+    private function socialProviders(Request $request): array
+    {
+        $returnTo = AuthorizeReturnTo::sanitize($request->session()->get('url.intended'));
+
+        if ($returnTo === null) {
+            return [];
+        }
+
+        $providers = [];
+
+        foreach ($this->socialAuth->getAvailableProviders() as $key => $provider) {
+            if ($provider['enabled'] && $key !== 'twitter') {
+                $providers[] = [
+                    'name' => (string) $provider['name'],
+                    'url' => url('auth/social/'.rawurlencode($key)).'?'.http_build_query(['return_to' => $returnTo]),
+                ];
+            }
+        }
+
+        return $providers;
+    }
+
     private function refuse(Request $request, string $message): RedirectResponse
     {
         return back()->withInput($request->only('email', 'remember'))->withErrors(['email' => $message]);
@@ -70,21 +96,14 @@ class LoginController extends Controller
 
     private function challengeMfa(Request $request, User $user, bool $remember): RedirectResponse
     {
-        $request->session()->put([
-            'login.mfa_challenge' => $this->mfaChallenges->create($user),
-            'login.remember' => $remember,
-        ]);
+        $this->webSignIn->beginMfaChallenge($request, $user, $remember);
 
         return redirect()->route('login.mfa');
     }
 
     private function requireMfaSetup(Request $request, User $user, bool $remember): RedirectResponse
     {
-        $request->session()->forget('login.mfa_setup_begun');
-        $request->session()->put([
-            'login.mfa_setup_user_id' => $user->id,
-            'login.remember' => $remember,
-        ]);
+        $this->webSignIn->beginMfaSetup($request, $user, $remember);
 
         return redirect()->route('mfa.setup');
     }

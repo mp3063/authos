@@ -36,4 +36,16 @@
             Sign in
         </button>
     </form>
+
+    @if ($socialProviders !== [])
+        <div class="mt-6 space-y-3">
+            <p class="text-center text-sm text-gray-500">Or continue with</p>
+            @foreach ($socialProviders as $provider)
+                <a href="{{ $provider['url'] }}"
+                    class="block w-full rounded-md border border-gray-300 px-4 py-2 text-center text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    Continue with {{ $provider['name'] }}
+                </a>
+            @endforeach
+        </div>
+    @endif
 @endsection
