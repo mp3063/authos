@@ -16,12 +16,15 @@ use App\Repositories\Contracts\OrganizationRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
+use App\Services\Auth\LoginBrandingResolver;
+use App\Services\BrandingService;
 use App\Services\PerformanceMonitoringService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
@@ -68,6 +71,20 @@ class AppServiceProvider extends ServiceProvider
 
         Password::defaults(fn () => Password::min(8)->mixedCase()->numbers()->symbols()
             ->when(! app()->environment('testing'), fn (Password $rule) => $rule->uncompromised()));
+
+        View::composer('layouts.auth', function ($view) {
+            $branding = app(LoginBrandingResolver::class)->forRequest(request());
+            $color = $branding?->primary_color;
+
+            $view->with([
+                'branding' => $branding,
+                'brandColor' => is_string($color) && preg_match('/^#[0-9a-fA-F]{3,8}$/', $color) ? $color : null,
+                'brandCss' => $branding?->custom_css
+                    ? str_replace('<', '', app(BrandingService::class)->sanitizeCSS($branding->custom_css))
+                    : null,
+                'brandName' => $branding?->organization?->name,
+            ]);
+        });
 
         // Register model observers for cache invalidation
         User::observe(UserObserver::class);

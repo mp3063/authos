@@ -10,6 +10,10 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if (! $request->is('api/*')) {
+            $request->attributes->set('csp_nonce', base64_encode(random_bytes(16)));
+        }
+
         $response = $next($request);
 
         if (! config('app.security_headers_enabled', true)) {
@@ -69,7 +73,7 @@ class SecurityHeaders
         $csp = [
             "default-src 'self'",
             "script-src 'self'",
-            "style-src 'self' https://fonts.bunny.net",
+            "style-src 'self'{$this->styleNonce($request)} https://fonts.bunny.net",
             "img-src 'self' data: https:",
             "font-src 'self' data: https://fonts.bunny.net",
             "connect-src 'self'",
@@ -86,8 +90,7 @@ class SecurityHeaders
         // For admin panel (Filament), allow specific inline styles and scripts
         // In production, use nonces instead of unsafe-inline
         if ($request->is('admin/*')) {
-            $nonce = base64_encode(random_bytes(16));
-            $request->attributes->set('csp_nonce', $nonce);
+            $nonce = $request->attributes->get('csp_nonce');
 
             $csp = [
                 "default-src 'self'",
@@ -103,6 +106,13 @@ class SecurityHeaders
         }
 
         return $csp;
+    }
+
+    protected function styleNonce(Request $request): string
+    {
+        $nonce = $request->attributes->get('csp_nonce');
+
+        return $nonce ? " 'nonce-{$nonce}'" : '';
     }
 
     protected function isOAuthEndpoint(Request $request): bool
