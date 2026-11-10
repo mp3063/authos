@@ -39,6 +39,8 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        $this->withoutVite();
+
         // CRITICAL: Clear Spatie Permission cache aggressively for parallel test isolation
         if (class_exists(PermissionRegistrar::class)) {
             $registrar = app(PermissionRegistrar::class);

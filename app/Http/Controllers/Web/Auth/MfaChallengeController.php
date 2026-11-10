@@ -46,15 +46,18 @@ class MfaChallengeController extends Controller
             return $this->restart($request, 'Your sign-in has expired. Please sign in again.');
         }
 
-        $challenge['attempts']++;
-        $this->challenges->update($request->session()->get('login.mfa_challenge'), $challenge);
+        $attempts = $this->challenges->recordAttempt($request->session()->get('login.mfa_challenge'));
+
+        if ($attempts > self::MAX_ATTEMPTS) {
+            return $this->restart($request, 'Too many attempts. Please sign in again.');
+        }
 
         $method = preg_match('/^\d{6}$/', $validated['code']) === 1 ? 'totp' : 'recovery_code';
 
         if (! $this->verify($user, $validated['code'], $method)) {
             $this->authLogService->logAuthenticationEvent($user, 'mfa_verification_failed', ['method' => $method], $request, false);
 
-            if ($challenge['attempts'] >= self::MAX_ATTEMPTS) {
+            if ($attempts >= self::MAX_ATTEMPTS) {
                 return $this->restart($request, 'Too many attempts. Please sign in again.');
             }
 
@@ -69,7 +72,7 @@ class MfaChallengeController extends Controller
     }
 
     /**
-     * @return ?array{user_id: int, attempts: int}
+     * @return ?array{user_id: int}
      */
     private function pendingChallenge(Request $request): ?array
     {

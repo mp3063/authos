@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\IpBlocklist;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Auth\MfaChallengeStore;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
@@ -211,6 +212,24 @@ class HostedLoginTest extends IntegrationTestCase
 
         $this->post('/login/mfa', ['code' => $this->totpCodeFor($user)])->assertRedirect(route('login'));
         $this->assertGuest('web');
+    }
+
+    #[Test]
+    public function it_refuses_a_correct_code_once_the_attempt_budget_is_spent(): void
+    {
+        $user = $this->mfaUser();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
+        $challenges = app(MfaChallengeStore::class);
+        for ($attempt = 1; $attempt <= 5; $attempt++) {
+            $challenges->recordAttempt(session('login.mfa_challenge'));
+        }
+
+        $response = $this->post('/login/mfa', ['code' => $this->totpCodeFor($user)]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'Too many attempts. Please sign in again.']);
+        $this->assertGuest('web');
+        $this->assertNull(session('login.mfa_challenge'));
     }
 
     #[Test]

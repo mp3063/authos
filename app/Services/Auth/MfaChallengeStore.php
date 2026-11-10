@@ -39,23 +39,28 @@ class MfaChallengeStore
         return cache()->get($this->key($token));
     }
 
-    public function update(string $token, array $challengeData): void
+    public function recordAttempt(string $token): int
     {
-        // SECURITY: Re-encrypt updated challenge data (OWASP A02:2021)
-        cache()->put(
-            $this->key($token),
-            encrypt($challengeData),
-            now()->addMinutes(5)
-        );
+        $key = $this->attemptsKey($token);
+
+        cache()->add($key, 0, now()->addMinutes(5));
+
+        return (int) cache()->increment($key);
     }
 
     public function forget(string $token): void
     {
         cache()->forget($this->key($token));
+        cache()->forget($this->attemptsKey($token));
     }
 
     private function key(string $token): string
     {
         return "mfa_challenge:{$token}";
+    }
+
+    private function attemptsKey(string $token): string
+    {
+        return "mfa_challenge_attempts:{$token}";
     }
 }

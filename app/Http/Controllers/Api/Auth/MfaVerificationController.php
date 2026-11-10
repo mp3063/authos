@@ -106,13 +106,9 @@ class MfaVerificationController extends Controller
             ], 401);
         }
 
-        // Rate limiting: Check attempts count
-        if ($challengeData['attempts'] >= 5) {
+        if ($this->challenges->recordAttempt($request->challenge_token) > 5) {
             return $this->tooManyAttemptsResponse($request, $challengeData);
         }
-
-        $challengeData['attempts']++;
-        $this->challenges->update($request->challenge_token, $challengeData);
 
         if (! $this->verifySubmittedCode($request, $user)) {
             return $this->invalidCodeResponse($request, $user);
