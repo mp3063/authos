@@ -2,11 +2,13 @@
 
 namespace App\Services\Monitoring;
 
+use App\OAuth\SigningKey;
 use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 class HealthCheckService
 {
@@ -149,20 +151,16 @@ class HealthCheckService
         try {
             $issues = [];
 
-            // Check private key
-            $privateKeyPath = storage_path('oauth-private.key');
-            if (! File::exists($privateKeyPath)) {
+            try {
+                SigningKey::privateKeyPem();
+            } catch (RuntimeException) {
                 $issues[] = 'Private key not found';
-            } elseif (! is_readable($privateKeyPath)) {
-                $issues[] = 'Private key not readable';
             }
 
-            // Check public key
-            $publicKeyPath = storage_path('oauth-public.key');
-            if (! File::exists($publicKeyPath)) {
+            try {
+                SigningKey::publicKeyPem();
+            } catch (RuntimeException) {
                 $issues[] = 'Public key not found';
-            } elseif (! is_readable($publicKeyPath)) {
-                $issues[] = 'Public key not readable';
             }
 
             // Check for clients
