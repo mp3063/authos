@@ -23,6 +23,7 @@ class Application extends Model
         'client_secret',
         'passport_client_id',
         'redirect_uris',
+        'post_logout_redirect_uris',
         'allowed_origins',
         'allowed_grant_types',
         'scopes',
@@ -39,6 +40,7 @@ class Application extends Model
     {
         return [
             'redirect_uris' => 'array',
+            'post_logout_redirect_uris' => 'array',
             'allowed_origins' => 'array',
             'allowed_grant_types' => 'array',
             'scopes' => 'array',

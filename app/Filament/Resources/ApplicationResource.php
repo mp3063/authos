@@ -83,6 +83,12 @@ class ApplicationResource extends Resource
                     ->required()
                     ->helperText('Valid redirect URIs for OAuth authorization flows'),
 
+                TagsInput::make('post_logout_redirect_uris')
+                    ->label('Post-Logout Redirect URIs')
+                    ->placeholder('https://example.com/signed-out')
+                    ->nestedRecursiveRules(['url', 'max:2048'])
+                    ->helperText('Where users may return after signing out; must match exactly'),
+
                 TagsInput::make('allowed_origins')
                     ->label('Allowed Origins')
                     ->placeholder('https://example.com')

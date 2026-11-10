@@ -119,6 +119,8 @@ class ApplicationController extends BaseController
             'name' => 'required|string|max:255',
             'redirect_uris' => 'required|array|min:1|max:10',
             'redirect_uris.*' => 'required|url|max:2048',
+            'post_logout_redirect_uris' => 'sometimes|array|max:10',
+            'post_logout_redirect_uris.*' => 'required|url|max:2048',
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
             'allowed_grant_types' => ['required', 'array', $this->publicClientGrantRule($request->input('settings.client_type') === 'public')],
@@ -151,6 +153,7 @@ class ApplicationController extends BaseController
             'organization_id' => $caller->isSuperAdmin() ? $request->organization_id : $caller->organization_id,
             'name' => $request->name,
             'redirect_uris' => $request->redirect_uris,
+            'post_logout_redirect_uris' => $request->input('post_logout_redirect_uris', []),
             'allowed_origins' => $request->input('allowed_origins', []),
             'allowed_grant_types' => $request->allowed_grant_types,
             'scopes' => $request->input('scopes', ['openid', 'profile', 'email']),
@@ -186,6 +189,8 @@ class ApplicationController extends BaseController
             'description' => 'sometimes|string|max:1000',
             'redirect_uris' => 'sometimes|array|min:1|max:10',
             'redirect_uris.*' => 'required|url|max:2048',
+            'post_logout_redirect_uris' => 'sometimes|array|max:10',
+            'post_logout_redirect_uris.*' => 'required|url|max:2048',
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
             'allowed_grant_types' => ['sometimes', 'array', $this->publicClientGrantRule($application->isPublicClient())],
@@ -202,7 +207,7 @@ class ApplicationController extends BaseController
         ]);
 
         $updateData = $request->only([
-            'name', 'redirect_uris', 'allowed_origins',
+            'name', 'redirect_uris', 'post_logout_redirect_uris', 'allowed_origins',
             'allowed_grant_types', 'scopes', 'is_active',
         ]);
 
@@ -332,6 +337,7 @@ class ApplicationController extends BaseController
             'description' => $application->settings['description'] ?? null,
             'client_id' => $application->client_id,
             'redirect_uris' => $application->redirect_uris,
+            'post_logout_redirect_uris' => $application->post_logout_redirect_uris ?? [],
             'allowed_origins' => $application->allowed_origins,
             'allowed_grant_types' => $application->allowed_grant_types,
             'scopes' => $application->scopes,

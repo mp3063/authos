@@ -56,6 +56,8 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
         ]);
 
+        $middleware->validateCsrfTokens(except: ['oauth/logout']);
+
         // API middleware setup for Passport OAuth
 
         $middleware->web(append: [

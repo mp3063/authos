@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Auth\MfaChallengeController;
 use App\Http\Controllers\Web\Auth\MfaSetupController;
+use App\Http\Controllers\Web\OAuth\EndSessionController;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -31,6 +32,8 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+Route::match(['get', 'post'], '/oauth/logout', EndSessionController::class)->name('oidc.logout');
 
 // Social Authentication routes for web (Filament admin panel)
 Route::prefix('auth/social')->group(function () {
