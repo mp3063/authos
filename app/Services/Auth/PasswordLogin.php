@@ -3,37 +3,31 @@
 namespace App\Services\Auth;
 
 use App\Enums\LoginResult;
-use App\Events\Auth\LoginAttempted;
 use App\Events\Auth\LoginFailed;
 use App\Events\Auth\LoginSuccessful;
 use App\Events\AuthFailedEvent;
 use App\Events\AuthLoginEvent;
 use App\Models\User;
 use App\Services\AuthenticationLogService;
-use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
 class PasswordLogin
 {
-    public function __construct(protected AuthenticationLogService $authLogService) {}
+    public function __construct(
+        protected AuthenticationLogService $authLogService,
+        protected LoginGate $gate,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $attemptMetadata
      */
     public function attempt(Request $request, string $email, string $password, ?string $clientId, array $attemptMetadata = []): LoginOutcome
     {
-        try {
-            LoginAttempted::dispatch($email, $request->ip(), $request->userAgent(), $clientId, $attemptMetadata);
-        } catch (HttpResponseException $e) {
-            $response = $e->getResponse();
+        $blockedResponse = $this->gate->blockedResponse($request, $email, $clientId, $attemptMetadata);
 
-            if (! $response instanceof JsonResponse) {
-                throw $e;
-            }
-
-            return new LoginOutcome(LoginResult::Blocked, blockedResponse: $response);
+        if ($blockedResponse !== null) {
+            return new LoginOutcome(LoginResult::Blocked, blockedResponse: $blockedResponse);
         }
 
         $user = User::where('email', $email)->first();

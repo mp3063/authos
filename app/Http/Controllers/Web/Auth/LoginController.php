@@ -6,10 +6,10 @@ use App\Enums\LoginResult;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
+use App\Services\Auth\LoginGate;
 use App\Services\Auth\PasswordLogin;
 use App\Services\Auth\WebSignIn;
 use App\Services\SocialAuthService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -39,7 +39,7 @@ class LoginController extends Controller
         $outcome = $this->passwordLogin->attempt($request, $credentials['email'], $credentials['password'], null);
 
         return match ($outcome->result) {
-            LoginResult::Blocked => $this->refuse($request, $this->blockedMessage($outcome->blockedResponse)),
+            LoginResult::Blocked => $this->refuse($request, LoginGate::blockedMessage($outcome->blockedResponse)),
             LoginResult::InvalidCredentials => $this->refuse($request, 'These credentials do not match our records.'),
             LoginResult::Inactive => $this->refuse($request, 'This account has been deactivated.'),
             LoginResult::MfaRequired => $this->challengeMfa($request, $outcome->user, $remember),
@@ -85,13 +85,6 @@ class LoginController extends Controller
     private function refuse(Request $request, string $message): RedirectResponse
     {
         return back()->withInput($request->only('email', 'remember'))->withErrors(['email' => $message]);
-    }
-
-    private function blockedMessage(JsonResponse $blockedResponse): string
-    {
-        $message = $blockedResponse->getData(true)['message'] ?? null;
-
-        return is_string($message) && $message !== '' ? $message : 'Too many attempts. Please try again later.';
     }
 
     private function challengeMfa(Request $request, User $user, bool $remember): RedirectResponse

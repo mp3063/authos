@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
+use App\Services\Auth\LoginGate;
+use App\Services\Auth\SocialLoginState;
 use App\Services\Auth\WebSignIn;
 use App\Services\SocialAuthService;
 use App\Services\UserRoleService;
@@ -15,7 +17,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Log;
-use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
@@ -26,6 +27,8 @@ class SocialAuthController extends BaseController
     public function __construct(
         private SocialAuthService $socialAuthService,
         private WebSignIn $webSignIn,
+        private SocialLoginState $socialLoginState,
+        private LoginGate $loginGate,
     ) {}
 
     /**
@@ -253,10 +256,10 @@ class SocialAuthController extends BaseController
     public function webCallback(Request $request, string $provider): RedirectResponse
     {
         $state = $request->query('state');
-        $returnTo = is_string($state) ? $this->socialAuthService->stateReturnTo($state, $provider) : null;
+        $returnTo = is_string($state) ? $this->socialLoginState->returnTo($state, $provider) : null;
 
         if ($returnTo !== null) {
-            return $this->hostedCallback($request, $provider, $returnTo);
+            return $this->hostedCallback($request, $provider, $state, $returnTo);
         }
 
         try {
@@ -304,30 +307,22 @@ class SocialAuthController extends BaseController
         }
     }
 
-    private function hostedCallback(Request $request, string $provider, string $returnTo): RedirectResponse
+    private function hostedCallback(Request $request, string $provider, string $state, string $returnTo): RedirectResponse
     {
+        if (! $this->socialLoginState->belongsToSession($request, $state)) {
+            return $this->refuseHostedLogin(self::HOSTED_FAILURE);
+        }
+
         try {
             if (! $this->socialAuthService->isProviderEnabled($provider)) {
                 return $this->refuseHostedLogin(self::HOSTED_FAILURE);
             }
 
-            [$user, $socialUser] = $this->socialAuthService->findPanelUser($provider);
+            $user = $this->socialAuthService->findLinkedUser($provider);
 
-            if ($user === null) {
-                return $this->refuseHostedLogin(self::HOSTED_FAILURE);
-            }
-
-            if (isset($user->is_active) && ! $user->is_active) {
-                return $this->refuseHostedLogin('This account has been deactivated.');
-            }
-
-            if ($user->mustSetUpMfa() && ! $this->socialAuthService->isLinkedTo($user, $provider, $socialUser)) {
-                return $this->refuseHostedLogin('Sign in with your email and password to set up multi-factor authentication before using social sign-in.');
-            }
-
-            $request->session()->put('url.intended', $returnTo);
-
-            return $this->continueHostedLogin($request, $user, $provider, $socialUser);
+            return $user === null
+                ? $this->refuseHostedLogin($this->notLinkedMessage($provider))
+                : $this->admitHostedUser($request, $user, $provider, $returnTo);
         } catch (\Exception $e) {
             Log::error('Hosted social callback failed', [
                 'provider' => $provider,
@@ -338,8 +333,20 @@ class SocialAuthController extends BaseController
         }
     }
 
-    private function continueHostedLogin(Request $request, User $user, string $provider, SocialiteUser $socialUser): RedirectResponse
+    private function admitHostedUser(Request $request, User $user, string $provider, string $returnTo): RedirectResponse
     {
+        $blockedResponse = $this->loginGate->blockedResponse($request, $user->email, null, ['provider' => $provider]);
+
+        if ($blockedResponse !== null) {
+            return $this->refuseHostedLogin(LoginGate::blockedMessage($blockedResponse));
+        }
+
+        if (isset($user->is_active) && ! $user->is_active) {
+            return $this->refuseHostedLogin('This account has been deactivated.');
+        }
+
+        $request->session()->put('url.intended', $returnTo);
+
         if ($user->mustSetUpMfa()) {
             $this->webSignIn->beginMfaSetup($request, $user, false);
 
@@ -352,11 +359,17 @@ class SocialAuthController extends BaseController
             return redirect()->route('login.mfa');
         }
 
-        $this->socialAuthService->connectProvider($user, $provider, $socialUser);
         $this->webSignIn->signIn($request, $user, false);
         $this->socialAuthService->logAuthentication($user, $provider, true);
 
         return redirect()->intended();
+    }
+
+    private function notLinkedMessage(string $provider): string
+    {
+        $name = $this->socialAuthService->getAvailableProviders()[$provider]['name'] ?? ucfirst($provider);
+
+        return "Sign in with your password, then connect {$name} from your profile.";
     }
 
     private function failWebLogin(?string $returnTo, string $error): RedirectResponse

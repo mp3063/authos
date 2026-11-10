@@ -2,7 +2,10 @@
 
 namespace Tests\Integration\Auth;
 
+use App\Models\AccountLockout;
+use App\Models\IpBlocklist;
 use App\Models\Organization;
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\SocialAuthService;
 use Exception;
@@ -20,6 +23,8 @@ class HostedSocialLoginTest extends IntegrationTestCase
 {
     use FakesSocialiteUsers;
 
+    private const NOT_LINKED = 'Sign in with your password, then connect Google from your profile.';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -35,7 +40,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
     public function it_returns_to_authorize_after_social_sign_in(): void
     {
         $this->freezeTime();
-        $user = User::factory()->create();
+        $user = $this->linkedUser();
         $authorizeUrl = $this->authorizeUrl();
         $this->partialMock(SocialAuthService::class, fn (MockInterface $mock) => $mock->shouldReceive('getAvailableProviders')->andReturn([
             'google' => ['name' => 'Google', 'enabled' => true, 'icon' => 'fab fa-google', 'color' => '#db4437'],
@@ -58,22 +63,20 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $this->assertAuthenticatedAs($user, 'web');
         $this->assertSame(now()->timestamp, session('auth_time'));
         $this->assertAuthenticationLogged(['user_id' => $user->id, 'event' => 'login_success']);
-        $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-user']);
     }
 
     #[Test]
     public function it_challenges_mfa_after_social_sign_in(): void
     {
-        $user = User::factory()->withMfa()->create();
+        $user = $this->linkedUser(User::factory()->withMfa()->create());
         $authorizeUrl = $this->authorizeUrl();
         $state = $this->startSocialSignIn($authorizeUrl);
-        $this->signInThroughFakedSocialiteAs('google', 'google-mfa-user', $user->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
 
         $response = $this->get($this->callbackUrl($state));
 
         $response->assertRedirect(route('login.mfa'));
         $this->assertGuest('web');
-        $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id]);
         $this->post('/login/mfa', ['code' => $this->totpCodeFor($user)])->assertRedirect($authorizeUrl);
         $this->assertAuthenticatedAs($user, 'web');
     }
@@ -82,10 +85,10 @@ class HostedSocialLoginTest extends IntegrationTestCase
     public function it_sends_a_linked_social_user_who_must_enrol_to_mfa_setup(): void
     {
         $organization = Organization::factory()->create(['settings' => ['require_mfa' => true]]);
-        $user = User::factory()->forOrganization($organization)->create(['provider' => 'google', 'provider_id' => 'google-linked']);
+        $user = $this->linkedUser(User::factory()->forOrganization($organization)->create());
         $authorizeUrl = $this->authorizeUrl();
         $state = $this->startSocialSignIn($authorizeUrl);
-        $this->signInThroughFakedSocialiteAs('google', 'google-linked', $user->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
 
         $response = $this->get($this->callbackUrl($state));
 
@@ -95,36 +98,114 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $this->assertGuest('web');
     }
 
-    #[Test]
-    public function it_refuses_an_unlinked_social_user_who_must_enrol(): void
+    /**
+     * @return array<string, array{\Closure(): User}>
+     */
+    public static function unlinkedEmailMatches(): array
     {
-        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true]]);
-        $user = User::factory()->forOrganization($organization)->create();
+        return [
+            'without mfa' => [fn (): User => User::factory()->create()],
+            'with mfa' => [fn (): User => User::factory()->withMfa()->create()],
+            'who must enrol' => [fn (): User => User::factory()
+                ->forOrganization(Organization::factory()->create(['settings' => ['require_mfa' => true]]))
+                ->create()],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('unlinkedEmailMatches')]
+    public function it_refuses_an_unlinked_email_match(\Closure $makeUser): void
+    {
+        $user = $makeUser();
         $state = $this->startSocialSignIn($this->authorizeUrl());
         $this->signInThroughFakedSocialiteAs('google', 'google-attacker', $user->email);
 
         $response = $this->get($this->callbackUrl($state));
 
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors(['email' => 'Sign in with your email and password to set up multi-factor authentication before using social sign-in.']);
-        $this->assertNull(session('login.mfa_setup_user_id'));
+        $response->assertSessionHasErrors(['email' => self::NOT_LINKED]);
         $this->assertGuest('web');
-        $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id]);
+        $this->assertNull(session('login.mfa_challenge'));
+        $this->assertNull(session('login.mfa_setup_user_id'));
+        $this->assertDatabaseMissing('social_accounts', ['provider_id' => 'google-attacker']);
+        $this->assertNull($user->fresh()->provider_id);
+    }
+
+    #[Test]
+    public function it_refuses_a_state_issued_to_another_session(): void
+    {
+        $user = $this->linkedUser();
+        $state = $this->startSocialSignIn($this->authorizeUrl());
+        $this->flushSession();
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
+
+        $response = $this->get($this->callbackUrl($state));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'We could not sign you in with that provider. Please try again.']);
+        $this->assertGuest('web');
+    }
+
+    #[Test]
+    public function it_refuses_a_blocked_ip_on_social_sign_in(): void
+    {
+        IpBlocklist::create([
+            'ip_address' => '127.0.0.1',
+            'block_type' => 'manual',
+            'reason' => 'Test block',
+            'blocked_at' => now(),
+            'is_active' => true,
+        ]);
+        $user = $this->linkedUser();
+        $state = $this->startSocialSignIn($this->authorizeUrl());
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
+
+        $response = $this->get($this->callbackUrl($state));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'Access denied']);
+        $this->assertGuest('web');
+    }
+
+    #[Test]
+    public function it_refuses_a_locked_account_on_social_sign_in(): void
+    {
+        $this->freezeSecond();
+        $user = $this->linkedUser();
+        AccountLockout::create([
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'ip_address' => '127.0.0.1',
+            'lockout_type' => 'progressive',
+            'attempt_count' => 5,
+            'locked_at' => now(),
+            'unlock_at' => now()->addMinutes(30),
+            'reason' => 'Too many failed attempts',
+        ]);
+        $state = $this->startSocialSignIn($this->authorizeUrl());
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
+
+        $response = $this->get($this->callbackUrl($state));
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors([
+            'email' => 'Your account has been temporarily locked due to multiple failed login attempts. Please try again in 30 minute(s).',
+        ]);
+        $this->assertGuest('web');
     }
 
     #[Test]
     public function it_refuses_a_deactivated_account_on_social_sign_in(): void
     {
-        $user = User::factory()->create(['is_active' => false]);
+        $user = $this->linkedUser(User::factory()->create(['is_active' => false]));
         $state = $this->startSocialSignIn($this->authorizeUrl());
-        $this->signInThroughFakedSocialiteAs('google', 'google-inactive', $user->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
 
         $response = $this->get($this->callbackUrl($state));
 
         $response->assertRedirect(route('login'));
         $response->assertSessionHasErrors(['email' => 'This account has been deactivated.']);
         $this->assertGuest('web');
-        $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id]);
     }
 
     #[Test]
@@ -137,7 +218,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $response = $this->get($this->callbackUrl($state));
 
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors(['email' => 'We could not sign you in with that provider. Please try again.']);
+        $response->assertSessionHasErrors(['email' => self::NOT_LINKED]);
         $this->assertGuest('web');
         $this->assertSame($usersBefore, User::count());
     }
@@ -161,7 +242,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
     #[Test]
     public function it_resolves_a_relative_return_to_against_the_app_url(): void
     {
-        $user = User::factory()->create();
+        $user = $this->linkedUser();
         $path = '/oauth/authorize?'.http_build_query(['client_id' => 'client-123', 'state' => 'state-123']);
         $state = $this->startSocialSignIn($path);
         $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
@@ -223,6 +304,14 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $response->assertRedirect('/admin');
         $this->assertAuthenticatedAs($owner);
         $this->assertNull(session('auth_time'));
+    }
+
+    private function linkedUser(?User $user = null): User
+    {
+        $user ??= User::factory()->create();
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-user', 'email' => $user->email]);
+
+        return $user;
     }
 
     private function authorizeUrl(): string
