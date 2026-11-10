@@ -31,18 +31,41 @@ class EndSessionController extends Controller
     {
         $hint = $request->input('id_token_hint');
         $clientId = $request->input('client_id');
+        $subject = null;
 
         if ($hint !== null) {
-            $audiences = is_string($hint) ? $this->verifiedAudiences($hint) : [];
+            $verified = is_string($hint) ? $this->verifiedHint($hint) : null;
+            $audiences = $verified['aud'] ?? [];
 
             if ($audiences === [] || ($clientId !== null && ! in_array($clientId, $audiences, true))) {
                 return response()->json(['error' => 'invalid_request', 'error_description' => 'The logout request is invalid.'], 400);
             }
 
             $clientId ??= $audiences[0];
+            $subject = $verified['sub'];
         }
 
         $application = $this->application($clientId);
+        $guard = Auth::guard('web');
+
+        if ($guard->check() && $subject !== (string) $guard->id()) {
+            return response()->view('auth.confirm-sign-out', [
+                'clientId' => $application?->client_id,
+                'postLogoutRedirectUri' => $this->stringInput($request, 'post_logout_redirect_uri'),
+                'state' => $this->stringInput($request, 'state'),
+            ]);
+        }
+
+        return $this->endSession($request, $application);
+    }
+
+    public function confirm(Request $request): Response
+    {
+        return $this->endSession($request, $this->application($request->input('client_id')));
+    }
+
+    private function endSession(Request $request, ?Application $application): Response
+    {
         $this->signOut($request, $application?->client_id);
 
         $redirectUri = $application?->is_active ? $this->registeredRedirectUri($request, $application) : null;
@@ -51,19 +74,26 @@ class EndSessionController extends Controller
             return response()->view('auth.signed-out');
         }
 
-        $state = $request->input('state');
+        $state = $this->stringInput($request, 'state');
 
-        if (is_string($state) && $state !== '') {
+        if ($state !== null && $state !== '') {
             $redirectUri .= (str_contains($redirectUri, '?') ? '&' : '?').http_build_query(['state' => $state]);
         }
 
         return redirect()->away($redirectUri);
     }
 
+    private function stringInput(Request $request, string $key): ?string
+    {
+        $value = $request->input($key);
+
+        return is_string($value) ? $value : null;
+    }
+
     /**
-     * @return list<string>
+     * @return array{aud: list<string>, sub: ?string}|null
      */
-    private function verifiedAudiences(string $hint): array
+    private function verifiedHint(string $hint): ?array
     {
         try {
             $token = (new Parser(new JoseEncoder))->parse($hint);
@@ -74,10 +104,19 @@ class EndSessionController extends Controller
                 new IssuedBy(OpenIdController::issuer()),
             );
         } catch (JwtException) {
-            return [];
+            return null;
         }
 
-        return $valid ? array_values(array_filter((array) $token->claims()->get('aud', []), 'is_string')) : [];
+        if (! $valid) {
+            return null;
+        }
+
+        $subject = $token->claims()->get('sub');
+
+        return [
+            'aud' => array_values(array_filter((array) $token->claims()->get('aud', []), 'is_string')),
+            'sub' => is_string($subject) ? $subject : null,
+        ];
     }
 
     private function application(mixed $clientId): ?Application

@@ -34,6 +34,7 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
 Route::match(['get', 'post'], '/oauth/logout', EndSessionController::class)->name('oidc.logout');
+Route::post('/oauth/logout/confirm', [EndSessionController::class, 'confirm'])->name('oidc.logout.confirm');
 
 // Social Authentication routes for web (Filament admin panel)
 Route::prefix('auth/social')->group(function () {

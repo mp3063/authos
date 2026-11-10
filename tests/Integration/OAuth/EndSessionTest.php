@@ -114,6 +114,17 @@ class EndSessionTest extends IntegrationTestCase
         return $pem;
     }
 
+    private function useRealCsrfVerification(): void
+    {
+        $this->app->bind(PreventRequestForgery::class, fn (Container $app) => new class($app, $app['encrypter']) extends PreventRequestForgery
+        {
+            protected function runningUnitTests(): bool
+            {
+                return false;
+            }
+        });
+    }
+
     /**
      * @param  array<string, string>  $parameters
      */
@@ -162,10 +173,10 @@ class EndSessionTest extends IntegrationTestCase
     public function it_appends_state_to_a_registered_uri_that_has_a_query_string(): void
     {
         $application = $this->createApp(['post_logout_redirect_uris' => ['https://app.test/bye?from=idp']]);
-        $this->actingAs($this->user, 'web');
+        $hint = $this->issueIdToken($application);
 
         $response = $this->logout([
-            'client_id' => $application->client_id,
+            'id_token_hint' => $hint,
             'post_logout_redirect_uri' => 'https://app.test/bye?from=idp',
             'state' => 's1',
         ]);
@@ -175,10 +186,9 @@ class EndSessionTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_redirects_without_state_when_none_is_given(): void
+    public function it_redirects_a_guest_without_state_when_none_is_given(): void
     {
         $application = $this->createApp();
-        $this->actingAs($this->user, 'web');
 
         $response = $this->logout(['client_id' => $application->client_id, 'post_logout_redirect_uri' => 'https://app.test/bye']);
 
@@ -275,52 +285,109 @@ class EndSessionTest extends IntegrationTestCase
     public function it_does_not_redirect_for_an_inactive_application(): void
     {
         $application = $this->createApp();
+        $hint = $this->issueIdToken($application);
         $application->update(['is_active' => false]);
-        $this->actingAs($this->user, 'web');
 
-        $response = $this->logout(['client_id' => $application->client_id, 'post_logout_redirect_uri' => 'https://app.test/bye']);
+        $response = $this->logout(['id_token_hint' => $hint, 'post_logout_redirect_uri' => 'https://app.test/bye']);
 
         $this->assertSignedOutWithoutRedirect($response);
     }
 
     #[Test]
-    public function it_signs_out_with_a_malformed_client_id(): void
+    public function it_treats_a_malformed_client_id_as_unknown(): void
     {
-        $this->actingAs($this->user, 'web');
-
         $response = $this->logout(['client_id' => 'not-a-uuid', 'post_logout_redirect_uri' => 'https://app.test/bye']);
 
         $this->assertSignedOutWithoutRedirect($response);
     }
 
     #[Test]
-    public function it_signs_out_without_any_parameters(): void
+    public function it_asks_a_signed_in_user_without_a_hint_to_confirm(): void
     {
         $this->actingAs($this->user, 'web');
 
         $response = $this->get('/oauth/logout');
 
+        $response->assertOk();
+        $response->assertViewIs('auth.confirm-sign-out');
+        $response->assertSee('action="'.route('oidc.logout.confirm').'"', false);
+        $this->assertAuthenticatedAs($this->user, 'web');
+        $this->assertFalse(AuthenticationLog::where('event', 'logout')->exists());
+    }
+
+    #[Test]
+    public function it_asks_for_confirmation_when_the_hint_belongs_to_another_user(): void
+    {
+        $application = $this->createApp();
+        $hint = $this->issueIdToken($application);
+        $other = User::factory()->create(['organization_id' => $this->organization->id]);
+        $this->actingAs($other, 'web');
+
+        $response = $this->logout([
+            'id_token_hint' => $hint,
+            'post_logout_redirect_uri' => 'https://app.test/bye',
+            'state' => '"><script>',
+        ]);
+
+        $response->assertOk();
+        $response->assertViewIs('auth.confirm-sign-out');
+        $response->assertHeaderMissing('Location');
+        $response->assertSee('name="client_id" value="'.$application->client_id.'"', false);
+        $response->assertSee('name="state" value="&quot;&gt;&lt;script&gt;"', false);
+        $this->assertAuthenticatedAs($other, 'web');
+    }
+
+    #[Test]
+    public function it_signs_out_after_the_user_confirms(): void
+    {
+        $this->useRealCsrfVerification();
+        $this->actingAs($this->user, 'web');
+
+        $response = $this->withSession(['_token' => 'confirm-token'])->post('/oauth/logout/confirm', ['_token' => 'confirm-token']);
+
         $this->assertSignedOutWithoutRedirect($response);
-        $response->assertSee('You have been signed out');
         $this->assertNull(AuthenticationLog::where('event', 'logout')->sole()->metadata['client_id']);
+    }
+
+    #[Test]
+    public function it_redirects_with_state_after_the_user_confirms(): void
+    {
+        $application = $this->createApp();
+        $this->actingAs($this->user, 'web');
+
+        $response = $this->post('/oauth/logout/confirm', [
+            'client_id' => $application->client_id,
+            'post_logout_redirect_uri' => 'https://app.test/bye',
+            'state' => 'confirmed',
+        ]);
+
+        $response->assertRedirect('https://app.test/bye?state=confirmed');
+        $this->assertGuest('web');
+        $this->assertSame($application->client_id, AuthenticationLog::where('event', 'logout')->sole()->metadata['client_id']);
+    }
+
+    #[Test]
+    public function it_rejects_a_confirmation_without_a_csrf_token(): void
+    {
+        $this->useRealCsrfVerification();
+        $this->actingAs($this->user, 'web');
+
+        $response = $this->withHeader('Sec-Fetch-Site', 'cross-site')->post('/oauth/logout/confirm');
+
+        $response->assertStatus(419);
+        $this->assertAuthenticatedAs($this->user, 'web');
     }
 
     #[Test]
     public function it_accepts_a_cross_site_post_without_a_csrf_token(): void
     {
         $application = $this->createApp();
-        $this->app->bind(PreventRequestForgery::class, fn (Container $app) => new class($app, $app['encrypter']) extends PreventRequestForgery
-        {
-            protected function runningUnitTests(): bool
-            {
-                return false;
-            }
-        });
-        $this->actingAs($this->user, 'web');
+        $hint = $this->issueIdToken($application);
+        $this->useRealCsrfVerification();
         $this->withHeader('Sec-Fetch-Site', 'cross-site')->post('/logout')->assertStatus(419);
 
         $response = $this->withHeader('Sec-Fetch-Site', 'cross-site')->post('/oauth/logout', [
-            'client_id' => $application->client_id,
+            'id_token_hint' => $hint,
             'post_logout_redirect_uri' => 'https://app.test/bye',
             'state' => 'posted',
         ]);
