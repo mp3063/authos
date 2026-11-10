@@ -15,8 +15,14 @@ class OidcAuthCodeRepository extends AuthCodeRepository
         $attributes = request()->attributes;
         $nonce = $attributes->has('oidc.nonce') ? $attributes->get('oidc.nonce') : session()->pull('oidc.nonce');
 
-        if (is_string($nonce)) {
-            Passport::authCode()->newQuery()->whereKey($authCodeEntity->getIdentifier())->update(['nonce' => $nonce]);
+        $authTime = session('auth_time');
+        $columns = array_filter([
+            'nonce' => is_string($nonce) ? $nonce : null,
+            'auth_time' => is_int($authTime) ? $authTime : null,
+        ], fn (mixed $value): bool => $value !== null);
+
+        if ($columns !== []) {
+            Passport::authCode()->newQuery()->whereKey($authCodeEntity->getIdentifier())->update($columns);
         }
     }
 }

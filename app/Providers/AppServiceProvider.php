@@ -8,6 +8,8 @@ use App\Models\Application;
 use App\Models\OAuthClient;
 use App\Models\Organization;
 use App\Models\User;
+use App\OAuth\IdTokenClaims;
+use App\OAuth\IdTokenResponse;
 use App\OAuth\OidcAuthCodeRepository;
 use App\Observers\ApplicationObserver;
 use App\Observers\OrganizationObserver;
@@ -57,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(ClientRepository::class, \App\OAuth\ClientRepository::class);
         $this->app->bind(AuthCodeRepository::class, OidcAuthCodeRepository::class);
+        Passport::useAuthorizationServerResponseType(new IdTokenResponse(app(IdTokenClaims::class)));
 
         // Performance optimization services
         $this->app->singleton(PerformanceMonitoringService::class);

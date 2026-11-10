@@ -4,6 +4,8 @@ namespace Tests\Integration\OAuth;
 
 use App\Models\Application;
 use App\Models\User;
+use Firebase\JWT\JWK;
+use Firebase\JWT\JWT;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
@@ -386,6 +388,13 @@ class OpenIdConnectTest extends TestCase
 
         // Verify we got tokens
         $this->assertArrayHasKey('access_token', $tokens);
+        $idTokenClaims = JWT::decode($tokens['id_token'], JWK::parseKeySet($this->getJson('/api/v1/oauth/jwks')->json()));
+        $this->assertEquals(rtrim(config('app.url'), '/'), $idTokenClaims->iss);
+        $this->assertEquals($this->oauthClient->id, $idTokenClaims->aud);
+        $this->assertEquals((string) $this->user->id, $idTokenClaims->sub);
+        $this->assertEquals($this->user->name, $idTokenClaims->name);
+        $this->assertEquals($this->user->email, $idTokenClaims->email);
+        $this->assertTrue($idTokenClaims->email_verified);
 
         // Use token to access userinfo
         Passport::actingAs($this->user, ['openid', 'profile', 'email']);
