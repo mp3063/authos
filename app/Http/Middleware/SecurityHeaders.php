@@ -77,8 +77,11 @@ class SecurityHeaders
             "connect-src 'self'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
         ];
+
+        if (! $this->isHostedAuthRoute($request)) {
+            $csp[] = "form-action 'self'";
+        }
 
         // Only upgrade insecure requests in production (breaks local HTTP dev)
         if (app()->isProduction()) {
@@ -124,6 +127,11 @@ class SecurityHeaders
         $nonce = $request->attributes->get('csp_nonce');
 
         return $nonce ? " 'nonce-{$nonce}'" : '';
+    }
+
+    protected function isHostedAuthRoute(Request $request): bool
+    {
+        return $request->is('login', 'login/*', 'mfa/*', 'oauth/authorize', 'oauth/authorize/*', 'oauth/logout', 'oauth/logout/*');
     }
 
     protected function isOAuthEndpoint(Request $request): bool

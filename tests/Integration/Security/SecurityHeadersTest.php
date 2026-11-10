@@ -251,6 +251,46 @@ class SecurityHeadersTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function hosted_auth_routes_omit_form_action_from_csp(): void
+    {
+        $requests = [
+            ['GET', '/login'],
+            ['POST', '/login'],
+            ['GET', '/login/mfa'],
+            ['POST', '/login/mfa'],
+            ['GET', '/mfa/setup'],
+            ['POST', '/mfa/setup'],
+            ['GET', '/oauth/authorize'],
+            ['GET', '/oauth/logout'],
+            ['POST', '/oauth/logout/confirm'],
+        ];
+
+        foreach ($requests as [$method, $uri]) {
+            $response = $this->call($method, $uri);
+
+            $csp = $response->headers->get('Content-Security-Policy');
+            $this->assertNotNull($csp, "{$method} {$uri} has no CSP");
+            $this->assertStringContainsString("default-src 'self'", $csp, "{$method} {$uri}");
+            $this->assertStringNotContainsString('form-action', $csp, "{$method} {$uri} restricts form-action");
+        }
+
+        foreach (['POST', 'DELETE'] as $method) {
+            $csp = $this->actingAs($this->user)->call($method, '/oauth/authorize')->headers->get('Content-Security-Policy');
+
+            $this->assertNotNull($csp, "{$method} /oauth/authorize has no CSP");
+            $this->assertStringNotContainsString('form-action', $csp, "{$method} /oauth/authorize restricts form-action");
+        }
+    }
+
+    #[Test]
+    public function non_auth_web_pages_keep_form_action(): void
+    {
+        $csp = $this->get('/')->headers->get('Content-Security-Policy');
+
+        $this->assertStringContainsString("form-action 'self'", $csp);
+    }
+
+    #[Test]
     public function well_known_endpoints_have_oauth_security_headers(): void
     {
         // Test OIDC Discovery endpoint
