@@ -122,6 +122,7 @@ class IdTokenTest extends IntegrationTestCase
     #[Test]
     public function it_returns_an_id_token_for_the_openid_scope(): void
     {
+        $this->freezeTime();
         $application = $this->createApp();
         $authorization = $this->authorize($application, ['scope' => 'openid profile email'], $this->user);
 
