@@ -206,18 +206,22 @@ class PanelMfaTest extends IntegrationTestCase
         $user = $this->panelUser($organization);
         $application = $this->applicationFor($user);
         $authorizeUrl = $this->authorizeUrl($application);
-        $setUpUrl = route('filament.admin.auth.multi-factor-authentication.set-up-required');
         $this->submitLogin($user)->assertHasNoErrors();
         $authToken = $this->authTokenFrom($this->get($authorizeUrl)->assertOk()->getContent());
 
         $organization->update(['settings' => ['require_mfa' => true]]);
         $this->actingAs($user->fresh());
 
-        $this->get($authorizeUrl)->assertRedirect($setUpUrl);
-        $this->assertSame($authorizeUrl, session('url.intended'));
-        $this->approve($application, $authToken)->assertRedirect($setUpUrl);
+        $this->approve($application, $authToken)->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->assertDatabaseCount('oauth_auth_codes', 0);
 
+        $this->actingAs($user->fresh());
+        $this->get($authorizeUrl)->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertSame($authorizeUrl, session('url.intended'));
+
+        $this->actingAs($user->fresh());
         $this->completeAppAuthenticationSetUp(SetUpRequiredMultiFactorAuthentication::class);
         $this->assertGuest();
         $this->assertSame($authorizeUrl, session('url.intended'));
@@ -264,10 +268,14 @@ class PanelMfaTest extends IntegrationTestCase
         $this->assertAuthenticatedAs($registrant);
         $this->get('/admin')->assertForbidden();
         $application = Application::factory()->create();
-        $this->get($this->authorizeUrl($application))->assertRedirect($setUpUrl);
-        $this->approve($application, 'any-token')->assertRedirect($setUpUrl);
+        $this->get($this->authorizeUrl($application))->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->actingAs($registrant);
+        $this->approve($application, 'any-token')->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->assertDatabaseCount('oauth_auth_codes', 0);
 
+        $this->actingAs($registrant);
         $registrant->forceFill(['email_verified_at' => now()])->save();
         $this->setupRoleWithPermissions('Organization Admin', 'web', $organization->id);
         $registrant->assignOrganizationRole('Organization Admin', $organization->id);

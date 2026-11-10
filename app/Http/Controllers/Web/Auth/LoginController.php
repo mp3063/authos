@@ -42,7 +42,7 @@ class LoginController extends Controller
             LoginResult::InvalidCredentials => $this->refuse($request, 'These credentials do not match our records.'),
             LoginResult::Inactive => $this->refuse($request, 'This account has been deactivated.'),
             LoginResult::MfaRequired => $this->challengeMfa($request, $outcome->user, $remember),
-            LoginResult::MfaSetupRequired => $this->requireMfaSetup($request, $outcome->user),
+            LoginResult::MfaSetupRequired => $this->requireMfaSetup($request, $outcome->user, $remember),
             LoginResult::Success => $this->signIn($request, $outcome->user, $remember),
         };
     }
@@ -78,11 +78,15 @@ class LoginController extends Controller
         return redirect()->route('login.mfa');
     }
 
-    private function requireMfaSetup(Request $request, User $user): RedirectResponse
+    private function requireMfaSetup(Request $request, User $user, bool $remember): RedirectResponse
     {
-        $request->session()->put('login.mfa_setup_user_id', $user->id);
+        $request->session()->forget('login.mfa_setup_begun');
+        $request->session()->put([
+            'login.mfa_setup_user_id' => $user->id,
+            'login.remember' => $remember,
+        ]);
 
-        return redirect('/mfa/setup');
+        return redirect()->route('mfa.setup');
     }
 
     private function signIn(Request $request, User $user, bool $remember): RedirectResponse
