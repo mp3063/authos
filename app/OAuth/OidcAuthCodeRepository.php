@@ -12,7 +12,8 @@ class OidcAuthCodeRepository extends AuthCodeRepository
     {
         parent::persistNewAuthCode($authCodeEntity);
 
-        $nonce = session()->pull('oidc.nonce');
+        $attributes = request()->attributes;
+        $nonce = $attributes->has('oidc.nonce') ? $attributes->get('oidc.nonce') : session()->pull('oidc.nonce');
 
         if (is_string($nonce)) {
             Passport::authCode()->newQuery()->whereKey($authCodeEntity->getIdentifier())->update(['nonce' => $nonce]);

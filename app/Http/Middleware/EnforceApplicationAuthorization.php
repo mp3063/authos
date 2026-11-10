@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Application;
 use App\Models\OAuthClient;
 use App\Models\User;
+use App\OAuth\AuthorizeErrorResponse;
 use App\Services\AuthenticationLogService;
 use App\Services\SSO\SsoAccessPolicy;
 use Closure;
@@ -89,21 +90,6 @@ class EnforceApplicationAuthorization
 
     private function rejectMissingS256Pkce(Request $request, Client $client): Response
     {
-        $error = ['error' => 'invalid_request', 'error_description' => 'S256 PKCE required'];
-        $redirectUri = $request->query('redirect_uri');
-
-        if (! is_string($redirectUri) || ! in_array($redirectUri, $client->redirect_uris, true)) {
-            return response()->json($error, 400);
-        }
-
-        $state = $request->query('state');
-
-        if (is_string($state)) {
-            $error['state'] = $state;
-        }
-
-        $separator = str_contains($redirectUri, '?') ? '&' : '?';
-
-        return redirect()->away($redirectUri.$separator.http_build_query($error, '', '&', PHP_QUERY_RFC3986));
+        return AuthorizeErrorResponse::for($request, $client, ['error' => 'invalid_request', 'error_description' => 'S256 PKCE required']);
     }
 }

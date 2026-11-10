@@ -137,9 +137,24 @@ class OidcNonceTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_keeps_the_pending_consent_nonce_when_a_later_authorize_request_fails(): void
+    {
+        $application = $this->createApp(['auto_approve' => false]);
+        $consent = $this->authorize($application, ['nonce' => 'nonce-a'])->assertOk();
+
+        $failed = $this->authorize($application, ['nonce' => 'nonce-b', 'prompt' => 'none']);
+
+        $failed->assertRedirect();
+        $this->assertSame('consent_required', $this->redirectQuery($failed)['error'] ?? null);
+        $this->approve($application, $consent)->assertRedirect();
+        $this->assertSame('nonce-a', $this->nonceForClient($application));
+    }
+
+    #[Test]
     public function it_rejects_an_overlong_nonce(): void
     {
-        $application = $this->createApp(['auto_approve' => true]);
+        $application = $this->createApp(['auto_approve' => false]);
+        $this->authorize($application, ['nonce' => 'pending-nonce'])->assertOk();
 
         foreach ([str_repeat('n', 256), ['an', 'array']] as $nonce) {
             $response = $this->authorize($application, ['nonce' => $nonce]);
@@ -159,5 +174,6 @@ class OidcNonceTest extends IntegrationTestCase
         $response->assertStatus(400);
         $this->assertNull($response->headers->get('Location'));
         $this->assertDatabaseCount('oauth_auth_codes', 0);
+        $this->assertSame('pending-nonce', session('oidc.nonce'));
     }
 }
