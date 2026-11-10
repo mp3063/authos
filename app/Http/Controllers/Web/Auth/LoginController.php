@@ -64,7 +64,7 @@ class LoginController extends Controller
     {
         $returnTo = AuthorizeReturnTo::sanitize($request->session()->get('url.intended'));
 
-        if ($returnTo === null) {
+        if ($returnTo === null || ! config('services.hosted_social_login')) {
             return [];
         }
 

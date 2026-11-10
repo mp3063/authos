@@ -226,6 +226,10 @@ class SocialAuthController extends BaseController
     {
         $returnTo = AuthorizeReturnTo::sanitize($request->query('return_to'));
 
+        if ($returnTo !== null && ! config('services.hosted_social_login')) {
+            return $this->refuseHostedLogin(self::HOSTED_FAILURE);
+        }
+
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
@@ -309,7 +313,7 @@ class SocialAuthController extends BaseController
 
     private function hostedCallback(Request $request, string $provider, string $state, string $returnTo): RedirectResponse
     {
-        if (! $this->socialLoginState->belongsToSession($request, $state)) {
+        if (! config('services.hosted_social_login') || ! $this->socialLoginState->belongsToSession($request, $state)) {
             return $this->refuseHostedLogin(self::HOSTED_FAILURE);
         }
 

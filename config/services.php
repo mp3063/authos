@@ -65,6 +65,8 @@ return [
         'redirect' => env('TWITTER_REDIRECT_URI', env('APP_URL').'/api/v1/auth/social/twitter/callback'),
     ],
 
+    'hosted_social_login' => (bool) env('HOSTED_SOCIAL_LOGIN', false),
+
     'linkedin' => [
         'client_id' => env('LINKEDIN_CLIENT_ID'),
         'client_secret' => env('LINKEDIN_CLIENT_SECRET'),

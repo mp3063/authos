@@ -29,6 +29,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
     {
         parent::setUp();
 
+        config(['services.hosted_social_login' => true]);
         config(['services.google' => [
             'client_id' => 'google-client-id',
             'client_secret' => 'google-client-secret',

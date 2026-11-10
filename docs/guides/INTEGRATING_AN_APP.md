@@ -45,7 +45,9 @@ Unauthenticated users are sent to `/login` on AuthOS and returned to the authori
 
 - email and password;
 - the MFA challenge, and MFA enrollment when the organization has `require_mfa` on;
-- social sign-in, but only for accounts already linked to that provider. A user without a linked account signs in with a password first and connects the provider from their profile.
+- social sign-in, but only for accounts already linked to that provider, and only when `HOSTED_SOCIAL_LOGIN=true` is set on the AuthOS server. A user without a linked account signs in with a password first and connects the provider from their profile.
+
+Hosted social sign-in is off by default. The API and admin panel social logins still link a provider account to an existing user whose email matches, so someone who controls a provider account with a victim's email could plant a link there and then use it on the hosted page. Turn it on only if you accept that risk; when it is off the page shows no social buttons and refuses the hosted social flow.
 
 The pages carry the organization's logo, colour and name from its branding settings. Custom CSS is not applied.
 
