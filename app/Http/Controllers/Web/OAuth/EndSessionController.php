@@ -29,6 +29,10 @@ class EndSessionController extends Controller
 
     public function __invoke(Request $request): Response
     {
+        if ($request->isMethod('POST') && ! Auth::guard('web')->check()) {
+            return $this->retryAsGet($request);
+        }
+
         $hint = $request->input('id_token_hint');
         $clientId = $request->input('client_id');
         $subject = null;
@@ -81,6 +85,16 @@ class EndSessionController extends Controller
         }
 
         return redirect()->away($redirectUri);
+    }
+
+    private function retryAsGet(Request $request): Response
+    {
+        $parameters = array_filter(
+            $request->only(['id_token_hint', 'client_id', 'post_logout_redirect_uri', 'state']),
+            'is_string',
+        );
+
+        return redirect()->to(route('oidc.logout').($parameters === [] ? '' : '?'.http_build_query($parameters)), 303);
     }
 
     private function stringInput(Request $request, string $key): ?string

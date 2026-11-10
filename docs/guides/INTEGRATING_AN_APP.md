@@ -177,6 +177,7 @@ GET https://auth.example.com/oauth/logout
 - With a valid `id_token_hint` whose `sub` is the signed-in user, AuthOS signs out immediately. Without a hint, or with a hint for a different user, it shows a confirmation page first.
 - The browser is redirected to `post_logout_redirect_uri` only when it exactly matches an entry in the application's post-logout redirect URIs and the application is active. `state` is appended to it. Otherwise a "signed out" page is shown.
 - A hint that is not signed by AuthOS, has another issuer, or names a different `client_id` is answered with `400 invalid_request`.
+- `POST` with the same form fields also works. A cross-site POST arrives without the AuthOS session cookie, so it is answered with `303 See Other` to the `GET` form with the same parameters, which the browser then sends with the cookie.
 - This ends the AuthOS web session only. Revoking tokens already issued to your app, and ending your own app's session, are up to you.
 
 ## 7. Troubleshooting

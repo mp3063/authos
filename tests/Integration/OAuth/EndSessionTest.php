@@ -397,6 +397,31 @@ class EndSessionTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_sends_a_post_without_a_session_to_the_get_endpoint_with_its_parameters(): void
+    {
+        $application = $this->createApp();
+        $hint = $this->issueIdToken($application);
+        $this->app['auth']->forgetGuards();
+        $parameters = [
+            'id_token_hint' => $hint,
+            'client_id' => $application->client_id,
+            'post_logout_redirect_uri' => 'https://app.test/bye',
+            'state' => 'a b&c',
+        ];
+
+        $response = $this->withHeader('Sec-Fetch-Site', 'cross-site')->post('/oauth/logout', $parameters);
+
+        $response->assertStatus(303);
+        $location = (string) $response->headers->get('Location');
+        $this->assertSame(url('/oauth/logout'), strtok($location, '?'));
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertSame($parameters, $query);
+        $this->assertFalse(AuthenticationLog::where('event', 'logout')->exists());
+
+        $this->get($location)->assertRedirect('https://app.test/bye?state=a+b%26c');
+    }
+
+    #[Test]
     public function it_saves_post_logout_uris_from_the_api_and_panel(): void
     {
         $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
