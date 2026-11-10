@@ -26,6 +26,16 @@ class OidcDiscoveryTest extends TestCase
     }
 
     #[Test]
+    public function it_allows_a_configured_browser_origin_to_fetch_root_discovery(): void
+    {
+        config(['cors.allowed_origins' => ['https://spa.example']]);
+
+        $response = $this->getJson('/.well-known/openid-configuration', ['Origin' => 'https://spa.example']);
+
+        $response->assertOk()->assertHeader('Access-Control-Allow-Origin', 'https://spa.example');
+    }
+
+    #[Test]
     public function it_uses_app_url_as_issuer_regardless_of_host(): void
     {
         $issuer = rtrim(config('app.url'), '/');
