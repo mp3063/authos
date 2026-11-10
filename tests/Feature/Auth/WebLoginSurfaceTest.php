@@ -11,7 +11,7 @@ class WebLoginSurfaceTest extends IntegrationTestCase
     #[Test]
     public function it_does_not_expose_fortify_login_or_registration_routes(): void
     {
-        foreach (['/login', '/register', '/two-factor-challenge', '/passkeys/login'] as $uri) {
+        foreach (['/register', '/two-factor-challenge', '/passkeys/login'] as $uri) {
             $status = $this->post($uri)->getStatusCode();
 
             $this->assertSame(404, $status, "POST {$uri} returned {$status}");
@@ -19,7 +19,7 @@ class WebLoginSurfaceTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_sends_a_guest_on_oauth_authorize_to_the_panel_login(): void
+    public function it_sends_a_guest_on_oauth_authorize_to_the_hosted_login(): void
     {
         $application = Application::factory()->create();
         $query = http_build_query([
@@ -32,7 +32,7 @@ class WebLoginSurfaceTest extends IntegrationTestCase
 
         $response = $this->get('/oauth/authorize?'.$query);
 
-        $response->assertRedirect(route('filament.admin.auth.login'));
+        $response->assertRedirect(route('login'));
         $this->assertSame(url('/oauth/authorize?'.$query), session('url.intended'));
     }
 }

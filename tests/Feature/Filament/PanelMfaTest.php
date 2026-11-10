@@ -301,7 +301,7 @@ class PanelMfaTest extends IntegrationTestCase
         $application = $this->applicationFor($user);
         $authorizeUrl = $this->authorizeUrl($application);
 
-        $this->get($authorizeUrl)->assertRedirect(route('filament.admin.auth.login'));
+        $this->get($authorizeUrl)->assertRedirect(route('login'));
 
         $login = $this->submitLogin($user);
         $this->assertGuest();

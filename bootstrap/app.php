@@ -49,7 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     Request::HEADER_X_FORWARDED_PROTO
         );
 
-        $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
+        $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin', 'admin/*') ? route('filament.admin.auth.login') : route('login'));
 
         $middleware->web(append: [
             SecurityHeaders::class,

@@ -1,15 +1,9 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Access denied</title>
-</head>
-<body>
-    <main>
-        <h1>Access denied</h1>
-        <p>Your account does not have access to <strong>{{ $application->name }}</strong>.</p>
-        <p>Ask an administrator of your organization to grant you access.</p>
-    </main>
-</body>
-</html>
+@extends('layouts.auth')
+
+@section('title', 'Access denied')
+
+@section('content')
+    <h1 class="text-center text-2xl font-bold">Access denied</h1>
+    <p class="mt-4 text-sm text-gray-600">Your account does not have access to <strong>{{ $application->name }}</strong>.</p>
+    <p class="mt-2 text-sm text-gray-600">Ask an administrator of your organization to grant you access.</p>
+@endsection
