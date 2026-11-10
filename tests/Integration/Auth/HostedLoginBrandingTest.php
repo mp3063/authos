@@ -5,6 +5,7 @@ namespace Tests\Integration\Auth;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Models\OrganizationBranding;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
@@ -21,6 +22,7 @@ class HostedLoginBrandingTest extends IntegrationTestCase
 
         $response->assertOk()
             ->assertSee('--brand-primary: #12ab34', false)
+            ->assertSee('bg-[var(--brand-primary,#4f46e5)]', false)
             ->assertSee('storage/branding/logos/acme.png', false)
             ->assertSee('Acme Corp');
     }
@@ -50,21 +52,21 @@ class HostedLoginBrandingTest extends IntegrationTestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertDontSee('--brand-primary', false)
+            ->assertDontSee('--brand-primary:', false)
             ->assertSee(config('app.name'));
     }
 
     #[Test]
     public function it_ignores_an_unknown_client_id(): void
     {
-        $this->get('/login?client_id='.Str::uuid())->assertOk()->assertDontSee('--brand-primary', false);
+        $this->get('/login?client_id='.Str::uuid())->assertOk()->assertDontSee('--brand-primary:', false);
 
         $queries = [];
         DB::listen(function ($query) use (&$queries) {
             $queries[] = $query->sql;
         });
 
-        $this->get('/login?client_id=not-a-uuid')->assertOk()->assertDontSee('--brand-primary', false);
+        $this->get('/login?client_id=not-a-uuid')->assertOk()->assertDontSee('--brand-primary:', false);
 
         $this->assertEmpty(array_filter($queries, fn ($sql) => str_contains($sql, 'oauth_clients')));
     }
@@ -74,23 +76,21 @@ class HostedLoginBrandingTest extends IntegrationTestCase
     {
         $application = $this->brandedApplication(['primary_color' => '#12ab34'], 'Acme Corp', ['is_active' => false]);
 
-        $this->get('/login?client_id='.$application->client_id)->assertOk()->assertDontSee('--brand-primary', false);
+        $this->get('/login?client_id='.$application->client_id)->assertOk()->assertDontSee('--brand-primary:', false);
     }
 
     #[Test]
-    public function it_strips_unsafe_custom_css(): void
+    public function it_does_not_render_custom_css(): void
     {
         $application = $this->brandedApplication([
-            'custom_css' => '.x{width:expression(alert(1));background:url(javascript:alert(1))}</style><script>alert(1)</script>.ok{color:red}',
+            'custom_css' => 'input[name=_token][value^="a"]{background:url(https://evil.example/a)}.plain-rule{color:red}',
         ]);
 
-        $response = $this->get('/login?client_id='.$application->client_id);
-
-        $response->assertOk()
-            ->assertDontSee('expression(', false)
-            ->assertDontSee('url(javascript:', false)
-            ->assertDontSee('</style><script>', false)
-            ->assertSee('.ok{color:red}', false);
+        $this->get('/login?client_id='.$application->client_id)
+            ->assertOk()
+            ->assertDontSee('evil.example', false)
+            ->assertDontSee('plain-rule', false)
+            ->assertDontSee('value^=', false);
     }
 
     #[Test]
@@ -100,7 +100,7 @@ class HostedLoginBrandingTest extends IntegrationTestCase
 
         $this->get('/login?client_id='.$application->client_id)
             ->assertOk()
-            ->assertDontSee('--brand-primary', false)
+            ->assertDontSee('--brand-primary:', false)
             ->assertDontSee('<script>alert(1)', false);
     }
 
@@ -111,6 +111,27 @@ class HostedLoginBrandingTest extends IntegrationTestCase
 
         $response = $this->get('/login?client_id='.$application->client_id);
 
+        preg_match("/style-src [^;]*'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy'), $matches);
+        $this->assertNotEmpty($matches);
+        $response->assertSee('<style nonce="'.$matches[1].'">', false);
+    }
+
+    #[Test]
+    public function it_keeps_the_style_nonce_valid_on_the_access_denied_page(): void
+    {
+        $application = $this->brandedApplication(['primary_color' => '#12ab34'], 'Acme Corp');
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'web')->get('/oauth/authorize?'.http_build_query([
+            'client_id' => $application->client_id,
+            'code_challenge' => $this->generatePkceChallenge()['challenge'],
+            'code_challenge_method' => 'S256',
+            'redirect_uri' => 'https://app.example.com/callback',
+            'response_type' => 'code',
+            'scope' => 'openid',
+        ]));
+
+        $response->assertForbidden()->assertViewIs('oauth.access-denied')->assertSee('--brand-primary: #12ab34', false);
         preg_match("/style-src [^;]*'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy'), $matches);
         $this->assertNotEmpty($matches);
         $response->assertSee('<style nonce="'.$matches[1].'">', false);

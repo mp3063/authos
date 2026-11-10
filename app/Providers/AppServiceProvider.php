@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\AuthorizationViewResponse as CustomAuthorizationViewResponse;
 use App\Models\Application;
 use App\Models\OAuthClient;
@@ -17,7 +18,6 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
 use App\Services\Auth\LoginBrandingResolver;
-use App\Services\BrandingService;
 use App\Services\PerformanceMonitoringService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -79,9 +79,7 @@ class AppServiceProvider extends ServiceProvider
             $view->with([
                 'branding' => $branding,
                 'brandColor' => is_string($color) && preg_match('/^#[0-9a-fA-F]{3,8}$/', $color) ? $color : null,
-                'brandCss' => $branding?->custom_css
-                    ? str_replace('<', '', app(BrandingService::class)->sanitizeCSS($branding->custom_css))
-                    : null,
+                'cspNonce' => SecurityHeaders::nonce(request()),
                 'brandName' => $branding?->organization?->name,
             ]);
         });

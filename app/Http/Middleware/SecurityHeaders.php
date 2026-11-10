@@ -10,9 +10,7 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->is('api/*')) {
-            $request->attributes->set('csp_nonce', base64_encode(random_bytes(16)));
-        }
+        self::nonce($request);
 
         $response = $next($request);
 
@@ -106,6 +104,19 @@ class SecurityHeaders
         }
 
         return $csp;
+    }
+
+    public static function nonce(Request $request): ?string
+    {
+        if ($request->is('api/*')) {
+            return null;
+        }
+
+        if (! $request->attributes->has('csp_nonce')) {
+            $request->attributes->set('csp_nonce', base64_encode(random_bytes(16)));
+        }
+
+        return $request->attributes->get('csp_nonce');
     }
 
     protected function styleNonce(Request $request): string

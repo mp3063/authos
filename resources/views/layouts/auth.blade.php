@@ -5,11 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') - {{ config('app.name') }}</title>
     @vite('resources/css/app.css')
-    @if ($brandColor || $brandCss)
-        <style nonce="{{ request()->attributes->get('csp_nonce') }}">
-            @if ($brandColor):root { --brand-primary: {{ $brandColor }}; }@endif
-
-            {!! $brandCss !!}
+    @if ($brandColor)
+        <style nonce="{{ $cspNonce }}">
+            :root { --brand-primary: {{ $brandColor }}; }
         </style>
     @endif
 </head>

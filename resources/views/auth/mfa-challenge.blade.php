@@ -18,12 +18,12 @@
             @enderror
         </div>
 
-        <button type="submit" class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+        <button type="submit" class="w-full rounded-md bg-[var(--brand-primary,#4f46e5)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
             Verify
         </button>
     </form>
 
     <p class="mt-6 text-center text-sm">
-        <a href="{{ route('login') }}" class="text-indigo-600 hover:text-indigo-700">Back to sign in</a>
+        <a href="{{ route('login') }}" class="text-[var(--brand-primary,#4f46e5)] hover:opacity-80">Back to sign in</a>
     </p>
 @endsection
