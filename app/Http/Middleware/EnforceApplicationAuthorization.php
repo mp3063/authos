@@ -57,7 +57,7 @@ class EnforceApplicationAuthorization
             return $this->withSecurityHeaders($request, $this->denyAccess($request, $user, $application));
         }
 
-        if (($application->settings['require_pkce'] ?? true) && ! $this->hasValidS256Challenge($request)) {
+        if ($application->requiresPkce() && ! $this->hasValidS256Challenge($request)) {
             return $this->withSecurityHeaders($request, $this->rejectMissingS256Pkce($request, $client));
         }
 

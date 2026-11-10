@@ -321,4 +321,50 @@ class AuthorizeEnforcementTest extends IntegrationTestCase
         $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
         $this->assertDatabaseCount('oauth_auth_codes', 0);
     }
+
+    #[Test]
+    public function it_reads_string_settings_from_the_panel_as_booleans(): void
+    {
+        $cases = [
+            ['auto_approve', 'false', false], ['auto_approve', 'true', true], ['auto_approve', 'garbage', false],
+            ['require_pkce', 'false', false], ['require_pkce', 'true', true], ['require_pkce', 'garbage', true],
+        ];
+
+        foreach ($cases as [$key, $value, $expected]) {
+            $application = $this->createApp([$key => $value]);
+            $actual = $key === 'auto_approve' ? $application->autoApproves() : $application->requiresPkce();
+
+            $this->assertSame($expected, $actual, "{$key}={$value}");
+        }
+    }
+
+    #[Test]
+    public function it_applies_string_false_settings_at_authorize(): void
+    {
+        $application = $this->createApp(['auto_approve' => 'false', 'require_pkce' => 'false']);
+        $this->grantAccess($this->user, $application);
+
+        $this->authorize($this->user, $application)->assertOk()->assertViewIs('passport.authorize');
+        $this->authorize($this->user, $application, ['code_challenge' => null, 'code_challenge_method' => null])
+            ->assertOk()->assertViewIs('passport.authorize');
+    }
+
+    #[Test]
+    public function it_keeps_pkce_required_for_a_garbage_require_pkce_setting(): void
+    {
+        $application = $this->createApp(['require_pkce' => 'garbage']);
+        $this->grantAccess($this->user, $application);
+
+        $response = $this->authorize($this->user, $application, ['code_challenge' => null, 'code_challenge_method' => null]);
+
+        $this->assertS256PkceRequired($response);
+    }
+
+    #[Test]
+    public function it_always_requires_pkce_for_a_public_client(): void
+    {
+        $application = $this->createApp(['client_type' => 'public', 'require_pkce' => 'false']);
+
+        $this->assertTrue($application->requiresPkce());
+    }
 }

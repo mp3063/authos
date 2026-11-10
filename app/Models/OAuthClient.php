@@ -19,6 +19,6 @@ class OAuthClient extends Client
      */
     public function skipsAuthorization(Authenticatable $user, array $scopes): bool
     {
-        return (bool) ($this->application?->settings['auto_approve'] ?? false);
+        return $this->application?->autoApproves() ?? false;
     }
 }

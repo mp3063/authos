@@ -26,7 +26,7 @@ Application settings (`settings`):
 | `require_pkce` | `true` | Authorize requests must carry `code_challenge_method=S256` and a valid `code_challenge`. `plain` is never accepted. Always on for public clients. |
 | `auto_approve` | `false` | `true` skips the consent screen. |
 
-In the panel these are entries of **Application Settings** (`require_pkce` is pre-filled; add `auto_approve` as a key if you need it). Through the API they go under `settings`.
+In the panel these are entries of **Application Settings** (`require_pkce` is pre-filled; add `auto_approve` as a key if you need it). Type `true` or `false` as the value; anything else is ignored (`auto_approve` stays off, `require_pkce` stays on). Through the API they go under `settings` and are validated as booleans.
 
 The client ID is shown on the application. For a confidential client the **client secret is shown once**, when the application is created or the secret is regenerated; AuthOS stores only a hash, so copy it then. A public client has no secret, and regenerating one is refused.
 

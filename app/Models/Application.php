@@ -72,6 +72,23 @@ class Application extends Model
         return ($this->settings['client_type'] ?? 'confidential') === 'public';
     }
 
+    public function autoApproves(): bool
+    {
+        return $this->booleanSetting('auto_approve') ?? false;
+    }
+
+    public function requiresPkce(): bool
+    {
+        return $this->isPublicClient() || ($this->booleanSetting('require_pkce') ?? true);
+    }
+
+    private function booleanSetting(string $key): ?bool
+    {
+        $value = $this->settings[$key] ?? null;
+
+        return $value === null ? null : filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);
