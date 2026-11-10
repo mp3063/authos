@@ -68,7 +68,9 @@ class AuthosProvider extends AbstractProvider implements ProviderInterface
 
     protected function userInstance(array $response, array $user)
     {
-        return parent::userInstance($response, $user)->map(['id_token' => $response['id_token'] ?? null]);
+        $mapped = parent::userInstance($response, $user);
+
+        return $mapped->map([...$mapped->attributes, 'id_token' => $response['id_token'] ?? null]);
     }
 
     private function endpoint(string $name): string

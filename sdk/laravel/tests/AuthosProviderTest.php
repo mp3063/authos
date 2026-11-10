@@ -117,6 +117,11 @@ class AuthosProviderTest extends TestCase
         $this->assertSame('at-1', $user->token);
         $this->assertSame('rt-1', $user->refreshToken);
         $this->assertSame('id-token-jwt', $user->id_token);
+        $this->assertSame('42', $user->id);
+        $this->assertSame('42', $user['sub']);
+        $this->assertSame('ada@example.com', $user['email']);
+        $this->assertSame('Ada Lovelace', $user['name']);
+        $this->assertSame('ada@example.com', $user->attributes['email']);
 
         $this->assertSame(self::ISSUER.'/oauth/token', (string) $history[0]['request']->getUri());
         parse_str((string) $history[0]['request']->getBody(), $form);
