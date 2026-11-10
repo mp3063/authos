@@ -34,7 +34,14 @@ class IdTokenClaims
         if (in_array('profile', $scopes, true)) {
             $claims['name'] = $user->name;
             $claims['preferred_username'] = $user->email;
-            $claims['updated_at'] = $user->updated_at?->timestamp;
+
+            if ($user->updated_at !== null) {
+                $claims['updated_at'] = $user->updated_at->timestamp;
+            }
+
+            if (is_array($user->profile) && ! empty($user->profile['avatar'])) {
+                $claims['picture'] = $user->profile['avatar'];
+            }
         }
 
         if (in_array('email', $scopes, true)) {
@@ -42,8 +49,11 @@ class IdTokenClaims
             $claims['email_verified'] = $user->email_verified_at !== null;
         }
 
-        if ($user->organization_id !== null) {
-            $claims['organization_id'] = $user->organization_id;
+        $organization = $user->organization;
+
+        if ($organization !== null) {
+            $claims['organization_id'] = $organization->id;
+            $claims['organization_name'] = $organization->name;
         }
 
         return $claims;

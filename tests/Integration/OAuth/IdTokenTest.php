@@ -282,4 +282,23 @@ class IdTokenTest extends IntegrationTestCase
         $this->assertSame('nonce-second', $secondClaims->nonce);
         $this->assertSame((string) $otherUser->id, $secondClaims->sub);
     }
+
+    #[Test]
+    public function it_returns_the_same_identity_claims_from_userinfo_as_the_id_token(): void
+    {
+        $this->user->forceFill(['profile' => ['avatar' => 'https://cdn.example.com/a.png']])->save();
+        $application = $this->createApp();
+        $authorization = $this->authorize($application, ['scope' => 'openid profile email', 'nonce' => 'n-1'], $this->user);
+        $tokens = $this->exchange($application, $authorization);
+        $tokens->assertOk();
+        $idClaims = (array) $this->decode($tokens->json('id_token'));
+
+        $userInfo = $this->withToken($tokens->json('access_token'))->getJson('/api/v1/oauth/userinfo');
+
+        $userInfo->assertOk();
+        $transient = ['iss', 'aud', 'exp', 'iat', 'auth_time', 'nonce'];
+        $this->assertEquals(array_diff_key($idClaims, array_flip($transient)), $userInfo->json());
+        $this->assertSame('https://cdn.example.com/a.png', $userInfo->json('picture'));
+        $this->assertSame($this->organization->name, $userInfo->json('organization_name'));
+    }
 }

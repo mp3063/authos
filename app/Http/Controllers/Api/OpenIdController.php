@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\OAuth\IdTokenClaims;
 use App\OAuth\SigningKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ class OpenIdController extends BaseController
      * UserInfo endpoint for OpenID Connect
      * GET /oauth/userinfo
      */
-    public function userinfo(Request $request): JsonResponse
+    public function userinfo(Request $request, IdTokenClaims $claimsBuilder): JsonResponse
     {
         $user = Auth::guard('api')->user();
 
@@ -82,31 +83,15 @@ class OpenIdController extends BaseController
             ], 401);
         }
 
-        // Build userinfo response based on OAuth scopes
-        $userInfo = [
-            'sub' => (string) $user->id,
-        ];
+        $scopes = array_values(array_filter(
+            ['profile', 'email'],
+            fn (string $scope): bool => $user->tokenCan($scope),
+        ));
 
-        // Use Laravel Passport's built-in scope checking
-        // Add profile information if 'profile' scope is present
-        if ($request->user()->tokenCan('profile')) {
-            $userInfo['name'] = $user->name;
-            $userInfo['preferred_username'] = $user->email;
-            $userInfo['picture'] = is_array($user->profile) ? ($user->profile['avatar'] ?? null) : null;
-            $userInfo['updated_at'] = $user->updated_at?->timestamp;
-        }
-
-        // Add email information if 'email' scope is present
-        if ($request->user()->tokenCan('email')) {
-            $userInfo['email'] = $user->email;
-            $userInfo['email_verified'] = ! is_null($user->email_verified_at);
-        }
-
-        // Add organization context
-        if ($user->organization) {
-            $userInfo['organization_id'] = $user->organization->id;
-            $userInfo['organization_name'] = $user->organization->name;
-        }
+        $userInfo = array_diff_key(
+            $claimsBuilder->for($user, (string) $user->token()?->oauth_client_id, $scopes, null, null),
+            array_flip(['iss', 'aud', 'exp', 'iat', 'auth_time', 'nonce']),
+        );
 
         return response()->json($userInfo);
     }
