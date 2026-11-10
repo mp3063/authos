@@ -9,6 +9,7 @@ export interface AuthosClientOptions {
   scope?: string
   postLogoutRedirectUri?: string
   storage?: TokenStorage
+  allowInsecureRequests?: boolean
 }
 
 export interface LoginOptions {
@@ -22,7 +23,7 @@ export interface AuthosClient {
   getSession(): Session | null
   getAccessToken(): Promise<string | null>
   fetch(input: RequestInfo, init?: RequestInit): Promise<Response>
-  logout(): void
+  logout(): Promise<void>
 }
 
 interface PendingLogin {
@@ -40,7 +41,7 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
   const scope = options.scope ?? 'openid profile email'
   const storage = options.storage ?? memoryStorage()
   const pendingLoginKey = `authos.login.${options.clientId}`
-  const http = { [oauth.allowInsecureRequests]: issuer.protocol === 'http:' }
+  const http = { [oauth.allowInsecureRequests]: options.allowInsecureRequests === true }
   let metadata: Promise<oauth.AuthorizationServer> | null = null
   let refreshing: Promise<Session | null> | null = null
 
@@ -142,6 +143,13 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
     }
 
     const session = toSession(tokens, current)
+
+    if (session.claims.sub !== current.claims.sub) {
+      storage.clear()
+
+      throw new AuthosError('invalid_id_token', 'The refreshed id_token is for a different user.')
+    }
+
     storage.set(session)
 
     return session
@@ -265,25 +273,23 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
       return refreshed === null ? response : send(request, refreshed.accessToken)
     },
 
-    logout() {
+    async logout() {
       const session = storage.get()
       storage.clear()
 
-      void discover().then((as) => {
-        const url = endpoint(as, 'end_session_endpoint')
+      const url = endpoint(await discover(), 'end_session_endpoint')
 
-        if (session !== null) {
-          url.searchParams.set('id_token_hint', session.idToken)
-        }
+      if (session !== null) {
+        url.searchParams.set('id_token_hint', session.idToken)
+      }
 
-        url.searchParams.set('client_id', options.clientId)
+      url.searchParams.set('client_id', options.clientId)
 
-        if (options.postLogoutRedirectUri !== undefined) {
-          url.searchParams.set('post_logout_redirect_uri', options.postLogoutRedirectUri)
-        }
+      if (options.postLogoutRedirectUri !== undefined) {
+        url.searchParams.set('post_logout_redirect_uri', options.postLogoutRedirectUri)
+      }
 
-        location.assign(url.href)
-      })
+      location.assign(url.href)
     },
   }
 }

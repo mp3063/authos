@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AuthosError, createAuthosClient, memoryStorage, type Session, type TokenStorage } from '../src/index'
+import { AuthosError, createAuthosClient, memoryStorage, type AuthosClientOptions, type Session, type TokenStorage } from '../src/index'
 import { FakeStorage, stubBrowser } from './browser'
 
 const ISSUER = 'https://auth.example.com'
@@ -78,13 +78,14 @@ async function existingSession(overrides: Partial<Session> = {}): Promise<Sessio
   }
 }
 
-function client(storage?: TokenStorage) {
+function client(storage?: TokenStorage, overrides: Partial<AuthosClientOptions> = {}) {
   return createAuthosClient({
     issuer: ISSUER,
     clientId: CLIENT_ID,
     redirectUri: REDIRECT_URI,
     postLogoutRedirectUri: POST_LOGOUT_REDIRECT_URI,
     storage,
+    ...overrides,
   })
 }
 
@@ -277,15 +278,54 @@ describe('createAuthosClient', () => {
     const session = await existingSession()
     storage.set(session)
 
-    client(storage).logout()
+    await client(storage).logout()
 
     expect(storage.get()).toBeNull()
-    await vi.waitFor(() => expect(location.assign).toHaveBeenCalledOnce())
+    expect(location.assign).toHaveBeenCalledOnce()
     const url = new URL(String(location.assign.mock.calls[0]?.[0]))
     expect(`${url.origin}${url.pathname}`).toBe(discovery.end_session_endpoint)
     expect(url.searchParams.get('id_token_hint')).toBe(session.idToken)
     expect(url.searchParams.get('client_id')).toBe(CLIENT_ID)
     expect(url.searchParams.get('post_logout_redirect_uri')).toBe(POST_LOGOUT_REDIRECT_URI)
+  })
+
+  it.each([
+    ['discovery fails', () => new Response('unavailable', { status: 503 })],
+    ['discovery has no end_session_endpoint', () => Response.json({ ...discovery, end_session_endpoint: undefined })],
+  ])('logout clears the session and rejects when %s', async (_case, discoveryRoute) => {
+    const { location } = stubBrowser()
+    const storage = memoryStorage()
+    storage.set(await existingSession())
+    routes[`${ISSUER}/.well-known/openid-configuration`] = discoveryRoute
+
+    await expect(client(storage).logout()).rejects.toMatchObject({ code: 'discovery_failed' })
+
+    expect(storage.get()).toBeNull()
+    expect(location.assign).not.toHaveBeenCalled()
+  })
+
+  it('getAccessToken rejects a refreshed id_token for a different user', async () => {
+    const storage = memoryStorage()
+    storage.set(await existingSession({ expiresAt: Date.now() - 1 }))
+    const authos = client(storage)
+    routes[discovery.token_endpoint] = () => tokenResponse({ sub: 'user-2' }, { access_token: 'access-2' })
+
+    await expect(authos.getAccessToken()).rejects.toMatchObject({ code: 'invalid_id_token' })
+
+    expect(storage.get()).toBeNull()
+  })
+
+  it('refuses an http issuer unless insecure requests are allowed', async () => {
+    const { location } = stubBrowser()
+    const httpIssuer = 'http://auth.example.test'
+    routes[`${httpIssuer}/.well-known/openid-configuration`] = () =>
+      Response.json({ ...discovery, issuer: httpIssuer, authorization_endpoint: `${httpIssuer}/oauth/authorize` })
+
+    await expect(client(undefined, { issuer: httpIssuer }).login()).rejects.toMatchObject({ code: 'discovery_failed' })
+    expect(requests).toHaveLength(0)
+
+    await client(undefined, { issuer: httpIssuer, allowInsecureRequests: true }).login()
+    expect(String(location.assign.mock.calls[0]?.[0])).toMatch(/^http:\/\/auth\.example\.test\/oauth\/authorize\?/)
   })
 
   it('default storage is memory, not localStorage', async () => {

@@ -7,6 +7,8 @@ const issuer = env.AUTHOS_ISSUER ?? ''
 const clientId = env.AUTHOS_CLIENT_ID ?? ''
 const redirectUri = env.AUTHOS_REDIRECT_URI ?? 'http://localhost:5173/callback'
 const refreshToken = env.AUTHOS_REFRESH_TOKEN
+const subject = env.AUTHOS_SUB
+const allowInsecureRequests = issuer.startsWith('http:')
 
 describe.skipIf(issuer === '')('against a running AuthOS', () => {
   async function discovery(): Promise<Record<string, unknown>> {
@@ -35,28 +37,28 @@ describe.skipIf(issuer === '')('against a running AuthOS', () => {
     const { location } = stubBrowser()
     const metadata = await discovery()
 
-    await createAuthosClient({ issuer, clientId: clientId || 'e2e-client', redirectUri }).login()
+    await createAuthosClient({ issuer, clientId: clientId || 'e2e-client', redirectUri, allowInsecureRequests }).login()
 
     const url = new URL(String(location.assign.mock.calls[0]?.[0]))
     expect(`${url.origin}${url.pathname}`).toBe(metadata.authorization_endpoint)
     expect(url.searchParams.get('code_challenge_method')).toBe('S256')
   })
 
-  it.skipIf(clientId === '' || refreshToken === undefined)('refreshes a session with a real refresh token', async () => {
+  it.skipIf(clientId === '' || refreshToken === undefined || subject === undefined)('refreshes a session with a real refresh token', async () => {
     const storage = memoryStorage()
     storage.set({
       accessToken: 'expired',
       refreshToken: refreshToken ?? null,
       idToken: '',
       expiresAt: 0,
-      claims: { iss: issuer, aud: clientId, sub: '', iat: 0, exp: 0 },
+      claims: { iss: issuer, aud: clientId, sub: subject ?? '', iat: 0, exp: 0 },
     })
-    const authos = createAuthosClient({ issuer, clientId, redirectUri, storage })
+    const authos = createAuthosClient({ issuer, clientId, redirectUri, storage, allowInsecureRequests })
 
     const accessToken = await authos.getAccessToken()
 
     expect(accessToken).toEqual(expect.any(String))
-    expect(authos.getSession()?.claims).toMatchObject({ iss: issuer, aud: clientId, sub: expect.stringMatching(/.+/) })
+    expect(authos.getSession()?.claims).toMatchObject({ iss: issuer, aud: clientId, sub: subject })
     expect(authos.getSession()?.refreshToken).not.toBe(refreshToken)
   })
 })

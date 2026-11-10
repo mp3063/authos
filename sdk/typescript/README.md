@@ -45,11 +45,20 @@ authos.logout()
 - `login({ prompt?, state? })` loads discovery, keeps the PKCE verifier, `state` and `nonce` in `sessionStorage` and sends the browser to the authorize endpoint.
 - `handleRedirectCallback(url = location.href)` checks `state`, exchanges the code and validates the `id_token` (signature through `jwks_uri`, `iss`, `aud`, `exp`, `nonce`) before storing the session. The stored PKCE values are removed whether it succeeds or not.
 - `getSession()` returns the stored session or `null`. `expiresAt` is a timestamp in milliseconds.
-- `getAccessToken()` returns the access token, refreshing it once it is within 30 seconds of expiry. Concurrent callers share one refresh request. If AuthOS rejects the refresh token (`invalid_grant`) the session is cleared and `null` is returned; a network error keeps the session and is rethrown.
+- `getAccessToken()` returns the access token, refreshing it once it is within 30 seconds of expiry. Concurrent callers share one refresh request. If AuthOS rejects the refresh token (`invalid_grant`) the session is cleared and `null` is returned; a network error keeps the session and is rethrown. A refreshed `id_token` for a different `sub` clears the session and throws `invalid_id_token`.
 - `fetch(input, init)` adds `Authorization: Bearer …` and, on a `401`, refreshes and retries once.
-- `logout()` clears the session at once and then navigates to the `end_session_endpoint` with `id_token_hint`, `client_id` and `post_logout_redirect_uri`.
+- `logout()` clears the local session at once and then navigates to the `end_session_endpoint` with `id_token_hint`, `client_id` and `post_logout_redirect_uri`. It returns a promise that rejects with `discovery_failed` if discovery fails or has no `end_session_endpoint`; the AuthOS session is then still signed in.
 
-`scope` defaults to `openid profile email`. An `http://` issuer is accepted so the client works against a local development server; use `https://` everywhere else.
+`scope` defaults to `openid profile email`. An `http://` issuer is refused with `discovery_failed` unless you pass `allowInsecureRequests: true`, which is only for a local development server:
+
+```ts
+createAuthosClient({
+  issuer: 'http://authos.test',
+  clientId: 'your-client-id',
+  redirectUri: 'http://localhost:5173/callback',
+  allowInsecureRequests: true,
+})
+```
 
 ## Storage
 
@@ -71,8 +80,8 @@ Failures raised by the client are `AuthosError` instances with a `code`:
 | --- | --- |
 | `state_mismatch` | the callback `state` does not match a sign-in started in this tab |
 | `login_required` | the authorize response is `login_required` (for example after `prompt: 'none'`), or `fetch` was called without a session |
-| `invalid_id_token` | the `id_token` failed validation |
-| `discovery_failed` | the discovery document could not be loaded or does not match the issuer |
+| `invalid_id_token` | the `id_token` failed validation, or a refreshed one names a different user |
+| `discovery_failed` | the discovery document could not be loaded, does not match the issuer or lacks a needed endpoint, or the issuer is `http://` without `allowInsecureRequests` |
 
 Other OAuth errors (for example `access_denied`) are passed through as `oauth4webapi` errors.
 
@@ -87,17 +96,18 @@ npx tsup
 
 ### End-to-end check against a running AuthOS
 
-`test/e2e.test.ts` is skipped unless `AUTHOS_ISSUER` is set. Without other variables it checks discovery, the JWKS and the authorize URL the client builds, none of which writes data (`AUTHOS_REDIRECT_URI`, default `http://localhost:5173/callback`, only goes into that URL):
+`test/e2e.test.ts` is skipped unless `AUTHOS_ISSUER` is set; an `http://` issuer runs with `allowInsecureRequests`. Without other variables it checks discovery, the JWKS and the authorize URL the client builds, none of which writes data (`AUTHOS_REDIRECT_URI`, default `http://localhost:5173/callback`, only goes into that URL):
 
 ```bash
 AUTHOS_ISSUER=http://authos.test npx vitest run test/e2e.test.ts
 ```
 
-Signing in is an interactive browser flow, so the refresh check needs a refresh token from a real sign-in of a public application. It rotates that token:
+Signing in is an interactive browser flow, so the refresh check needs a refresh token and the user's `sub` from a real sign-in of a public application. **It consumes that refresh token**: AuthOS rotates it, so the token you pass stops working after the run:
 
 ```bash
 AUTHOS_ISSUER=http://authos.test \
 AUTHOS_CLIENT_ID=your-public-client-id \
 AUTHOS_REFRESH_TOKEN=a-refresh-token \
+AUTHOS_SUB=the-user-id \
 npx vitest run test/e2e.test.ts
 ```
