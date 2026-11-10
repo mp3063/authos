@@ -9,6 +9,7 @@ use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use Laravel\Passport\TransientToken;
 use PHPUnit\Framework\Attributes\Test;
 use stdClass;
 use Tests\Integration\IntegrationTestCase;
@@ -300,5 +301,18 @@ class IdTokenTest extends IntegrationTestCase
         $this->assertEquals(array_diff_key($idClaims, array_flip($transient)), $userInfo->json());
         $this->assertSame('https://cdn.example.com/a.png', $userInfo->json('picture'));
         $this->assertSame($this->organization->name, $userInfo->json('organization_name'));
+    }
+
+    #[Test]
+    public function it_returns_userinfo_for_a_transient_cookie_token(): void
+    {
+        $this->user->withAccessToken(new TransientToken);
+        $this->actingAs($this->user, 'api');
+
+        $response = $this->getJson('/api/v1/oauth/userinfo');
+
+        $response->assertOk();
+        $this->assertSame($this->user->email, $response->json('email'));
+        $this->assertSame($this->user->name, $response->json('name'));
     }
 }

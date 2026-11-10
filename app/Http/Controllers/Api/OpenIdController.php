@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Passport\AccessToken;
 use RuntimeException;
 
 class OpenIdController extends BaseController
@@ -88,8 +89,11 @@ class OpenIdController extends BaseController
             fn (string $scope): bool => $user->tokenCan($scope),
         ));
 
+        $token = $user->token();
+        $clientId = $token instanceof AccessToken ? (string) $token->oauth_client_id : '';
+
         $userInfo = array_diff_key(
-            $claimsBuilder->for($user, (string) $user->token()?->oauth_client_id, $scopes, null, null),
+            $claimsBuilder->for($user, $clientId, $scopes, null, null),
             array_flip(['iss', 'aud', 'exp', 'iat', 'auth_time', 'nonce']),
         );
 
