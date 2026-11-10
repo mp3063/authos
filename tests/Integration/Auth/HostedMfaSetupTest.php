@@ -58,6 +58,22 @@ class HostedMfaSetupTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_does_not_sign_in_a_user_deactivated_during_enrollment(): void
+    {
+        $user = $this->userWhoMustEnrol();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
+        $this->get('/mfa/setup')->assertOk();
+        $user->update(['is_active' => false]);
+
+        $response = $this->post('/mfa/setup', ['code' => $this->totpCodeFor($user->fresh())]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'This account has been deactivated.']);
+        $this->assertGuest('web');
+        $this->assertNull(session('login.mfa_setup_user_id'));
+    }
+
+    #[Test]
     public function it_rejects_a_wrong_enrollment_code(): void
     {
         $user = $this->userWhoMustEnrol();

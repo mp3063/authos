@@ -13,13 +13,26 @@ class WebSignIn
         protected MfaChallengeStore $mfaChallenges,
     ) {}
 
-    public function signIn(Request $request, User $user, bool $remember): void
+    public const string DEACTIVATED_MESSAGE = 'This account has been deactivated.';
+
+    public function signIn(Request $request, User $user, bool $remember): bool
     {
+        if (self::isDeactivated($user)) {
+            return false;
+        }
+
         Auth::guard('web')->login($user, $remember);
         $request->session()->regenerate();
         $request->session()->put('auth_time', now()->timestamp);
 
         $this->passwordLogin->completeSuccessfulLogin($request, $user, null, []);
+
+        return true;
+    }
+
+    public static function isDeactivated(User $user): bool
+    {
+        return isset($user->is_active) && ! $user->is_active;
     }
 
     public function beginMfaChallenge(Request $request, User $user, bool $remember): void

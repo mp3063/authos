@@ -66,7 +66,10 @@ class MfaChallengeController extends Controller
 
         $remember = (bool) $request->session()->get('login.remember', false);
         $this->forgetChallenge($request);
-        $this->webSignIn->signIn($request, $user, $remember);
+
+        if (! $this->webSignIn->signIn($request, $user, $remember)) {
+            return redirect()->route('login')->withErrors(['email' => WebSignIn::DEACTIVATED_MESSAGE]);
+        }
 
         return redirect()->intended('/');
     }

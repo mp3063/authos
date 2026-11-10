@@ -341,8 +341,8 @@ class SocialAuthController extends BaseController
             return $this->refuseHostedLogin(LoginGate::blockedMessage($blockedResponse));
         }
 
-        if (isset($user->is_active) && ! $user->is_active) {
-            return $this->refuseHostedLogin('This account has been deactivated.');
+        if (WebSignIn::isDeactivated($user)) {
+            return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
         }
 
         $request->session()->put('url.intended', $returnTo);
@@ -359,7 +359,10 @@ class SocialAuthController extends BaseController
             return redirect()->route('login.mfa');
         }
 
-        $this->webSignIn->signIn($request, $user, false);
+        if (! $this->webSignIn->signIn($request, $user, false)) {
+            return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
+        }
+
         $this->socialAuthService->logAuthentication($user, $provider, true);
 
         return redirect()->intended();

@@ -156,6 +156,37 @@ class AuthorizeEnforcementTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_signs_out_a_deactivated_user_instead_of_issuing_a_code(): void
+    {
+        $application = $this->createApp(['auto_approve' => true]);
+        $this->grantAccess($this->user, $application);
+        $this->user->update(['is_active' => false]);
+
+        $response = $this->authorize($this->user, $application);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'This account has been deactivated.']);
+        $this->assertGuest('web');
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+
+    #[Test]
+    public function it_does_not_approve_for_a_user_deactivated_on_the_consent_screen(): void
+    {
+        $application = $this->createApp();
+        $this->grantAccess($this->user, $application);
+        $consent = $this->authorize($this->user, $application)->assertOk();
+        preg_match('/name="auth_token" value="([^"]+)"/', $consent->getContent(), $token);
+        $this->user->update(['is_active' => false]);
+
+        $response = $this->post('/oauth/authorize', ['state' => 'state-123', 'client_id' => $application->client_id, 'auth_token' => $token[1] ?? '']);
+
+        $response->assertRedirect(route('login'));
+        $this->assertGuest('web');
+        $this->assertDatabaseCount('oauth_auth_codes', 0);
+    }
+
+    #[Test]
     public function it_shows_consent_when_auto_approve_is_off(): void
     {
         $application = $this->createApp(['auto_approve' => false]);

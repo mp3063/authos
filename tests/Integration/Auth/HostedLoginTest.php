@@ -175,6 +175,21 @@ class HostedLoginTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_does_not_sign_in_a_user_deactivated_before_the_mfa_code(): void
+    {
+        $user = $this->mfaUser();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password])->assertRedirect(route('login.mfa'));
+        $user->update(['is_active' => false]);
+
+        $response = $this->post('/login/mfa', ['code' => $this->totpCodeFor($user)]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'This account has been deactivated.']);
+        $this->assertGuest('web');
+        $this->assertNull(session('login.mfa_challenge'));
+    }
+
+    #[Test]
     public function it_accepts_a_recovery_code_once(): void
     {
         $user = $this->mfaUser();

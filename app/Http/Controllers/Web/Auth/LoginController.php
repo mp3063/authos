@@ -41,7 +41,7 @@ class LoginController extends Controller
         return match ($outcome->result) {
             LoginResult::Blocked => $this->refuse($request, LoginGate::blockedMessage($outcome->blockedResponse)),
             LoginResult::InvalidCredentials => $this->refuse($request, 'These credentials do not match our records.'),
-            LoginResult::Inactive => $this->refuse($request, 'This account has been deactivated.'),
+            LoginResult::Inactive => $this->refuse($request, WebSignIn::DEACTIVATED_MESSAGE),
             LoginResult::MfaRequired => $this->challengeMfa($request, $outcome->user, $remember),
             LoginResult::MfaSetupRequired => $this->requireMfaSetup($request, $outcome->user, $remember),
             LoginResult::Success => $this->signIn($request, $outcome->user, $remember),
@@ -103,7 +103,9 @@ class LoginController extends Controller
 
     private function signIn(Request $request, User $user, bool $remember): RedirectResponse
     {
-        $this->webSignIn->signIn($request, $user, $remember);
+        if (! $this->webSignIn->signIn($request, $user, $remember)) {
+            return $this->refuse($request, WebSignIn::DEACTIVATED_MESSAGE);
+        }
 
         return redirect()->intended('/');
     }

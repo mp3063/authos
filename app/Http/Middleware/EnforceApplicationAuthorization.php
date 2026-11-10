@@ -6,10 +6,12 @@ use App\Models\Application;
 use App\Models\OAuthClient;
 use App\Models\User;
 use App\OAuth\AuthorizeErrorResponse;
+use App\Services\Auth\WebSignIn;
 use App\Services\AuthenticationLogService;
 use App\Services\SSO\SsoAccessPolicy;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
 use Symfony\Component\HttpFoundation\Response;
@@ -28,6 +30,16 @@ class EnforceApplicationAuthorization
      */
     public function handle(Request $request, Closure $next): Response
     {
+        if (! $request->routeIs('passport.authorizations.*')) {
+            return $next($request);
+        }
+
+        $user = $request->user(config('passport.guard'));
+
+        if ($user instanceof User && WebSignIn::isDeactivated($user)) {
+            return $this->withSecurityHeaders($request, $this->signOutDeactivated($request));
+        }
+
         if (! $request->routeIs('passport.authorizations.authorize')) {
             return $next($request);
         }
@@ -46,8 +58,6 @@ class EnforceApplicationAuthorization
                 'error_description' => 'Client authentication failed',
             ], 401));
         }
-
-        $user = $request->user(config('passport.guard'));
 
         if (! $user instanceof User) {
             return $next($request);
@@ -86,6 +96,15 @@ class EnforceApplicationAuthorization
         ], $request, false);
 
         return response()->view('oauth.access-denied', ['application' => $application], 403);
+    }
+
+    private function signOutDeactivated(Request $request): Response
+    {
+        Auth::guard(config('passport.guard'))->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->withErrors(['email' => WebSignIn::DEACTIVATED_MESSAGE]);
     }
 
     private function rejectMissingS256Pkce(Request $request, Client $client): Response
