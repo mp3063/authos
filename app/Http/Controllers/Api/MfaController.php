@@ -8,6 +8,7 @@ use App\Mail\MfaSetupConfirmation;
 use App\Models\User;
 use App\Services\Auth\MfaCodeVerifier;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\TotpEnrollment;
 use App\Services\AuthenticationLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,14 +17,14 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
-use PragmaRX\Google2FA\Google2FA;
 
 class MfaController extends BaseController
 {
     public function __construct(
         protected AuthenticationLogService $authLogService,
         protected MfaCodeVerifier $mfaCodeVerifier,
-        protected MfaSetupTokenIssuer $setupTokenIssuer
+        protected MfaSetupTokenIssuer $setupTokenIssuer,
+        protected TotpEnrollment $totpEnrollment,
     ) {
         $this->middleware('auth:api');
     }
@@ -60,25 +61,13 @@ class MfaController extends BaseController
             ], 409);
         }
 
-        $google2fa = new Google2FA;
-
-        // Generate secret key with proper length (minimum 16 characters)
-        $secretKey = $google2fa->generateSecretKey(16); // Standard length for Google2FA
-
-        // Store the secret temporarily (not confirmed yet)
-        $user->update(['two_factor_secret' => encrypt($secretKey)]);
-
-        $qrCodeUrl = $google2fa->getQRCodeUrl(
-            config('app.name', 'Auth Service'),
-            $user->email,
-            $secretKey
-        );
+        $enrollment = $this->totpEnrollment->begin($user);
 
         return response()->json([
             'success' => true,
             'data' => [
-                'secret' => $secretKey,
-                'qr_code_url' => $qrCodeUrl,
+                'secret' => $enrollment['secret'],
+                'qr_code_url' => $enrollment['qr_code_url'],
                 'backup_codes' => [], // Will be generated after verification
             ],
             'message' => 'TOTP setup initiated. Please verify to complete setup.',
@@ -103,34 +92,14 @@ class MfaController extends BaseController
             ], 404);
         }
 
-        if (! $this->mfaCodeVerifier->verifyTotpCode($user, $request->code)) {
+        $backupCodes = $this->totpEnrollment->confirm($user, $request->code);
+
+        if ($backupCodes === null) {
             return response()->json([
                 'error' => 'authentication_failed',
                 'error_description' => 'Invalid TOTP code.',
             ], 401);
         }
-
-        // Generate backup codes
-        $backupCodes = $this->generateBackupCodes();
-
-        // Enable MFA
-        $user->update([
-            'mfa_methods' => ['totp'],
-            'two_factor_recovery_codes' => $backupCodes,
-            'two_factor_confirmed_at' => now(),
-        ]);
-
-        MfaEnabledEvent::dispatch($user);
-
-        // Log MFA enabled event
-        $this->authLogService->logAuthenticationEvent(
-            $user,
-            'mfa_enabled',
-            [],
-            $request
-        );
-
-        $this->setupTokenIssuer->revokeOutstanding($user);
 
         return response()->json([
             'data' => [
@@ -250,7 +219,7 @@ class MfaController extends BaseController
         }
 
         // Generate new backup codes
-        $backupCodes = $this->generateBackupCodes();
+        $backupCodes = $this->totpEnrollment->generateRecoveryCodes();
 
         $user->update(['two_factor_recovery_codes' => $backupCodes]);
 
@@ -298,7 +267,7 @@ class MfaController extends BaseController
         }
 
         // Generate backup codes
-        $backupCodes = $this->generateBackupCodes();
+        $backupCodes = $this->totpEnrollment->generateRecoveryCodes();
 
         // Enable MFA
         $user->update([
@@ -412,18 +381,5 @@ class MfaController extends BaseController
             'error' => 'authentication_failed',
             'error_description' => 'Invalid TOTP or recovery code.',
         ], 401);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function generateBackupCodes(): array
-    {
-        $alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-
-        return array_map(
-            fn (): string => implode('', array_map(fn (): string => $alphabet[random_int(0, 35)], range(1, 8))),
-            range(1, 8),
-        );
     }
 }

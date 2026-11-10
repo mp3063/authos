@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -41,10 +42,10 @@ use Tests\Integration\IntegrationTestCase;
  * - RFC 6749 (OAuth 2.0) Section 6: Refreshing an Access Token
  * - RFC 6819 (OAuth 2.0 Threat Model) Section 5.2: Refresh Token Rotation
  */
-#[\PHPUnit\Framework\Attributes\Group('sso')]
-#[\PHPUnit\Framework\Attributes\Group('token-refresh')]
-#[\PHPUnit\Framework\Attributes\Group('critical')]
-#[\PHPUnit\Framework\Attributes\Group('integration')]
+#[Group('sso')]
+#[Group('token-refresh')]
+#[Group('critical')]
+#[Group('integration')]
 class SsoTokenRefreshTest extends IntegrationTestCase
 {
     protected User $user;
@@ -73,23 +74,11 @@ class SsoTokenRefreshTest extends IntegrationTestCase
                 $this->redirectUri,
                 'https://sso.example.com/callback2',
             ],
-        ]);
-
-        // Create OAuth client for SSO
-        $this->oauthClient = Client::create([
-            'name' => 'SSO Token Refresh Test Client',
-            'secret' => 'sso-test-secret-refresh-123',
-            'redirect' => implode(',', $this->application->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        // Link OAuth client to application
-        $this->application->update([
-            'client_id' => $this->oauthClient->id,
             'client_secret' => 'sso-test-secret-refresh-123',
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
+
+        $this->oauthClient = Client::find($this->application->client_id);
     }
 
     // ============================================================

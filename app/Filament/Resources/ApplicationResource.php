@@ -10,6 +10,7 @@ use App\Filament\Resources\ApplicationResource\Pages\ViewApplication;
 use App\Filament\Resources\ApplicationResource\RelationManagers\UsersRelationManager;
 use App\Models\Application;
 use BackedEnum;
+use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -24,8 +25,10 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -34,7 +37,6 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 use UnitEnum;
 
 class ApplicationResource extends Resource
@@ -64,20 +66,28 @@ class ApplicationResource extends Resource
                     ->dehydrated(false)
                     ->helperText('Auto-generated UUID for OAuth identification'),
 
-                TextInput::make('client_secret')
-                    ->label('Client Secret')
-                    ->password()
-                    ->revealable()
-                    ->copyable(copyMessage: 'Copied Client Secret!', copyMessageDuration: 3000)
-                    ->disabled()
-                    ->dehydrated(false)
-                    ->helperText('Auto-generated secure secret for OAuth flows'),
+                Select::make('client_type')
+                    ->label('Client Type')
+                    ->options([
+                        'confidential' => 'Confidential (server-side, has a secret)',
+                        'public' => 'Public (SPA or native app, PKCE, no secret)',
+                    ])
+                    ->default('confidential')
+                    ->required()
+                    ->disabled(fn (string $operation): bool => $operation === 'edit')
+                    ->helperText('Public clients get no secret and must use PKCE. Cannot be changed later.'),
 
                 TagsInput::make('redirect_uris')
                     ->label('Redirect URIs')
                     ->placeholder('https://example.com/callback')
                     ->required()
                     ->helperText('Valid redirect URIs for OAuth authorization flows'),
+
+                TagsInput::make('post_logout_redirect_uris')
+                    ->label('Post-Logout Redirect URIs')
+                    ->placeholder('https://example.com/signed-out')
+                    ->nestedRecursiveRules(['url', 'max:2048'])
+                    ->helperText('Where users may return after signing out; must match exactly'),
 
                 TagsInput::make('allowed_origins')
                     ->label('Allowed Origins')
@@ -93,6 +103,11 @@ class ApplicationResource extends Resource
                         'password' => 'Password Grant (Legacy)',
                     ])
                     ->default(['authorization_code', 'refresh_token'])
+                    ->rules([fn (Get $get): Closure => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                        if ($get('client_type') === 'public' && array_intersect((array) $value, Application::CONFIDENTIAL_ONLY_GRANTS) !== []) {
+                            $fail('A public client cannot use the password or client_credentials grant.');
+                        }
+                    }])
                     ->columns(2)
                     ->helperText('OAuth 2.0 grant types allowed for this application'),
             ])->columnSpanFull(), // Force full width
@@ -179,12 +194,9 @@ class ApplicationResource extends Resource
                     ->color('warning')
                     ->requiresConfirmation()
                     ->modalHeading('Regenerate Client Secret')
-                    ->modalDescription('Are you sure you want to regenerate the client secret? This will invalidate all existing tokens.')
-                    ->action(function (Application $record) {
-                        $record->client_secret = Str::random(40);
-                        $record->save();
-                    })
-                    ->successNotificationTitle('Client secret regenerated successfully'),
+                    ->modalDescription('This will generate a new client secret. The old secret will stop working immediately; existing tokens stay valid.')
+                    ->visible(fn (Application $record): bool => ! $record->isPublicClient())
+                    ->action(fn (Application $record) => static::notifySecretOnce('Client secret regenerated', $record->regenerateSecret())),
                 DeleteAction::make()
                     ->requiresConfirmation()
                     ->modalHeading('Delete Application')
@@ -205,6 +217,20 @@ class ApplicationResource extends Resource
                 })->deselectRecordsAfterCompletion()->successNotificationTitle('Applications deactivated successfully'),
             ]),
         ])->defaultSort('created_at', 'desc');
+    }
+
+    public static function notifySecretOnce(string $title, ?string $secret): void
+    {
+        if ($secret === null) {
+            return;
+        }
+
+        Notification::make()
+            ->title($title)
+            ->body('Copy this secret now. It will not be shown again.<br><code>'.e($secret).'</code>')
+            ->warning()
+            ->persistent()
+            ->send();
     }
 
     public static function getRelations(): array

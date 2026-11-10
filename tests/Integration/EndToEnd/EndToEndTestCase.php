@@ -209,10 +209,13 @@ abstract class EndToEndTestCase extends TestCase
      */
     protected function setupOAuthClients(): void
     {
-        // Create OAuth application for testing
+        $plainSecret = 'e2e-test-secret';
         $this->oauthApplication = Application::factory()->create([
             'name' => 'E2E Test Application',
             'organization_id' => $this->defaultOrganization->id,
+            'client_secret' => $plainSecret,
+            'redirect_uris' => ['https://e2e-test-app.example.com/callback'],
+            'allowed_grant_types' => ['authorization_code', 'refresh_token'],
             'settings' => [
                 'description' => 'Application for end-to-end testing',
                 'homepage_url' => 'https://e2e-test-app.example.com',
@@ -220,24 +223,12 @@ abstract class EndToEndTestCase extends TestCase
             'is_active' => true,
         ]);
 
-        // Create corresponding OAuth client using Passport's method
-        $plainSecret = 'e2e-test-secret';
-        $this->oauthClient = Client::create([
-            'name' => 'E2E Test OAuth Client',
-            'secret' => $plainSecret,
-            'redirect' => 'https://e2e-test-app.example.com/callback',
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        // Store the plain secret for testing
+        $this->oauthClient = Client::find($this->oauthApplication->client_id);
         $this->oauthClient->plainSecret = $plainSecret;
 
-        // Link application to OAuth client
-        $this->oauthApplication->update([
-            'passport_client_id' => $this->oauthClient->id,
-        ]);
+        foreach ([$this->organizationOwner, $this->organizationAdmin, $this->regularUser] as $user) {
+            $user->applications()->attach($this->oauthApplication->id, ['granted_at' => now()]);
+        }
     }
 
     /**

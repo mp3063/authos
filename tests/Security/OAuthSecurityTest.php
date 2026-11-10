@@ -5,6 +5,7 @@ namespace Tests\Security;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Models\User;
+use Carbon\CarbonInterval;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
@@ -41,6 +42,20 @@ class OAuthSecurityTest extends TestCase
             'organization_id' => $this->organization->id,
             'redirect_uris' => ['https://app.example.com/callback'],
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
+    }
+
+    /**
+     * @param  array<string, string>  $parameters
+     * @return array<string, string>
+     */
+    private function withS256Pkce(array $parameters): array
+    {
+        return [
+            ...$parameters,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ];
     }
 
     #[Test]
@@ -58,14 +73,14 @@ class OAuthSecurityTest extends TestCase
         ];
 
         foreach ($maliciousUris as $uri) {
-            $response = $this->getJson('/oauth/authorize?'.http_build_query([
+            $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
                 'client_id' => $this->application->client_id,
                 'redirect_uri' => $uri,
                 'response_type' => 'code',
                 'state' => Str::random(40),
-            ]));
+            ])));
 
-            $this->assertContains($response->getStatusCode(), [400, 401, 422], "Should reject malicious URI: {$uri}");
+            $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
         }
     }
 
@@ -76,49 +91,28 @@ class OAuthSecurityTest extends TestCase
 
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => 'http://app.example.com/callback', // HTTP in production
             'response_type' => 'code',
-        ]));
+        ])));
 
-        if (config('app.env') === 'production') {
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
-        }
+        $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
     }
 
     #[Test]
-    public function it_requires_state_parameter_for_authorization(): void
+    public function it_accepts_a_short_state_parameter(): void
     {
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => $this->application->redirect_uris[0],
             'response_type' => 'code',
-            // Missing state parameter
-        ]));
+            'state' => 'short',
+        ])));
 
-        // Should require state parameter for CSRF protection
-        if ($response->getStatusCode() !== 200) {
-            $this->assertTrue(true);
-        }
-    }
-
-    #[Test]
-    public function it_validates_state_parameter_length(): void
-    {
-        $this->actingAs($this->user);
-
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
-            'client_id' => $this->application->client_id,
-            'redirect_uri' => $this->application->redirect_uris[0],
-            'response_type' => 'code',
-            'state' => 'short', // Too short for security
-        ]));
-
-        // Should validate state parameter length
-        $this->assertContains($response->getStatusCode(), [200, 400, 401, 422]);
+        $response->assertOk()->assertViewIs('passport.authorize');
     }
 
     #[Test]
@@ -138,8 +132,7 @@ class OAuthSecurityTest extends TestCase
             'code_challenge_method' => 'S256',
         ]));
 
-        // Should accept PKCE parameters
-        $this->assertContains($response->getStatusCode(), [200, 302, 401]);
+        $response->assertOk()->assertViewIs('passport.authorize');
     }
 
     #[Test]
@@ -156,8 +149,10 @@ class OAuthSecurityTest extends TestCase
             'code_challenge_method' => 'MD5', // Weak method
         ]));
 
-        // Should only accept S256 or plain, or may require authentication
-        $this->assertContains($response->getStatusCode(), [200, 302, 400, 401, 422]);
+        $response->assertRedirect();
+        parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertSame('invalid_request', $query['error'] ?? null);
+        $this->assertSame('S256 PKCE required', $query['error_description'] ?? null);
     }
 
     #[Test]
@@ -178,10 +173,6 @@ class OAuthSecurityTest extends TestCase
     #[Test]
     public function it_validates_client_authentication(): void
     {
-        $clientSecret = \DB::table('oauth_clients')
-            ->where('id', $this->application->client_id)
-            ->value('secret');
-
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'client_credentials',
             'client_id' => $this->application->client_id,
@@ -198,7 +189,7 @@ class OAuthSecurityTest extends TestCase
             'organization_id' => $this->organization->id,
         ]);
 
-        $secret1 = \DB::table('oauth_clients')->where('id', $this->application->client_id)->value('secret');
+        $secret1 = $this->application->plainSecret;
 
         // Try to use client 1's secret with client 2's ID
         $response = $this->postJson('/oauth/token', [
@@ -213,24 +204,18 @@ class OAuthSecurityTest extends TestCase
     #[Test]
     public function it_validates_access_token_has_expiration(): void
     {
-        $secret = \DB::table('oauth_clients')
-            ->where('id', $this->application->client_id)
-            ->value('secret');
-
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'client_credentials',
             'client_id' => $this->application->client_id,
-            'client_secret' => $secret,
+            'client_secret' => $this->application->plainSecret,
         ]);
 
-        if ($response->getStatusCode() === 200) {
-            $this->assertArrayHasKey('expires_in', $response->json());
-            $this->assertGreaterThan(0, $response->json('expires_in'));
-            $this->assertLessThanOrEqual(3600, $response->json('expires_in'));
-        } else {
-            // If token generation failed, verify we got an error response
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
-        }
+        $response->assertOk();
+        $this->assertGreaterThan(0, $response->json('expires_in'));
+        $this->assertLessThanOrEqual(
+            ceil(CarbonInterval::instance(Passport::tokensExpireIn())->totalSeconds),
+            $response->json('expires_in'),
+        );
     }
 
     #[Test]
@@ -282,16 +267,17 @@ class OAuthSecurityTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => $this->application->redirect_uris[0],
             'response_type' => 'code',
             'state' => Str::random(40),
             'scope' => 'read write admin superuser', // Try to request elevated scopes
-        ]));
+        ])));
 
-        // Should validate and potentially reject invalid scopes
-        $this->assertContains($response->getStatusCode(), [200, 302, 400, 401, 422]);
+        $response->assertRedirect();
+        parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertSame('invalid_scope', $query['error'] ?? null);
     }
 
     #[Test]
@@ -306,14 +292,14 @@ class OAuthSecurityTest extends TestCase
         ];
 
         foreach ($openRedirects as $uri) {
-            $response = $this->getJson('/oauth/authorize?'.http_build_query([
+            $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
                 'client_id' => $this->application->client_id,
                 'redirect_uri' => $uri,
                 'response_type' => 'code',
                 'state' => Str::random(40),
-            ]));
+            ])));
 
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
+            $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
         }
     }
 
@@ -330,15 +316,14 @@ class OAuthSecurityTest extends TestCase
         ];
 
         foreach ($invalidResponseTypes as $responseType) {
-            $response = $this->getJson('/oauth/authorize?'.http_build_query([
+            $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
                 'client_id' => $this->application->client_id,
                 'redirect_uri' => $this->application->redirect_uris[0],
                 'response_type' => $responseType,
                 'state' => Str::random(40),
-            ]));
+            ])));
 
-            // Should validate response_type
-            $this->assertContains($response->getStatusCode(), [200, 302, 400, 401, 422]);
+            $response->assertStatus(400)->assertJsonPath('error', 'unsupported_grant_type');
         }
     }
 
@@ -414,25 +399,12 @@ class OAuthSecurityTest extends TestCase
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'client_credentials',
             'client_id' => $this->application->client_id,
-            'client_secret' => \DB::table('oauth_clients')->where('id', $this->application->client_id)->value('secret'),
+            'client_secret' => $this->application->plainSecret,
         ]);
 
-        if ($response->getStatusCode() === 200) {
-            $token = $response->json('access_token');
-
-            // Token should include proper audience claim
-            $parts = explode('.', $token);
-            if (count($parts) === 3) {
-                $payload = json_decode(base64_decode(strtr($parts[1], '-_', '+/')), true);
-                // Validate token structure
-                $this->assertIsArray($payload);
-            } else {
-                $this->markTestSkipped('Token is not in JWT format');
-            }
-        } else {
-            // If token generation failed, verify we got an error response
-            $this->assertContains($response->getStatusCode(), [400, 401, 422]);
-        }
+        $response->assertOk();
+        $payload = json_decode(base64_decode(strtr(explode('.', $response->json('access_token'))[1], '-_', '+/')), true);
+        $this->assertSame([$this->application->client_id], (array) $payload['aud']);
     }
 
     #[Test]
@@ -475,16 +447,15 @@ class OAuthSecurityTest extends TestCase
     {
         $this->actingAs($this->user);
 
-        $response = $this->getJson('/oauth/authorize?'.http_build_query([
+        $response = $this->getJson('/oauth/authorize?'.http_build_query($this->withS256Pkce([
             'client_id' => $this->application->client_id,
             'redirect_uri' => $this->application->redirect_uris[0],
             'response_type' => 'code',
             'state' => Str::random(40),
             'nonce' => Str::random(32), // OIDC nonce
             'scope' => 'openid profile email',
-        ]));
+        ])));
 
-        // Should accept nonce for OIDC
-        $this->assertContains($response->getStatusCode(), [200, 302, 401]);
+        $response->assertOk()->assertViewIs('passport.authorize');
     }
 }

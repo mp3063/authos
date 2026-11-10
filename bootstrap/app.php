@@ -3,6 +3,8 @@
 use App\Http\Middleware\ApiMonitoring;
 use App\Http\Middleware\ApiResponseCache;
 use App\Http\Middleware\ApiVersioning;
+use App\Http\Middleware\CaptureOidcNonce;
+use App\Http\Middleware\EnforceApplicationAuthorization;
 use App\Http\Middleware\EnforceOrganizationBoundary;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 use App\Http\Middleware\EnsureSuperAdmin;
@@ -48,11 +50,13 @@ return Application::configure(basePath: dirname(__DIR__))
                     Request::HEADER_X_FORWARDED_PROTO
         );
 
-        $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
+        $middleware->redirectGuestsTo(fn (Request $r) => $r->is('admin', 'admin/*') ? route('filament.admin.auth.login') : route('login'));
 
         $middleware->web(append: [
             SecurityHeaders::class,
         ]);
+
+        $middleware->validateCsrfTokens(except: ['oauth/logout']);
 
         // API middleware setup for Passport OAuth
 
@@ -71,6 +75,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToPriorityList(AuthenticatesRequests::class, SetPermissionContext::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RestrictMfaSetupTokens::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureOrganizationMfaIsSetUp::class);
+        $middleware->appendToPriorityList(EnsureOrganizationMfaIsSetUp::class, EnforceApplicationAuthorization::class);
+        $middleware->appendToPriorityList(EnforceApplicationAuthorization::class, CaptureOidcNonce::class);
 
         $middleware->throttleApi();
 

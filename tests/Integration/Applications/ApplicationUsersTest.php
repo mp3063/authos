@@ -49,23 +49,12 @@ class ApplicationUsersTest extends IntegrationTestCase
             'organization_id' => $this->organization->id,
         ]);
 
-        // Create application with Passport client
-        $this->passportClient = Client::create([
-            'name' => 'User Access Test App',
-            'secret' => hash('sha256', 'test-secret'),
-            'redirect' => 'https://app.example.com/callback',
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
         $this->application = $this->createOAuthApplication([
             'name' => 'User Access Test Application',
             'organization_id' => $this->organization->id,
-            'client_id' => (string) Str::uuid(),
             'client_secret' => 'test-secret',
-            'passport_client_id' => $this->passportClient->id,
         ]);
+        $this->passportClient = Client::find($this->application->passport_client_id);
     }
 
     #[Test]

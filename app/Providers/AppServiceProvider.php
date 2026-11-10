@@ -2,10 +2,15 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Responses\AuthorizationViewResponse as CustomAuthorizationViewResponse;
 use App\Models\Application;
+use App\Models\OAuthClient;
 use App\Models\Organization;
 use App\Models\User;
+use App\OAuth\IdTokenClaims;
+use App\OAuth\IdTokenResponse;
+use App\OAuth\OidcAuthCodeRepository;
 use App\Observers\ApplicationObserver;
 use App\Observers\OrganizationObserver;
 use App\Observers\UserObserver;
@@ -15,16 +20,20 @@ use App\Repositories\Contracts\OrganizationRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
+use App\Services\Auth\LoginBrandingResolver;
 use App\Services\PerformanceMonitoringService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkeys;
+use Laravel\Passport\Bridge\AuthCodeRepository;
+use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
 use Spatie\Permission\PermissionRegistrar;
@@ -48,6 +57,10 @@ class AppServiceProvider extends ServiceProvider
         // Bind Laravel Passport contracts
         $this->app->bind(AuthorizationViewResponse::class, CustomAuthorizationViewResponse::class);
 
+        $this->app->singleton(ClientRepository::class, \App\OAuth\ClientRepository::class);
+        $this->app->bind(AuthCodeRepository::class, OidcAuthCodeRepository::class);
+        Passport::useAuthorizationServerResponseType(new IdTokenResponse(app(IdTokenClaims::class)));
+
         // Performance optimization services
         $this->app->singleton(PerformanceMonitoringService::class);
 
@@ -64,6 +77,18 @@ class AppServiceProvider extends ServiceProvider
 
         Password::defaults(fn () => Password::min(8)->mixedCase()->numbers()->symbols()
             ->when(! app()->environment('testing'), fn (Password $rule) => $rule->uncompromised()));
+
+        View::composer('layouts.auth', function ($view) {
+            $branding = app(LoginBrandingResolver::class)->forRequest(request());
+            $color = $branding?->primary_color;
+
+            $view->with([
+                'branding' => $branding,
+                'brandColor' => is_string($color) && preg_match('/^#[0-9a-fA-F]{3,8}$/', $color) ? $color : null,
+                'cspNonce' => SecurityHeaders::nonce(request()),
+                'brandName' => $branding?->organization?->name,
+            ]);
+        });
 
         // Register model observers for cache invalidation
         User::observe(UserObserver::class);
@@ -104,5 +129,7 @@ class AppServiceProvider extends ServiceProvider
         Passport::tokensCan(config('passport.scopes'));
 
         Passport::defaultScopes(['openid']);
+
+        Passport::useClientModel(OAuthClient::class);
     }
 }

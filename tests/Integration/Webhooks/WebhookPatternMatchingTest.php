@@ -79,7 +79,7 @@ class WebhookPatternMatchingTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        Event::fake();
+        Event::fake([fn (string $event): bool => ! str_starts_with($event, 'eloquent.')]);
 
         // Create test organization
         $this->organization = $this->createOrganization(['name' => 'Pattern Test Organization']);

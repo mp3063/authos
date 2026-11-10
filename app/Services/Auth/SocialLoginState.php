@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Services\Auth;
+
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+
+class SocialLoginState
+{
+    private const SESSION_KEY = 'social_login.state';
+
+    public function issue(string $provider, ?string $organizationSlug, ?string $returnTo): string
+    {
+        $state = bin2hex(random_bytes(32));
+        $returnTo = AuthorizeReturnTo::sanitize($returnTo);
+
+        cache()->put("oauth_state:{$state}", [
+            'provider' => $provider,
+            'organization_slug' => $organizationSlug,
+            'return_to' => $returnTo,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+        ], now()->addMinutes(5));
+
+        if ($returnTo !== null) {
+            request()->session()->put(self::SESSION_KEY, hash('sha256', $state));
+        }
+
+        return $state;
+    }
+
+    public function returnTo(string $state, string $provider): ?string
+    {
+        $stateData = cache()->get("oauth_state:{$state}");
+
+        if (! is_array($stateData) || ($stateData['provider'] ?? null) !== $provider) {
+            return null;
+        }
+
+        return AuthorizeReturnTo::sanitize($stateData['return_to'] ?? null);
+    }
+
+    public function belongsToSession(Request $request, string $state): bool
+    {
+        $expected = $request->session()->pull(self::SESSION_KEY);
+
+        return is_string($expected) && hash_equals($expected, hash('sha256', $state));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function pull(string $state): array
+    {
+        $stateData = cache()->pull("oauth_state:{$state}");
+
+        if (! $stateData) {
+            throw new Exception('Invalid or expired OAuth state parameter');
+        }
+
+        if ($stateData['ip_address'] !== request()->ip()) {
+            Log::warning('OAuth state IP mismatch', [
+                'stored_ip' => $stateData['ip_address'],
+                'request_ip' => request()->ip(),
+            ]);
+        }
+
+        return $stateData;
+    }
+}

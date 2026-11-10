@@ -3,8 +3,10 @@
 namespace Tests\Integration\Monitoring;
 
 use App\Models\User;
+use App\Services\Monitoring\HealthCheckService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -30,6 +32,41 @@ class HealthCheckTest extends IntegrationTestCase
         parent::setUp();
 
         $this->user = $this->createApiSuperAdmin();
+    }
+
+    protected function tearDown(): void
+    {
+        Passport::$keyPath = null;
+
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function oauth_health_reads_keys_from_the_passport_key_path(): void
+    {
+        Passport::loadKeysFrom(storage_path('framework/testing/no-oauth-keys'));
+        config(['passport.private_key' => null, 'passport.public_key' => null]);
+
+        $health = app(HealthCheckService::class)->checkOAuth();
+
+        $this->assertSame('degraded', $health['status']);
+        $this->assertSame(['Private key not found', 'Public key not found'], $health['issues']);
+    }
+
+    #[Test]
+    public function oauth_health_accepts_keys_from_the_environment(): void
+    {
+        Passport::loadKeysFrom(storage_path('framework/testing/no-oauth-keys'));
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        openssl_pkey_export($key, $privatePem);
+        config([
+            'passport.private_key' => str_replace("\n", '\\n', $privatePem),
+            'passport.public_key' => str_replace("\n", '\\n', openssl_pkey_get_details($key)['key']),
+        ]);
+
+        $health = app(HealthCheckService::class)->checkOAuth();
+
+        $this->assertSame('healthy', $health['status']);
     }
 
     #[Test]

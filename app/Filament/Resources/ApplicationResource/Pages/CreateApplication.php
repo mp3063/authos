@@ -14,7 +14,15 @@ class CreateApplication extends CreateRecord
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
+        $data['settings'] = [...($data['settings'] ?? []), 'client_type' => $data['client_type'] ?? 'confidential'];
+        unset($data['client_type']);
+
         return $this->forceCallerOrganization($data);
+    }
+
+    protected function afterCreate(): void
+    {
+        ApplicationResource::notifySecretOnce('Application created', $this->record->plainSecret);
     }
 
     protected function getRedirectUrl(): string

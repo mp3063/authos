@@ -9,6 +9,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\SocialLoginState;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,12 +22,13 @@ class SocialAuthService
         private AuthenticationLogService $authLogService,
         private MfaChallengeStore $mfaChallenges,
         private MfaSetupTokenIssuer $mfaSetupTokens,
+        private SocialLoginState $states = new SocialLoginState,
     ) {}
 
     /**
      * Get the redirect URL for the given provider with state parameter
      */
-    public function getRedirectUrl(string $provider, ?string $organizationSlug = null): string
+    public function getRedirectUrl(string $provider, ?string $organizationSlug = null, ?string $returnTo = null): string
     {
         // Twitter (OAuth 1.0) doesn't support stateless() or custom state parameter
         if ($provider === 'twitter') {
@@ -42,52 +44,12 @@ class SocialAuthService
         $driver = $this->addProviderScopes($driver, $provider);
 
         // Store state with organization for validation during callback
-        $state = $this->generateState($provider, $organizationSlug);
+        $state = $this->states->issue($provider, $organizationSlug, $returnTo);
 
         return $driver
             ->with(['state' => $state])
             ->redirect()
             ->getTargetUrl();
-    }
-
-    /**
-     * Generate and store OAuth state parameter for CSRF protection
-     */
-    private function generateState(string $provider, ?string $organizationSlug = null): string
-    {
-        $state = bin2hex(random_bytes(32));
-
-        // Store state in cache with expiration (5 minutes)
-        cache()->put("oauth_state:{$state}", [
-            'provider' => $provider,
-            'organization_slug' => $organizationSlug,
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-        ], now()->addMinutes(5));
-
-        return $state;
-    }
-
-    /**
-     * Validate OAuth state parameter
-     */
-    private function validateState(string $state): array
-    {
-        $stateData = cache()->pull("oauth_state:{$state}");
-
-        if (! $stateData) {
-            throw new Exception('Invalid or expired OAuth state parameter');
-        }
-
-        // Additional security: verify IP and user agent
-        if ($stateData['ip_address'] !== request()->ip()) {
-            Log::warning('OAuth state IP mismatch', [
-                'stored_ip' => $stateData['ip_address'],
-                'request_ip' => request()->ip(),
-            ]);
-        }
-
-        return $stateData;
     }
 
     /**
@@ -198,6 +160,17 @@ class SocialAuthService
         return [$this->findExistingUser($provider, $socialUser), $socialUser];
     }
 
+    public function findLinkedUser(string $provider): ?User
+    {
+        [$socialUser] = $this->receiveProviderUser($provider);
+
+        return SocialAccount::query()
+            ->where('provider', $provider)
+            ->where('provider_id', (string) $socialUser->getId())
+            ->first()
+            ?->user;
+    }
+
     public function connectProvider(User $user, string $provider, SocialiteUser $socialUser): User
     {
         return DB::transaction(fn (): User => $this->isLinkedTo($user, $provider, $socialUser)
@@ -211,7 +184,7 @@ class SocialAuthService
     private function receiveProviderUser(string $provider): array
     {
         $state = request()->query('state');
-        $stateData = $state ? $this->validateState($state) : [];
+        $stateData = $state ? $this->states->pull($state) : [];
 
         return [Socialite::driver($provider)->stateless()->user(), $stateData['organization_slug'] ?? null];
     }

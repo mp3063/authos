@@ -19,9 +19,9 @@ Complete API documentation including REST endpoints, webhooks, and architecture.
 ### 📁 [guides/](./guides/) - Implementation Guides
 Step-by-step guides for integrating and using AuthOS features.
 
+- **[INTEGRATING_AN_APP.md](./guides/INTEGRATING_AN_APP.md)** - Plug an application into AuthOS with OpenID Connect
 - **[AUTH0_MIGRATION.md](./guides/AUTH0_MIGRATION.md)** - Migrate from Auth0 to AuthOS
 - **[BULK_IMPORT_EXPORT.md](./guides/BULK_IMPORT_EXPORT.md)** - Bulk user import/export operations
-- **[SDK_IMPLEMENTATION_GUIDE.md](./guides/SDK_IMPLEMENTATION_GUIDE.md)** - TypeScript SDK usage and integration
 
 ### 📁 [operations/](./operations/) - Operational Documentation
 Production operations, monitoring, performance, and CI/CD.
@@ -93,8 +93,8 @@ Additional documentation files in the docs/ directory.
 
 ### For Integrators
 1. Start with [../README.md](../README.md) - Project overview
-2. Review [api/API_DOCUMENTATION.md](./api/API_DOCUMENTATION.md) - API reference
-3. Read [guides/SDK_IMPLEMENTATION_GUIDE.md](./guides/SDK_IMPLEMENTATION_GUIDE.md) - SDK usage
+2. Follow [guides/INTEGRATING_AN_APP.md](./guides/INTEGRATING_AN_APP.md) - Sign an app in with OIDC
+3. Review [api/API_DOCUMENTATION.md](./api/API_DOCUMENTATION.md) - API reference
 4. Check [api/WEBHOOK_API_DOCUMENTATION.md](./api/WEBHOOK_API_DOCUMENTATION.md) - Webhooks
 
 ### For Operations

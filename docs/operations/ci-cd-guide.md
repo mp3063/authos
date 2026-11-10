@@ -349,22 +349,6 @@ AuthOS uses a comprehensive CI/CD pipeline built on GitHub Actions to ensure cod
 
 ---
 
-### 7. SDK Release (`sdk-release.yml`)
-
-**Triggers:**
-- Push tags matching `v*.*.*`
-- Manual workflow dispatch
-
-**Process:**
-1. Generate OpenAPI specification
-2. Build TypeScript SDK
-3. Run SDK tests
-4. Publish to npm registry
-5. Create GitHub release
-6. Generate release notes
-
----
-
 ## Quality Gates
 
 ### Pull Request Requirements
@@ -843,7 +827,6 @@ Track these metrics for continuous improvement:
 | Nightly | `nightly.yml` | Comprehensive tests |
 | Staging Deploy | `deploy-staging.yml` | Staging deployment |
 | Production Deploy | `deploy-production.yml` | Production deployment |
-| SDK Release | `sdk-release.yml` | SDK publishing |
 
 ### Script Reference
 

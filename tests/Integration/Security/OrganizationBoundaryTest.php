@@ -3,8 +3,10 @@
 namespace Tests\Integration\Security;
 
 use App\Models\Application;
+use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\User;
+use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -215,7 +217,7 @@ class OrganizationBoundaryTest extends IntegrationTestCase
     public function user_in_org_a_cannot_regenerate_org_b_application_credentials()
     {
         // ARRANGE: User A tries to regenerate Application B's credentials
-        $originalSecret = $this->applicationB->client_secret;
+        $originalSecret = Client::find($this->applicationB->client_id)->secret;
         Passport::actingAs($this->userA);
 
         // ACT: Attempt to regenerate credentials
@@ -225,8 +227,7 @@ class OrganizationBoundaryTest extends IntegrationTestCase
         $response->assertNotFound();
 
         // ASSERT: Application B's secret was not changed
-        $this->applicationB->refresh();
-        $this->assertEquals($originalSecret, $this->applicationB->client_secret);
+        $this->assertEquals($originalSecret, Client::find($this->applicationB->client_id)->secret);
     }
 
     // ============================================================
@@ -352,7 +353,7 @@ class OrganizationBoundaryTest extends IntegrationTestCase
         ]);
 
         // ASSERT: Metadata includes attempted resource (if metadata is populated)
-        $log = \App\Models\AuthenticationLog::where('user_id', $this->userB->id)
+        $log = AuthenticationLog::where('user_id', $this->userB->id)
             ->where('event', 'boundary_violation')
             ->first();
 
@@ -481,7 +482,7 @@ class OrganizationBoundaryTest extends IntegrationTestCase
     public function super_admin_bypass_does_not_create_unauthorized_access_log()
     {
         // ARRANGE: Clear existing logs and authenticate Super Admin
-        \App\Models\AuthenticationLog::truncate();
+        AuthenticationLog::truncate();
         Passport::actingAs($this->superAdmin);
 
         // ACT: Access User B (different org - but Super Admin has access)

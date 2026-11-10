@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\OAuth\ApplicationClientSync;
 use App\Traits\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -9,7 +10,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Str;
 
 class Application extends Model
 {
@@ -23,6 +23,7 @@ class Application extends Model
         'client_secret',
         'passport_client_id',
         'redirect_uris',
+        'post_logout_redirect_uris',
         'allowed_origins',
         'allowed_grant_types',
         'scopes',
@@ -31,10 +32,15 @@ class Application extends Model
         'is_active',
     ];
 
+    protected $hidden = [
+        'client_secret',
+    ];
+
     protected function casts(): array
     {
         return [
             'redirect_uris' => 'array',
+            'post_logout_redirect_uris' => 'array',
             'allowed_origins' => 'array',
             'allowed_grant_types' => 'array',
             'scopes' => 'array',
@@ -43,18 +49,44 @@ class Application extends Model
         ];
     }
 
-    protected static function boot(): void
-    {
-        parent::boot();
+    public const array CONFIDENTIAL_ONLY_GRANTS = ['password', 'client_credentials'];
 
-        static::creating(function ($application) {
-            if (empty($application->client_id)) {
-                $application->client_id = Str::uuid();
-            }
-            if (empty($application->client_secret)) {
-                $application->client_secret = Str::random(64);
-            }
-        });
+    public ?string $plainSecret = null;
+
+    public function save(array $options = []): bool
+    {
+        if ($this->exists) {
+            return parent::save($options);
+        }
+
+        return $this->getConnection()->transaction(fn (): bool => parent::save($options));
+    }
+
+    public function delete(): ?bool
+    {
+        return $this->getConnection()->transaction(fn (): ?bool => parent::delete());
+    }
+
+    public function isPublicClient(): bool
+    {
+        return ($this->settings['client_type'] ?? 'confidential') === 'public';
+    }
+
+    public function autoApproves(): bool
+    {
+        return $this->booleanSetting('auto_approve') ?? false;
+    }
+
+    public function requiresPkce(): bool
+    {
+        return $this->isPublicClient() || ($this->booleanSetting('require_pkce') ?? true);
+    }
+
+    private function booleanSetting(string $key): ?bool
+    {
+        $value = $this->settings[$key] ?? null;
+
+        return $value === null ? null : filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
     }
 
     public function organization(): BelongsTo
@@ -89,9 +121,9 @@ class Application extends Model
         return $this->hasMany(AuthenticationLog::class);
     }
 
-    public function regenerateSecret(): void
+    public function regenerateSecret(): string
     {
-        $this->update(['client_secret' => Str::random(64)]);
+        return app(ApplicationClientSync::class)->rotateSecret($this);
     }
 
     public function hasSSOEnabled(): bool

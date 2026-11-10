@@ -10,6 +10,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Token;
+use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
 use Tests\Integration\IntegrationTestCase;
 
@@ -46,26 +47,15 @@ class ApplicationAnalyticsTest extends IntegrationTestCase
             'organization_id' => $this->organization->id,
         ]);
 
-        // Create application with Passport client
-        $this->passportClient = Client::create([
-            'name' => 'Analytics Test App',
-            'secret' => hash('sha256', 'test-secret'),
-            'redirect' => 'https://app.example.com/callback',
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
         $this->application = $this->createOAuthApplication([
             'name' => 'Analytics Test Application',
             'organization_id' => $this->organization->id,
-            'client_id' => (string) Str::uuid(),
             'client_secret' => 'test-secret',
-            'passport_client_id' => $this->passportClient->id,
         ]);
+        $this->passportClient = Client::find($this->application->passport_client_id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_token_generation_metrics_over_time(): void
     {
         // ARRANGE: Create users and tokens with different timestamps
@@ -181,26 +171,16 @@ class ApplicationAnalyticsTest extends IntegrationTestCase
         $this->assertEquals(75.0, $data['login_success_rate']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_api_usage_stats_for_different_periods(): void
     {
         // ARRANGE: Create a dedicated application for this test to ensure test isolation
-        $testPassportClient = Client::create([
-            'name' => 'Period Test App',
-            'secret' => hash('sha256', 'period-test-secret'),
-            'redirect' => 'https://period.example.com/callback',
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
         $testApplication = $this->createOAuthApplication([
             'name' => 'Period Test Application',
             'organization_id' => $this->organization->id,
-            'client_id' => (string) Str::uuid(),
             'client_secret' => 'period-test-secret',
-            'passport_client_id' => $testPassportClient->id,
         ]);
+        $testPassportClient = Client::find($testApplication->passport_client_id);
 
         // Create authentication logs spanning different periods
         $user = $this->createApiUser(['organization_id' => $this->organization->id]);
@@ -312,7 +292,7 @@ class ApplicationAnalyticsTest extends IntegrationTestCase
             ->assertJsonPath('data.successful_logins', 3);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_user_count_and_active_user_metrics(): void
     {
         // ARRANGE: Create multiple users with different activity levels
@@ -396,7 +376,7 @@ class ApplicationAnalyticsTest extends IntegrationTestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_error_rate_analytics_and_failure_patterns(): void
     {
         // ARRANGE: Create mix of successful and failed authentication attempts

@@ -32,19 +32,13 @@ These workflows run automatically and are fully functional:
 - **Requirements**: None - runs on GitHub-hosted runners
 - **On Failure**: Creates GitHub issue, sends Slack notification
 
-### 5. **SDK Release** (`sdk-release.yml`)
-- **Status**: ✅ ACTIVE
-- **Triggers**: Git tags (v* pattern)
-- **Purpose**: Publish TypeScript SDK to NPM
-- **Requirements**: NPM_TOKEN secret (configure when ready to publish)
-
 ---
 
 ## ⚠️ Disabled Workflows (Pending Infrastructure)
 
 These workflows are **disabled** until you have actual servers configured. They will NOT run automatically.
 
-### 6. **Deploy to Staging** (`deploy-staging.yml`)
+### 5. **Deploy to Staging** (`deploy-staging.yml`)
 - **Status**: ⚠️ DISABLED (manual trigger only)
 - **Original Triggers**: Push to `develop` or `main` (COMMENTED OUT)
 - **Manual Trigger**: Available via GitHub Actions UI
@@ -75,7 +69,7 @@ These workflows are **disabled** until you have actual servers configured. They 
 
 ---
 
-### 7. **Deploy to Production** (`deploy-production.yml`)
+### 6. **Deploy to Production** (`deploy-production.yml`)
 - **Status**: ⚠️ DISABLED (infrastructure not ready)
 - **Triggers**: Manual only (always requires version tag)
 - **Purpose**: Deploy to production server
@@ -117,7 +111,6 @@ These workflows are **disabled** until you have actual servers configured. They 
 | Security Scanning | ✅ Active | Daily | Yes | None |
 | Performance Testing | ✅ Active | Weekly | Yes | None |
 | Nightly Tests | ✅ Active | Daily | Yes | None |
-| SDK Release | ✅ Active | On tag | Yes | NPM token |
 | Deploy Staging | ⚠️ Disabled | **NO** | Yes | Staging server |
 | Deploy Production | ⚠️ Disabled | **NO** | Yes | Production server |
 

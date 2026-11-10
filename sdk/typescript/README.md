@@ -1,400 +1,113 @@
-# AuthOS TypeScript SDK
+# @authos/client
 
-Official TypeScript/JavaScript SDK for AuthOS - Enterprise authentication service.
+A small browser client for signing a single-page application in to AuthOS with OpenID Connect. It uses the authorization code flow with PKCE (S256) as a public client, validates the `id_token` with [`oauth4webapi`](https://github.com/panva/oauth4webapi), refreshes access tokens and signs out through the AuthOS `end_session_endpoint`.
 
-[![npm version](https://badge.fury.io/js/%40authos%2Fclient.svg)](https://badge.fury.io/js/%40authos%2Fclient)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue.svg)](https://www.typescriptlang.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+It has no client secret option. Confidential server applications should use a server-side OIDC library or the `authos/laravel-socialite` package instead.
 
-## Features
+## Register the application
 
-- ✅ **Full TypeScript Support** - Complete type definitions for excellent IntelliSense
-- 🔐 **OAuth 2.0 + PKCE** - Secure authorization code flow with PKCE support
-- 🔄 **Automatic Token Refresh** - Seamless token refresh with race condition prevention
-- 🌐 **Universal** - Works in browser and Node.js environments
-- 📦 **Tree-Shakeable** - Only import what you need (< 50KB gzipped)
-- 🎯 **Type-Safe** - Catch errors at compile time
-- 🔧 **Configurable** - Flexible configuration and custom storage adapters
-- ⚡ **Modern** - ESM and CommonJS support
+In the AuthOS admin panel, create an application with:
 
-## Installation
+- client type `public` (no secret is issued, PKCE is required);
+- the exact redirect URI your app handles the callback on, for example `https://app.example.com/callback`;
+- the exact post-logout redirect URI, if you want AuthOS to send the user back after signing out;
+- the `authorization_code` and `refresh_token` grant types.
+
+## Install
 
 ```bash
 npm install @authos/client
 ```
 
-or
+## Use
+
+```ts
+import { createAuthosClient } from '@authos/client'
+
+const authos = createAuthosClient({
+  issuer: 'https://auth.example.com',
+  clientId: 'your-client-id',
+  redirectUri: 'https://app.example.com/callback',
+  postLogoutRedirectUri: 'https://app.example.com/signed-out',
+})
+
+await authos.login()
+
+// on the redirect URI page
+const session = await authos.handleRedirectCallback()
+console.log(session.claims.sub)
+
+const response = await authos.fetch('https://api.example.com/me')
+
+authos.logout()
+```
+
+- `login({ prompt?, state? })` loads discovery, keeps the PKCE verifier, `state` and `nonce` in `sessionStorage` and sends the browser to the authorize endpoint.
+- `handleRedirectCallback(url = location.href)` checks `state`, exchanges the code and validates the `id_token` (signature through `jwks_uri`, `iss`, `aud`, `exp`, `nonce`) before storing the session. The stored PKCE values are removed whether it succeeds or not.
+- `getSession()` returns the stored session or `null`. `expiresAt` is a timestamp in milliseconds.
+- `getAccessToken()` returns the access token, refreshing it once it is within 30 seconds of expiry. Concurrent callers share one refresh request. If AuthOS rejects the refresh token (`invalid_grant`) the session is cleared and `null` is returned; a network error keeps the session and is rethrown. A refreshed `id_token` for a different `sub` clears the session and throws `invalid_id_token`.
+- `fetch(input, init)` adds `Authorization: Bearer …` and, on a `401`, refreshes and retries once.
+- `logout()` clears the local session at once and then navigates to the `end_session_endpoint` with `id_token_hint`, `client_id` and `post_logout_redirect_uri`. It returns a promise that rejects with `discovery_failed` if discovery fails or has no `end_session_endpoint`; the AuthOS session is then still signed in.
+
+`scope` defaults to `openid profile email`. An `http://` issuer is refused with `discovery_failed` unless you pass `allowInsecureRequests: true`, which is only for a local development server:
+
+```ts
+createAuthosClient({
+  issuer: 'http://authos.test',
+  clientId: 'your-client-id',
+  redirectUri: 'http://localhost:5173/callback',
+  allowInsecureRequests: true,
+})
+```
+
+## Storage
+
+Tokens are kept in memory by default, so a reload signs the user out of the app (not out of AuthOS: `login()` then usually completes without a password prompt). To survive reloads within the tab, use the `sessionStorage` adapter, which any script on the page can read:
+
+```ts
+import { createAuthosClient, sessionStorageAdapter } from '@authos/client'
+
+createAuthosClient({ issuer, clientId, redirectUri, storage: sessionStorageAdapter('my-app.session') })
+```
+
+Any object with `get()`, `set(session)` and `clear()` can be passed as `storage`.
+
+## Errors
+
+Failures raised by the client are `AuthosError` instances with a `code`:
+
+| code | when |
+| --- | --- |
+| `state_mismatch` | the callback `state` does not match a sign-in started in this tab |
+| `login_required` | the authorize response is `login_required` (for example after `prompt: 'none'`), or `fetch` was called without a session |
+| `invalid_id_token` | the `id_token` failed validation, or a refreshed one names a different user |
+| `discovery_failed` | the discovery document could not be loaded, does not match the issuer or lacks a needed endpoint, or the issuer is `http://` without `allowInsecureRequests` |
+
+Other OAuth errors (for example `access_denied`) are passed through as `oauth4webapi` errors.
+
+## Develop
 
 ```bash
-yarn add @authos/client
-```
-
-## Quick Start
-
-### Browser Usage (OAuth 2.0 Flow)
-
-```typescript
-import { AuthOSClient } from '@authos/client';
-
-const client = new AuthOSClient({
-  baseUrl: 'https://auth.example.com',
-  clientId: 'your-client-id',
-  redirectUri: 'http://localhost:3000/callback',
-  scopes: ['openid', 'profile', 'email'],
-});
-
-// Login - redirects to authorization page
-await client.auth.initiateOAuthFlow();
-
-// In your callback page
-await client.auth.handleCallback();
-
-// Get current user
-const user = await client.auth.getUser();
-console.log(user);
-```
-
-### Server Usage (Password Grant)
-
-```typescript
-import { AuthOSClient } from '@authos/client';
-
-const client = new AuthOSClient({
-  baseUrl: 'https://auth.example.com',
-  clientId: 'your-client-id',
-  clientSecret: 'your-client-secret', // Server-side only
-});
-
-// Login with credentials
-const tokens = await client.auth.login({
-  email: 'user@example.com',
-  password: 'password123',
-});
-
-console.log('Access token:', tokens.access_token);
-```
-
-## Core Concepts
-
-### Authentication
-
-```typescript
-// Register a new user
-await client.auth.register({
-  name: 'John Doe',
-  email: 'john@example.com',
-  password: 'secure-password',
-});
-
-// Login
-await client.auth.login({
-  email: 'john@example.com',
-  password: 'secure-password',
-});
-
-// Check if authenticated
-const isAuth = await client.auth.isAuthenticated();
-
-// Get current user
-const user = await client.auth.getUser();
-
-// Logout
-await client.auth.logout();
-```
-
-### User Management
-
-```typescript
-// List users
-const users = await client.users.list({
-  page: 1,
-  per_page: 20,
-  sort: 'created_at',
-});
-
-// Get user by ID
-const user = await client.users.get('user-id');
-
-// Create user
-const newUser = await client.users.create({
-  name: 'Jane Doe',
-  email: 'jane@example.com',
-  password: 'password123',
-});
-
-// Update user
-await client.users.update('user-id', {
-  name: 'Jane Smith',
-});
-
-// Delete user
-await client.users.delete('user-id');
-
-// User roles
-await client.users.assignRole('user-id', 'role-id');
-await client.users.removeRole('user-id', 'role-id');
-
-// User sessions
-const sessions = await client.users.getSessions('user-id');
-await client.users.revokeSessions('user-id');
-```
-
-### Organization Management
-
-```typescript
-// List organizations
-const orgs = await client.organizations.list();
-
-// Create organization
-const org = await client.organizations.create({
-  name: 'Acme Corp',
-  slug: 'acme-corp',
-  settings: {
-    mfa_required: true,
-    session_timeout: 3600,
-  },
-});
-
-// Get organization
-const org = await client.organizations.get('org-id');
-
-// Update settings
-await client.organizations.updateSettings('org-id', {
-  mfa_required: false,
-});
-
-// Analytics
-const analytics = await client.organizations.getAnalytics('org-id');
-const userMetrics = await client.organizations.getUserMetrics('org-id');
-const securityMetrics = await client.organizations.getSecurityMetrics('org-id');
-
-// Invitations
-await client.organizations.createInvitation('org-id', 'user@example.com', 'admin');
-await client.organizations.bulkInvite('org-id', ['user1@example.com', 'user2@example.com']);
-```
-
-### Application Management
-
-```typescript
-// List applications
-const apps = await client.applications.list();
-
-// Create application
-const app = await client.applications.create({
-  name: 'My App',
-  redirect_uris: ['http://localhost:3000/callback'],
-});
-
-// Regenerate credentials
-const credentials = await client.applications.regenerateCredentials('app-id');
-console.log('Client ID:', credentials.client_id);
-console.log('Client Secret:', credentials.client_secret);
-
-// Application analytics
-const analytics = await client.applications.getAnalytics('app-id');
-```
-
-## Advanced Usage
-
-### Custom Storage
-
-```typescript
-import { AuthOSClient, MemoryStorage, BrowserStorage } from '@authos/client';
-
-// Use memory storage (no persistence)
-const client = new AuthOSClient({
-  baseUrl: 'https://auth.example.com',
-  clientId: 'your-client-id',
-  storage: new MemoryStorage(),
-});
-
-// Use browser localStorage
-const client = new AuthOSClient({
-  baseUrl: 'https://auth.example.com',
-  clientId: 'your-client-id',
-  storage: new BrowserStorage('my_app_'),
-});
-
-// Custom storage implementation
-class CustomStorage {
-  async getItem(key: string): Promise<string | null> {
-    // Your implementation
-  }
-
-  async setItem(key: string, value: string): Promise<void> {
-    // Your implementation
-  }
-
-  async removeItem(key: string): Promise<void> {
-    // Your implementation
-  }
-}
-
-const client = new AuthOSClient({
-  baseUrl: 'https://auth.example.com',
-  clientId: 'your-client-id',
-  storage: new CustomStorage(),
-});
-```
-
-### Token Management
-
-```typescript
-// Get token manager
-const tokenManager = client.auth.getTokenManager();
-
-// Get current token info
-const tokenInfo = await tokenManager.getTokenInfo();
-console.log('Expires in:', tokenInfo?.expires_in, 'seconds');
-
-// Manually refresh token
-await client.auth.refreshToken();
-
-// Check if token is expired
-const isExpired = await tokenManager.isExpired();
-```
-
-### Error Handling
-
-```typescript
-import {
-  AuthenticationError,
-  ValidationError,
-  RateLimitError,
-  NetworkError,
-} from '@authos/client';
-
-try {
-  await client.auth.login({ email: 'user@example.com', password: 'wrong' });
-} catch (error) {
-  if (error instanceof AuthenticationError) {
-    console.error('Authentication failed:', error.message);
-  } else if (error instanceof ValidationError) {
-    console.error('Validation errors:', error.errors);
-  } else if (error instanceof RateLimitError) {
-    console.error('Rate limited. Retry after:', error.retryAfter);
-  } else if (error instanceof NetworkError) {
-    console.error('Network error:', error.message);
-  }
-}
-```
-
-### Request Configuration
-
-```typescript
-// Custom timeout
-const users = await client.users.list({}, { timeout: 5000 });
-
-// Custom headers
-const user = await client.users.get('user-id', {
-  headers: { 'X-Custom-Header': 'value' },
-});
-
-// Skip authentication (for public endpoints)
-const publicData = await client.users.get('user-id', {
-  skipAuth: true,
-});
-```
-
-## TypeScript Support
-
-The SDK is written in TypeScript and provides complete type definitions:
-
-```typescript
-import type {
-  User,
-  Organization,
-  Application,
-  TokenResponse,
-  PaginatedResponse,
-} from '@authos/client';
-
-const handleUser = (user: User) => {
-  console.log(user.name); // TypeScript knows all User properties
-};
-
-const handleOrganizations = (response: PaginatedResponse<Organization>) => {
-  response.data.forEach((org) => {
-    console.log(org.slug); // Type-safe
-  });
-};
-```
-
-## Configuration Options
-
-```typescript
-interface AuthOSConfig {
-  // Required
-  baseUrl: string; // AuthOS server URL
-  clientId: string; // OAuth client ID
-
-  // Optional
-  clientSecret?: string; // OAuth client secret (server-side only)
-  redirectUri?: string; // OAuth redirect URI
-  scopes?: string[]; // OAuth scopes (default: ['openid', 'profile', 'email'])
-  storage?: Storage; // Custom storage adapter
-  usePKCE?: boolean; // Enable PKCE (default: true)
-  fetch?: typeof fetch; // Custom fetch implementation
-  timeout?: number; // Request timeout in ms (default: 30000)
-  autoRefresh?: boolean; // Auto-refresh tokens (default: true)
-}
-```
-
-## Browser Support
-
-- Chrome (latest)
-- Firefox (latest)
-- Safari (latest)
-- Edge (latest)
-
-## Node.js Support
-
-- Node.js 18+
-
-## Development
-
-```bash
-# Install dependencies
 npm install
-
-# Build
-npm run build
-
-# Watch mode
-npm run dev
-
-# Run tests
-npm test
-
-# Run tests with coverage
-npm run test:coverage
-
-# Lint
-npm run lint
-
-# Type check
-npm run typecheck
+npx vitest run
+npx tsc --noEmit
+npx tsup
 ```
 
-## Examples
+### End-to-end check against a running AuthOS
 
-Check out the [examples](./examples) directory for complete working examples:
+`test/e2e.test.ts` is skipped unless `AUTHOS_ISSUER` is set; an `http://` issuer runs with `allowInsecureRequests`. Without other variables it checks discovery, the JWKS and the authorize URL the client builds, none of which writes data (`AUTHOS_REDIRECT_URI`, default `http://localhost:5173/callback`, only goes into that URL):
 
-- [React App](./examples/react)
-- [Next.js App](./examples/nextjs)
-- [Node.js Server](./examples/nodejs)
-- [Vue.js App](./examples/vue)
+```bash
+AUTHOS_ISSUER=http://authos.test npx vitest run test/e2e.test.ts
+```
 
-## API Reference
+Signing in is an interactive browser flow, so the refresh check needs a refresh token and the user's `sub` from a real sign-in of a public application. **It consumes that refresh token**: AuthOS rotates it, so the token you pass stops working after the run:
 
-Full API reference is available at [https://docs.authos.dev/sdk/typescript](https://docs.authos.dev/sdk/typescript)
-
-## License
-
-MIT © AuthOS Team
-
-## Support
-
-- Documentation: [https://docs.authos.dev](https://docs.authos.dev)
-- Issues: [https://github.com/authos/sdk-typescript/issues](https://github.com/authos/sdk-typescript/issues)
-- Email: support@authos.dev
+```bash
+AUTHOS_ISSUER=http://authos.test \
+AUTHOS_CLIENT_ID=your-public-client-id \
+AUTHOS_REFRESH_TOKEN=a-refresh-token \
+AUTHOS_SUB=the-user-id \
+npx vitest run test/e2e.test.ts
+```

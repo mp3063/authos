@@ -204,20 +204,24 @@ class PanelMfaTest extends IntegrationTestCase
     {
         $organization = Organization::factory()->create();
         $user = $this->panelUser($organization);
-        $application = Application::factory()->create();
+        $application = $this->applicationFor($user);
         $authorizeUrl = $this->authorizeUrl($application);
-        $setUpUrl = route('filament.admin.auth.multi-factor-authentication.set-up-required');
         $this->submitLogin($user)->assertHasNoErrors();
         $authToken = $this->authTokenFrom($this->get($authorizeUrl)->assertOk()->getContent());
 
         $organization->update(['settings' => ['require_mfa' => true]]);
         $this->actingAs($user->fresh());
 
-        $this->get($authorizeUrl)->assertRedirect($setUpUrl);
-        $this->assertSame($authorizeUrl, session('url.intended'));
-        $this->approve($application, $authToken)->assertRedirect($setUpUrl);
+        $this->approve($application, $authToken)->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->assertDatabaseCount('oauth_auth_codes', 0);
 
+        $this->actingAs($user->fresh());
+        $this->get($authorizeUrl)->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertSame($authorizeUrl, session('url.intended'));
+
+        $this->actingAs($user->fresh());
         $this->completeAppAuthenticationSetUp(SetUpRequiredMultiFactorAuthentication::class);
         $this->assertGuest();
         $this->assertSame($authorizeUrl, session('url.intended'));
@@ -264,10 +268,14 @@ class PanelMfaTest extends IntegrationTestCase
         $this->assertAuthenticatedAs($registrant);
         $this->get('/admin')->assertForbidden();
         $application = Application::factory()->create();
-        $this->get($this->authorizeUrl($application))->assertRedirect($setUpUrl);
-        $this->approve($application, 'any-token')->assertRedirect($setUpUrl);
+        $this->get($this->authorizeUrl($application))->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->actingAs($registrant);
+        $this->approve($application, 'any-token')->assertRedirect(route('login'));
+        $this->assertGuest();
         $this->assertDatabaseCount('oauth_auth_codes', 0);
 
+        $this->actingAs($registrant);
         $registrant->forceFill(['email_verified_at' => now()])->save();
         $this->setupRoleWithPermissions('Organization Admin', 'web', $organization->id);
         $registrant->assignOrganizationRole('Organization Admin', $organization->id);
@@ -298,10 +306,10 @@ class PanelMfaTest extends IntegrationTestCase
     public function it_returns_to_the_oauth_authorize_prompt_after_the_panel_mfa_challenge(): void
     {
         $user = $this->panelUser(Organization::factory()->create(), withMfa: true);
-        $application = Application::factory()->create();
+        $application = $this->applicationFor($user);
         $authorizeUrl = $this->authorizeUrl($application);
 
-        $this->get($authorizeUrl)->assertRedirect(route('filament.admin.auth.login'));
+        $this->get($authorizeUrl)->assertRedirect(route('login'));
 
         $login = $this->submitLogin($user);
         $this->assertGuest();
@@ -318,11 +326,21 @@ class PanelMfaTest extends IntegrationTestCase
     {
         return url('/oauth/authorize?'.http_build_query([
             'client_id' => $application->passport_client_id,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', 'verifier', true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
             'redirect_uri' => $application->redirect_uris[0],
             'response_type' => 'code',
             'scope' => '',
             'state' => 'abc123',
         ]));
+    }
+
+    private function applicationFor(User $user): Application
+    {
+        $application = Application::factory()->create(['organization_id' => $user->organization_id]);
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
+
+        return $application;
     }
 
     private function authTokenFrom(string $html): string

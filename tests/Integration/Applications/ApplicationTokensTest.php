@@ -52,23 +52,12 @@ class ApplicationTokensTest extends IntegrationTestCase
             'organization_id' => $this->organization->id,
         ]);
 
-        // Create application with Passport client
-        $this->passportClient = Client::create([
-            'name' => 'Test Token App',
-            'secret' => hash('sha256', 'test-secret'),
-            'redirect' => 'https://app.example.com/callback',
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
         $this->application = $this->createOAuthApplication([
             'name' => 'Token Management Test App',
             'organization_id' => $this->organization->id,
-            'client_id' => (string) Str::uuid(),
             'client_secret' => 'test-secret',
-            'passport_client_id' => $this->passportClient->id,
         ]);
+        $this->passportClient = Client::find($this->application->passport_client_id);
     }
 
     #[Test]
@@ -355,7 +344,7 @@ class ApplicationTokensTest extends IntegrationTestCase
         $token2 = $this->createAccessToken($user2, ['*'], $this->passportClient->id);
 
         $originalClientId = $this->application->client_id;
-        $originalClientSecret = $this->application->client_secret;
+        $originalClientSecret = $this->application->plainSecret;
 
         // ACT: Regenerate credentials
         $response = $this->actingAsApiUserWithToken($this->user)
@@ -373,8 +362,7 @@ class ApplicationTokensTest extends IntegrationTestCase
 
         $newCredentials = $response->json('data');
 
-        // ASSERT: Credentials changed
-        $this->assertNotEquals($originalClientId, $newCredentials['client_id']);
+        $this->assertEquals($originalClientId, $newCredentials['client_id']);
         $this->assertNotEquals($originalClientSecret, $newCredentials['client_secret']);
 
         // ASSERT: New credentials are valid format
@@ -384,7 +372,6 @@ class ApplicationTokensTest extends IntegrationTestCase
         // ASSERT: Database updated
         $this->application->refresh();
         $this->assertEquals($newCredentials['client_id'], $this->application->client_id);
-        $this->assertEquals($newCredentials['client_secret'], $this->application->client_secret);
 
         // ASSERT: Passport client updated (secret is bcrypt hashed)
         $this->passportClient->refresh();
@@ -403,7 +390,7 @@ class ApplicationTokensTest extends IntegrationTestCase
     {
         // ARRANGE: Setup application with specific settings
         $originalClientId = $this->application->client_id;
-        $originalSecret = $this->application->client_secret;
+        $originalSecret = $this->application->plainSecret;
 
         // Create an active token
         $user = $this->createApiUser(['organization_id' => $this->organization->id]);

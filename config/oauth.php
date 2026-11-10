@@ -126,7 +126,6 @@ return [
     */
 
     'openid_connect' => [
-        'issuer' => env('OAUTH_ISSUER', config('app.url')),
         'subject_types_supported' => ['public'],
         'id_token_signing_alg_values_supported' => ['RS256'],
         'userinfo_signing_alg_values_supported' => ['none'],

@@ -1,13 +1,40 @@
 <?php
 
+use App\Http\Controllers\Api\OpenIdController;
 use App\Http\Controllers\Api\SocialAuthController;
+use App\Http\Controllers\Web\Auth\LoginController;
+use App\Http\Controllers\Web\Auth\MfaChallengeController;
+use App\Http\Controllers\Web\Auth\MfaSetupController;
+use App\Http\Controllers\Web\OAuth\EndSessionController;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/.well-known/openid-configuration', [OpenIdController::class, 'discovery'])
+    ->withoutMiddleware([EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class]);
+
 Route::redirect('/docs', '/docs/index.html');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'show'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:auth')->name('login.store');
+    Route::get('/login/mfa', [MfaChallengeController::class, 'show'])->name('login.mfa');
+    Route::post('/login/mfa', [MfaChallengeController::class, 'store'])->middleware('throttle:auth')->name('login.mfa.store');
+    Route::get('/mfa/setup', [MfaSetupController::class, 'show'])->name('mfa.setup');
+    Route::post('/mfa/setup', [MfaSetupController::class, 'store'])->middleware('throttle:auth')->name('mfa.setup.store');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+Route::match(['get', 'post'], '/oauth/logout', EndSessionController::class)->name('oidc.logout');
+Route::post('/oauth/logout/confirm', [EndSessionController::class, 'confirm'])->name('oidc.logout.confirm');
 
 // Social Authentication routes for web (Filament admin panel)
 Route::prefix('auth/social')->group(function () {

@@ -7,14 +7,51 @@ use App\Events\ApplicationDeletedEvent;
 use App\Events\ApplicationUpdatedEvent;
 use App\Models\Application;
 use App\Services\CacheInvalidationService;
+use App\Services\OAuth\ApplicationClientSync;
+use Illuminate\Support\Str;
+use LogicException;
 
 class ApplicationObserver
 {
+    private const array CLIENT_ATTRIBUTES = ['name', 'redirect_uris', 'is_active', 'allowed_grant_types', 'settings'];
+
     protected CacheInvalidationService $cacheInvalidationService;
 
-    public function __construct(CacheInvalidationService $cacheInvalidationService)
+    public function __construct(CacheInvalidationService $cacheInvalidationService, private ApplicationClientSync $clientSync)
     {
         $this->cacheInvalidationService = $cacheInvalidationService;
+    }
+
+    public function saving(Application $application): void
+    {
+        if ($application->isPublicClient()) {
+            $application->settings = array_merge($application->settings ?? [], ['require_pkce' => true]);
+            $application->client_secret = null;
+            $application->plainSecret = null;
+        }
+    }
+
+    public function updating(Application $application): void
+    {
+        $application->client_secret = null;
+
+        $originalType = $application->getOriginal('settings')['client_type'] ?? 'confidential';
+
+        if ($originalType !== ($application->settings['client_type'] ?? 'confidential')) {
+            throw new LogicException('The client type of an application cannot change after creation.');
+        }
+    }
+
+    public function creating(Application $application): void
+    {
+        $plainSecret = $application->isPublicClient() ? null : ($application->client_secret ?: Str::random(64));
+
+        $client = $this->clientSync->create($application, $plainSecret);
+
+        $application->client_id = $client->id;
+        $application->passport_client_id = $client->id;
+        $application->client_secret = null;
+        $application->plainSecret = $plainSecret;
     }
 
     /**
@@ -36,6 +73,10 @@ class ApplicationObserver
      */
     public function updated(Application $application): void
     {
+        if ($application->wasChanged(self::CLIENT_ATTRIBUTES)) {
+            $this->clientSync->sync($application);
+        }
+
         $this->cacheInvalidationService->invalidateApplicationCaches(
             $application->id,
             $application->organization_id
@@ -52,6 +93,11 @@ class ApplicationObserver
         }
 
         ApplicationUpdatedEvent::dispatch($application);
+    }
+
+    public function deleting(Application $application): void
+    {
+        $this->clientSync->delete($application);
     }
 
     /**

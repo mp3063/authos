@@ -222,8 +222,9 @@ public function it_describes_expected_behavior(): void
 - **Monitoring** (20+) - Health checks, Metrics, Errors
 
 ### Well-Known Endpoints
-- `GET /.well-known/openid-configuration` - OIDC Discovery
-- `GET /.well-known/jwks.json` - JSON Web Key Set
+- `GET /.well-known/openid-configuration` - OIDC Discovery (alias: `/api/.well-known/openid-configuration`)
+- `GET /api/v1/oauth/jwks` - JSON Web Key Set
+- `GET /api/v1/oauth/userinfo` - UserInfo; `GET /oauth/logout` - RP-initiated logout
 
 ## Environment Configuration
 
@@ -263,7 +264,8 @@ RATE_LIMIT_AUTH=10
 - Social login (5 providers)
 - SSO (OIDC, SAML 2.0)
 - LDAP/Active Directory integration
-- OAuth 2.0 authorization server
+- OAuth 2.0 authorization server with OIDC id tokens (RS256, nonce) and RP-initiated logout
+- Hosted login for third-party apps (password, MFA, linked social accounts, organization branding); see `docs/guides/INTEGRATING_AN_APP.md`
 - Session management
 - Account lockout policies
 

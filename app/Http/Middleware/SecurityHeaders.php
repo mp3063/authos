@@ -10,6 +10,8 @@ class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
+        self::nonce($request);
+
         $response = $next($request);
 
         if (! config('app.security_headers_enabled', true)) {
@@ -69,14 +71,17 @@ class SecurityHeaders
         $csp = [
             "default-src 'self'",
             "script-src 'self'",
-            "style-src 'self' https://fonts.bunny.net",
+            "style-src 'self'{$this->styleNonce($request)} https://fonts.bunny.net",
             "img-src 'self' data: https:",
             "font-src 'self' data: https://fonts.bunny.net",
             "connect-src 'self'",
             "frame-ancestors 'none'",
             "base-uri 'self'",
-            "form-action 'self'",
         ];
+
+        if (! $this->isHostedAuthRoute($request)) {
+            $csp[] = "form-action 'self'";
+        }
 
         // Only upgrade insecure requests in production (breaks local HTTP dev)
         if (app()->isProduction()) {
@@ -86,8 +91,7 @@ class SecurityHeaders
         // For admin panel (Filament), allow specific inline styles and scripts
         // In production, use nonces instead of unsafe-inline
         if ($request->is('admin/*')) {
-            $nonce = base64_encode(random_bytes(16));
-            $request->attributes->set('csp_nonce', $nonce);
+            $nonce = $request->attributes->get('csp_nonce');
 
             $csp = [
                 "default-src 'self'",
@@ -103,6 +107,31 @@ class SecurityHeaders
         }
 
         return $csp;
+    }
+
+    public static function nonce(Request $request): ?string
+    {
+        if ($request->is('api/*')) {
+            return null;
+        }
+
+        if (! $request->attributes->has('csp_nonce')) {
+            $request->attributes->set('csp_nonce', base64_encode(random_bytes(16)));
+        }
+
+        return $request->attributes->get('csp_nonce');
+    }
+
+    protected function styleNonce(Request $request): string
+    {
+        $nonce = $request->attributes->get('csp_nonce');
+
+        return $nonce ? " 'nonce-{$nonce}'" : '';
+    }
+
+    protected function isHostedAuthRoute(Request $request): bool
+    {
+        return $request->is('login', 'login/*', 'mfa/*', 'oauth/authorize', 'oauth/authorize/*', 'oauth/logout', 'oauth/logout/*');
     }
 
     protected function isOAuthEndpoint(Request $request): bool

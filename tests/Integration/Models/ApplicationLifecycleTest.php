@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -40,7 +41,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_auto_generates_client_id_on_create(): void
     {
         // ARRANGE: Prepare application data without client_id
@@ -63,7 +64,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_auto_generates_client_secret_on_create(): void
     {
         // ARRANGE: Prepare application data without client_secret
@@ -78,32 +79,27 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         $application = Application::create($data);
 
         // ASSERT: client_secret should be auto-generated as 64-char random string
-        $this->assertNotNull($application->client_secret);
-        $this->assertEquals(64, strlen($application->client_secret));
-        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $application->client_secret);
+        $this->assertNotNull($application->plainSecret);
+        $this->assertEquals(64, strlen($application->plainSecret));
+        $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $application->plainSecret);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    public function it_respects_provided_client_id_on_create(): void
+    #[Test]
+    public function it_ignores_a_provided_client_id_and_uses_the_passport_client_id(): void
     {
-        // ARRANGE: Prepare application data with custom client_id
-        $customClientId = Str::uuid()->toString();
-        $data = [
+        $application = Application::create([
             'organization_id' => $this->organization->id,
             'name' => 'Test Application',
-            'client_id' => $customClientId,
+            'client_id' => Str::uuid()->toString(),
             'redirect_uris' => ['https://example.com/callback'],
             'allowed_grant_types' => ['authorization_code'],
-        ];
+        ]);
 
-        // ACT: Create application with custom client_id
-        $application = Application::create($data);
-
-        // ASSERT: Should use provided client_id
-        $this->assertEquals($customClientId, $application->client_id);
+        $this->assertNotNull(Client::find($application->client_id));
+        $this->assertSame($application->passport_client_id, $application->client_id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_respects_provided_client_secret_on_create(): void
     {
         // ARRANGE: Prepare application data with custom client_secret
@@ -120,10 +116,11 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         $application = Application::create($data);
 
         // ASSERT: Should use provided client_secret
-        $this->assertEquals($customSecret, $application->client_secret);
+        $this->assertEquals($customSecret, $application->plainSecret);
+        $this->assertTrue(password_verify($customSecret, Client::find($application->client_id)->secret));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_invalidates_cache_on_create(): void
     {
         // ARRANGE: Seed cache with application data
@@ -148,7 +145,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_invalidates_cache_on_update(): void
     {
         // ARRANGE: Create application and seed cache
@@ -169,7 +166,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_invalidates_organization_cache_on_organization_change(): void
     {
         // ARRANGE: Create application and another organization
@@ -199,7 +196,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         $this->assertEquals($newOrganization->id, $application->organization_id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_regenerates_client_secret_successfully(): void
     {
         // ARRANGE: Create application with known secret
@@ -208,15 +205,15 @@ class ApplicationLifecycleTest extends IntegrationTestCase
             'client_secret' => 'original-secret-12345678901234567890123456789012345678901234567890123456',
         ]);
 
-        $originalSecret = $application->client_secret;
+        $originalSecret = $application->plainSecret;
 
         // ACT: Regenerate secret
         $application->regenerateSecret();
         $application->refresh();
 
         // ASSERT: Secret should be different and meet format requirements
-        $this->assertNotEquals($originalSecret, $application->client_secret);
-        $this->assertEquals(64, strlen($application->client_secret));
+        $this->assertNotEquals($originalSecret, $application->plainSecret);
+        $this->assertEquals(64, strlen($application->plainSecret));
         $this->assertDatabaseHas('applications', [
             'id' => $application->id,
         ]);
@@ -226,7 +223,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_generates_unique_client_ids_for_multiple_applications(): void
     {
         // ARRANGE & ACT: Create multiple applications
@@ -261,7 +258,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         $this->assertTrue(Str::isUuid((string) $app3->client_id));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_generates_unique_client_secrets_for_multiple_applications(): void
     {
         // ARRANGE & ACT: Create multiple applications
@@ -280,12 +277,12 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         ]);
 
         // ASSERT: All client_secrets should be unique and meet format requirements
-        $this->assertNotEquals($app1->client_secret, $app2->client_secret);
-        $this->assertEquals(64, strlen($app1->client_secret));
-        $this->assertEquals(64, strlen($app2->client_secret));
+        $this->assertNotEquals($app1->plainSecret, $app2->plainSecret);
+        $this->assertEquals(64, strlen($app1->plainSecret));
+        $this->assertEquals(64, strlen($app2->plainSecret));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_maintains_organization_relationship_after_updates(): void
     {
         // ARRANGE: Create application
@@ -304,7 +301,7 @@ class ApplicationLifecycleTest extends IntegrationTestCase
         $this->assertEquals($this->organization->id, $application->organization->id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_invalidates_cache_on_delete(): void
     {
         // ARRANGE: Create application and seed cache

@@ -31,12 +31,6 @@ class ApplicationResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
 
-            // Sensitive data only for authorized users
-            'client_secret' => $this->when(
-                $request->user()?->can('update', $this->resource),
-                $this->client_secret
-            ),
-
             // Relationships
             'organization' => new OrganizationResource($this->whenLoaded('organization')),
             'users' => UserResource::collection($this->whenLoaded('users')),

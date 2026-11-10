@@ -4,9 +4,12 @@ namespace Tests\Integration\OAuth;
 
 use App\Models\Application;
 use App\Models\User;
+use Firebase\JWT\JWK;
+use Firebase\JWT\JWT;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -47,24 +50,14 @@ class OpenIdConnectTest extends TestCase
             'name' => 'OIDC Test App',
             'organization_id' => $this->user->organization_id,
             'redirect_uris' => [$this->redirectUri],
-        ]);
-
-        $this->oauthClient = Client::create([
-            'name' => 'OIDC Test Client',
-            'secret' => 'test-secret-123',
-            'redirect' => $this->redirectUri,
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        $this->application->update([
-            'client_id' => $this->oauthClient->id,
             'client_secret' => 'test-secret-123',
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
+
+        $this->oauthClient = Client::find($this->application->client_id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_oidc_discovery_endpoint(): void
     {
         $response = $this->getJson('/api/.well-known/openid-configuration');
@@ -103,7 +96,7 @@ class OpenIdConnectTest extends TestCase
         // Verify PKCE support
         $this->assertArrayHasKey('code_challenge_methods_supported', $discovery);
         $this->assertContains('S256', $discovery['code_challenge_methods_supported']);
-        $this->assertContains('plain', $discovery['code_challenge_methods_supported']);
+        $this->assertNotContains('plain', $discovery['code_challenge_methods_supported']);
 
         // Verify claims
         $this->assertArrayHasKey('claims_supported', $discovery);
@@ -113,7 +106,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertContains('email_verified', $discovery['claims_supported']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_jwks_endpoint(): void
     {
         $response = $this->getJson('/api/v1/oauth/jwks');
@@ -141,7 +134,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertEquals('RS256', $key['alg']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_endpoint_with_openid_scope(): void
     {
         Passport::actingAs($this->user, ['openid']);
@@ -160,7 +153,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertArrayNotHasKey('email', $userInfo);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_endpoint_with_profile_scope(): void
     {
         Passport::actingAs($this->user, ['openid', 'profile']);
@@ -189,7 +182,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertArrayHasKey('updated_at', $userInfo);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_endpoint_with_email_scope(): void
     {
         Passport::actingAs($this->user, ['openid', 'email']);
@@ -209,7 +202,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertIsBool($userInfo['email_verified']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_endpoint_with_all_scopes(): void
     {
         Passport::actingAs($this->user, ['openid', 'profile', 'email']);
@@ -233,7 +226,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertEquals($this->user->organization_id, $userInfo['organization_id']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_endpoint_without_token(): void
     {
         $response = $this->getJson('/api/v1/oauth/userinfo');
@@ -241,7 +234,7 @@ class OpenIdConnectTest extends TestCase
         $response->assertStatus(401);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_endpoint_with_invalid_token(): void
     {
         $response = $this->withHeaders([
@@ -251,7 +244,7 @@ class OpenIdConnectTest extends TestCase
         $response->assertStatus(401);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_endpoint_with_revoked_token(): void
     {
         // Create a token and then revoke it
@@ -267,7 +260,7 @@ class OpenIdConnectTest extends TestCase
         $response->assertStatus(200);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_openid_scope_is_required(): void
     {
         // Try to get userinfo without openid scope
@@ -281,7 +274,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertArrayHasKey('sub', $userInfo);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_returns_organization_context(): void
     {
         Passport::actingAs($this->user, ['openid', 'profile']);
@@ -300,7 +293,7 @@ class OpenIdConnectTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_id_token_claims_in_access_token(): void
     {
         $tokens = $this->performOAuthFlow(['openid', 'profile', 'email']);
@@ -329,7 +322,7 @@ class OpenIdConnectTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_cors_headers(): void
     {
         Passport::actingAs($this->user, ['openid', 'profile']);
@@ -345,7 +338,7 @@ class OpenIdConnectTest extends TestCase
         // This test documents expected behavior
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_multiple_userinfo_requests_with_same_token(): void
     {
         Passport::actingAs($this->user, ['openid', 'profile']);
@@ -365,7 +358,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertEquals($userInfo1['name'], $userInfo2['name']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_userinfo_reflects_updated_user_data(): void
     {
         Passport::actingAs($this->user, ['openid', 'profile', 'email']);
@@ -387,7 +380,7 @@ class OpenIdConnectTest extends TestCase
         $this->assertEquals('Updated Name', $userInfo2['name']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_oidc_flow_end_to_end(): void
     {
         // Complete OIDC flow with openid scope
@@ -395,6 +388,13 @@ class OpenIdConnectTest extends TestCase
 
         // Verify we got tokens
         $this->assertArrayHasKey('access_token', $tokens);
+        $idTokenClaims = JWT::decode($tokens['id_token'], JWK::parseKeySet($this->getJson('/api/v1/oauth/jwks')->json()));
+        $this->assertEquals(rtrim(config('app.url'), '/'), $idTokenClaims->iss);
+        $this->assertEquals($this->oauthClient->id, $idTokenClaims->aud);
+        $this->assertEquals((string) $this->user->id, $idTokenClaims->sub);
+        $this->assertEquals($this->user->name, $idTokenClaims->name);
+        $this->assertEquals($this->user->email, $idTokenClaims->email);
+        $this->assertTrue($idTokenClaims->email_verified);
 
         // Use token to access userinfo
         Passport::actingAs($this->user, ['openid', 'profile', 'email']);

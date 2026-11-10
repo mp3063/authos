@@ -7,12 +7,11 @@ use App\Http\Controllers\Api\Traits\FindsOrgScopedApplications;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Services\AuthenticationLogService;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Laravel\Passport\Client;
 use Laravel\Passport\Token;
 
 class ApplicationController extends BaseController
@@ -120,9 +119,11 @@ class ApplicationController extends BaseController
             'name' => 'required|string|max:255',
             'redirect_uris' => 'required|array|min:1|max:10',
             'redirect_uris.*' => 'required|url|max:2048',
+            'post_logout_redirect_uris' => 'sometimes|array|max:10',
+            'post_logout_redirect_uris.*' => 'required|url|max:2048',
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
-            'allowed_grant_types' => 'required|array',
+            'allowed_grant_types' => ['required', 'array', $this->publicClientGrantRule($request->input('settings.client_type') === 'public')],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
             'scopes.*' => 'in:openid,profile,email,read,write,admin',
@@ -131,21 +132,8 @@ class ApplicationController extends BaseController
             'settings.refresh_token_lifetime' => 'sometimes|integer|min:3600|max:31536000', // 1 hour to 1 year
             'settings.require_pkce' => 'sometimes|boolean',
             'settings.auto_approve' => 'sometimes|boolean',
+            'settings.client_type' => 'sometimes|in:confidential,public',
             'description' => 'sometimes|string|max:1000',
-        ]);
-
-        // Generate OAuth client credentials
-        $clientId = Str::uuid()->toString();
-        $clientSecret = Str::random(64);
-
-        // Create Passport client
-        $passportClient = Client::create([
-            'name' => $request->name,
-            'secret' => $clientSecret, // Passport will auto-hash this with bcrypt
-            'redirect' => implode(',', $request->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => in_array('password', $request->allowed_grant_types),
-            'revoked' => false,
         ]);
 
         // Create application record with description stored in settings
@@ -164,10 +152,8 @@ class ApplicationController extends BaseController
         $application = Application::create([
             'organization_id' => $caller->isSuperAdmin() ? $request->organization_id : $caller->organization_id,
             'name' => $request->name,
-            'client_id' => $clientId,
-            'client_secret' => $clientSecret,
-            'passport_client_id' => $passportClient->id,
             'redirect_uris' => $request->redirect_uris,
+            'post_logout_redirect_uris' => $request->input('post_logout_redirect_uris', []),
             'allowed_origins' => $request->input('allowed_origins', []),
             'allowed_grant_types' => $request->allowed_grant_types,
             'scopes' => $request->input('scopes', ['openid', 'profile', 'email']),
@@ -176,7 +162,7 @@ class ApplicationController extends BaseController
         ]);
 
         return response()->json([
-            'data' => $this->formatApplicationResponse($application, true),
+            'data' => [...$this->formatApplicationResponse($application, true), 'client_secret' => $application->plainSecret],
             'message' => 'Application created successfully',
         ], 201);
     }
@@ -184,16 +170,11 @@ class ApplicationController extends BaseController
     /**
      * Display the specified application
      */
-    public function show(Request $request, string $id): JsonResponse
+    public function show(string $id): JsonResponse
     {
         $application = $this->findApplicationWithOrgScope($id)->load(['organization', 'users']);
-        $data = $this->formatApplicationResponse($application, true);
 
-        if (! $request->user()->can('update', $application)) {
-            unset($data['client_secret']);
-        }
-
-        return $this->successResponse($data);
+        return $this->successResponse($this->formatApplicationResponse($application, true));
     }
 
     /**
@@ -208,9 +189,11 @@ class ApplicationController extends BaseController
             'description' => 'sometimes|string|max:1000',
             'redirect_uris' => 'sometimes|array|min:1|max:10',
             'redirect_uris.*' => 'required|url|max:2048',
+            'post_logout_redirect_uris' => 'sometimes|array|max:10',
+            'post_logout_redirect_uris.*' => 'required|url|max:2048',
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
-            'allowed_grant_types' => 'sometimes|array',
+            'allowed_grant_types' => ['sometimes', 'array', $this->publicClientGrantRule($application->isPublicClient())],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
             'scopes.*' => 'in:openid,profile,email,read,write,admin',
@@ -219,11 +202,12 @@ class ApplicationController extends BaseController
             'settings.refresh_token_lifetime' => 'sometimes|integer|min:3600|max:31536000',
             'settings.require_pkce' => 'sometimes|boolean',
             'settings.auto_approve' => 'sometimes|boolean',
+            'settings.client_type' => ['sometimes', Rule::in([$application->isPublicClient() ? 'public' : 'confidential'])],
             'is_active' => 'sometimes|boolean',
         ]);
 
         $updateData = $request->only([
-            'name', 'redirect_uris', 'allowed_origins',
+            'name', 'redirect_uris', 'post_logout_redirect_uris', 'allowed_origins',
             'allowed_grant_types', 'scopes', 'is_active',
         ]);
 
@@ -240,14 +224,6 @@ class ApplicationController extends BaseController
 
         $application->update($updateData);
 
-        // Update Passport client if needed
-        if ($request->has('name') || $request->has('redirect_uris')) {
-            Client::find($application->passport_client_id)?->update([
-                'name' => $application->name,
-                'redirect' => implode(',', $application->redirect_uris),
-            ]);
-        }
-
         return response()->json([
             'data' => $this->formatApplicationResponse($application->fresh()),
             'message' => 'Application updated successfully',
@@ -261,13 +237,6 @@ class ApplicationController extends BaseController
     {
         $application = $this->findApplicationWithOrgScope($id, 'delete');
 
-        // Revoke all tokens for this application
-        Token::where('client_id', $application->passport_client_id)->delete();
-
-        // Delete Passport client
-        Client::find($application->passport_client_id)?->delete();
-
-        // Delete application
         $application->delete();
 
         return response()->json([], 204);
@@ -280,28 +249,18 @@ class ApplicationController extends BaseController
     {
         $application = $this->findApplicationWithOrgScope($id, 'update');
 
-        // Generate new credentials
-        $newClientId = Str::uuid()->toString();
-        $newClientSecret = Str::random(64);
+        if ($application->isPublicClient()) {
+            return $this->validationErrorResponse(['client_type' => ['Public clients have no secret to regenerate.']]);
+        }
 
-        // Update application
-        $application->update([
-            'client_id' => $newClientId,
-            'client_secret' => $newClientSecret,
-        ]);
+        $application->regenerateSecret();
 
-        // Update Passport client
-        Client::find($application->passport_client_id)?->update([
-            'secret' => $newClientSecret, // Passport will auto-hash this with bcrypt
-        ]);
-
-        // Revoke all existing tokens
         Token::where('client_id', $application->passport_client_id)->delete();
 
         return response()->json([
             'data' => [
-                'client_id' => $newClientId,
-                'client_secret' => $newClientSecret,
+                'client_id' => $application->client_id,
+                'client_secret' => $application->plainSecret,
             ],
             'message' => 'Application credentials regenerated successfully',
         ]);
@@ -361,6 +320,15 @@ class ApplicationController extends BaseController
     /**
      * Format application response
      */
+    private function publicClientGrantRule(bool $isPublicClient): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($isPublicClient): void {
+            if ($isPublicClient && array_intersect((array) $value, Application::CONFIDENTIAL_ONLY_GRANTS) !== []) {
+                $fail('A public client cannot use the password or client_credentials grant.');
+            }
+        };
+    }
+
     private function formatApplicationResponse(Application $application, bool $detailed = false): array
     {
         $data = [
@@ -369,6 +337,7 @@ class ApplicationController extends BaseController
             'description' => $application->settings['description'] ?? null,
             'client_id' => $application->client_id,
             'redirect_uris' => $application->redirect_uris,
+            'post_logout_redirect_uris' => $application->post_logout_redirect_uris ?? [],
             'allowed_origins' => $application->allowed_origins,
             'allowed_grant_types' => $application->allowed_grant_types,
             'scopes' => $application->scopes,
@@ -386,8 +355,6 @@ class ApplicationController extends BaseController
         ];
 
         if ($detailed) {
-            $data['client_secret'] = $application->client_secret;
-
             if ($application->relationLoaded('users')) {
                 $data['users'] = $application->users->map(function ($user) {
                     return [

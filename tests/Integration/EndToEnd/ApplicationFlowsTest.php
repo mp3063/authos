@@ -6,6 +6,8 @@ use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\AuthenticationLogService;
+use Illuminate\Http\Request;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
@@ -28,13 +30,13 @@ class ApplicationFlowsTest extends EndToEndTestCase
 
     protected Client $testOAuthClient;
 
-    protected \App\Services\AuthenticationLogService $authLogService;
+    protected AuthenticationLogService $authLogService;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->authLogService = app(\App\Services\AuthenticationLogService::class);
+        $this->authLogService = app(AuthenticationLogService::class);
         $this->setupTestApplication();
     }
 
@@ -67,18 +69,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
             'is_active' => true,
         ]);
 
-        $this->testOAuthClient = Client::create([
-            'name' => 'Complex Flow Test OAuth Client',
-            'secret' => 'complex-test-secret',
-            'redirect' => implode(',', $this->testApplication->redirect_uris),
-            'personal_access_client' => false,
-            'password_client' => false,
-            'revoked' => false,
-        ]);
-
-        $this->testApplication->update([
-            'passport_client_id' => $this->testOAuthClient->id,
-        ]);
+        $this->testOAuthClient = Client::find($this->testApplication->client_id);
     }
 
     #[Test]
@@ -121,10 +112,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
 
         $this->assertNotNull($clientId);
 
-        // Get client secret using the credentials endpoint since the creation response doesn't include it
-        $credentialsResponse = $this->getJson("/api/v1/applications/{$applicationId}");
-        $credentialsResponse->assertStatus(200);
-        $clientSecret = $credentialsResponse->json()['data']['client_secret'] ?? null;
+        $this->assertSame(64, strlen($responseData['data']['client_secret']));
 
         // Get the application from database for OAuth client access
         $createdApp = Application::find($applicationId);
@@ -510,31 +498,26 @@ class ApplicationFlowsTest extends EndToEndTestCase
             'name' => 'Credential Test App',
         ]);
 
-        // Get initial credentials
         $response = $this->getJson("/api/v1/applications/{$application->id}");
         $response->assertStatus(200);
 
         $originalClientId = $response->json()['data']['client_id'];
-        $originalClientSecret = $response->json()['data']['client_secret'] ?? null;
+        $originalClientSecret = $application->plainSecret;
 
         $this->assertNotNull($originalClientId);
-        // Client secret might not be exposed for security reasons
-        if ($originalClientSecret) {
-            $this->assertNotNull($originalClientSecret);
-        }
+        $this->assertArrayNotHasKey('client_secret', $response->json('data'));
 
         // Regenerate credentials
         $regenerateResponse = $this->postJson("/api/v1/applications/{$application->id}/credentials/regenerate");
         $regenerateResponse->assertStatus(200);
 
         $newCredentials = $regenerateResponse->json()['data'];
-        $this->assertNotEquals($originalClientId, $newCredentials['client_id']);
+        $this->assertEquals($originalClientId, $newCredentials['client_id']);
         $this->assertNotEquals($originalClientSecret, $newCredentials['client_secret']);
 
-        // Verify credentials are updated in database
         $application->refresh();
         $this->assertEquals($newCredentials['client_id'], $application->client_id);
-        $this->assertEquals($newCredentials['client_secret'], $application->client_secret);
+        $this->assertTrue(password_verify($newCredentials['client_secret'], Client::find($application->client_id)->secret));
     }
 
     #[Test]
@@ -543,7 +526,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
         $this->actingAsTestUser('organization_admin');
 
         $application = $this->testApplication;
-        $originalSecret = $application->client_secret;
+        $originalSecret = $application->plainSecret;
 
         // Create a token with original credentials
         $token = $this->regularUser->createToken('Test Token', ['openid']);
@@ -557,8 +540,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
 
         // Verify old tokens are revoked during regeneration
         // Note: The controller implementation shows tokens are deleted during regeneration
-        $application->refresh();
-        $this->assertEquals($newCredentials['client_secret'], $application->client_secret);
+        $this->assertTrue(password_verify($newCredentials['client_secret'], Client::find($application->client_id)->secret));
     }
 
     #[Test]
@@ -779,7 +761,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
         $user = $this->regularUser;
 
         // Create authentication log through OAuth service
-        $mockRequest = new \Illuminate\Http\Request;
+        $mockRequest = new Request;
         $mockRequest->merge(['user_agent' => 'Test Browser']);
         $mockRequest->server->set('REMOTE_ADDR', '192.168.1.100');
 
