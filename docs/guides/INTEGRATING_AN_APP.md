@@ -161,7 +161,7 @@ Point the library at the discovery URL, or configure it by hand:
 | Token endpoint auth | `client_secret_basic` or `client_secret_post` (confidential); `none` (public, send `client_id` in the body) |
 | ID token signature | RS256, keys from `jwks_uri` |
 
-The `id_token` carries `iss`, `aud` (the client ID), `sub`, `exp`, `iat`, `auth_time` and your `nonce`. Send a `nonce` with the authorize request. Refresh tokens rotate: every refresh returns a new refresh token and a new `id_token`, and the old refresh token stops working.
+The `id_token` carries `iss`, `aud` (the client ID), `sub`, `exp` and `iat`, plus your `nonce` when the authorize request sent one. `auth_time` is included only when AuthOS knows when the user signed in: it is set by the hosted login, and omitted when the session started elsewhere (for example the admin panel login, or a remember-me cookie re-authenticating the user). Send a `nonce` with the authorize request. An `id_token` returned from a refresh carries neither `nonce` nor `auth_time`. Refresh tokens rotate: every refresh returns a new refresh token and a new `id_token`, and the old refresh token stops working.
 
 ## 6. Logout
 
