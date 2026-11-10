@@ -2,55 +2,50 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\OAuth\SigningKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\File;
+use RuntimeException;
 
 class OpenIdController extends BaseController
 {
+    public static function issuer(): string
+    {
+        return rtrim(config('app.url'), '/');
+    }
+
     /**
      * OpenID Connect Discovery endpoint
      * GET /.well-known/openid-configuration
      */
-    public function discovery(Request $request): JsonResponse
+    public function discovery(): JsonResponse
     {
-        $baseUrl = $request->getSchemeAndHttpHost();
+        $issuer = self::issuer();
 
         return response()->json([
-            'issuer' => $baseUrl,
-            'authorization_endpoint' => $baseUrl.'/oauth/authorize',
-            'token_endpoint' => $baseUrl.'/oauth/token',
-            'userinfo_endpoint' => $baseUrl.'/api/v1/oauth/userinfo',
-            'jwks_uri' => $baseUrl.'/api/v1/oauth/jwks',
-            'scopes_supported' => [
-                'openid',
-                'profile',
-                'email',
-                'read',
-                'write',
-            ],
-            'response_types_supported' => [
-                'code',
-                'token',
-                'id_token',
-                'code token',
-                'code id_token',
-                'token id_token',
-                'code token id_token',
-            ],
-            'subject_types_supported' => ['public'],
-            'id_token_signing_alg_values_supported' => ['RS256'],
-            'code_challenge_methods_supported' => ['S256', 'plain'],
+            'issuer' => $issuer,
+            'authorization_endpoint' => $issuer.'/oauth/authorize',
+            'token_endpoint' => $issuer.'/oauth/token',
+            'userinfo_endpoint' => $issuer.'/api/v1/oauth/userinfo',
+            'jwks_uri' => $issuer.'/api/v1/oauth/jwks',
+            'end_session_endpoint' => $issuer.'/oauth/logout',
+            'scopes_supported' => array_keys(config('passport.scopes')),
+            'response_types_supported' => ['code'],
+            'response_modes_supported' => ['query'],
             'grant_types_supported' => [
                 'authorization_code',
                 'refresh_token',
                 'client_credentials',
             ],
+            'subject_types_supported' => ['public'],
+            'id_token_signing_alg_values_supported' => ['RS256'],
+            'code_challenge_methods_supported' => ['S256'],
             'token_endpoint_auth_methods_supported' => [
-                'client_secret_post',
                 'client_secret_basic',
+                'client_secret_post',
+                'none',
             ],
             'claims_supported' => [
                 'sub',
@@ -62,6 +57,12 @@ class OpenIdController extends BaseController
                 'updated_at',
                 'organization_id',
                 'organization_name',
+                'iss',
+                'aud',
+                'exp',
+                'iat',
+                'auth_time',
+                'nonce',
             ],
         ]);
     }
@@ -116,17 +117,14 @@ class OpenIdController extends BaseController
      */
     public function jwks(): JsonResponse
     {
-        // Read the public key
-        $publicKeyPath = storage_path('oauth-public.key');
-
-        if (! File::exists($publicKeyPath)) {
+        try {
+            $publicKey = SigningKey::publicKeyPem();
+        } catch (RuntimeException) {
             return response()->json([
                 'error' => 'server_error',
                 'error_description' => 'Public key not found',
             ], 500);
         }
-
-        $publicKey = File::get($publicKeyPath);
 
         // Parse the public key to extract parameters
         $publicKeyResource = openssl_pkey_get_public($publicKey);
@@ -156,7 +154,7 @@ class OpenIdController extends BaseController
                 [
                     'kty' => 'RSA',
                     'use' => 'sig',
-                    'kid' => 'authos-'.md5($publicKey),
+                    'kid' => SigningKey::kid(),
                     'n' => $modulus,
                     'e' => $exponent,
                     'alg' => 'RS256',

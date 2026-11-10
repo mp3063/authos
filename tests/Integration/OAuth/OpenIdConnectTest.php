@@ -94,7 +94,7 @@ class OpenIdConnectTest extends TestCase
         // Verify PKCE support
         $this->assertArrayHasKey('code_challenge_methods_supported', $discovery);
         $this->assertContains('S256', $discovery['code_challenge_methods_supported']);
-        $this->assertContains('plain', $discovery['code_challenge_methods_supported']);
+        $this->assertNotContains('plain', $discovery['code_challenge_methods_supported']);
 
         // Verify claims
         $this->assertArrayHasKey('claims_supported', $discovery);

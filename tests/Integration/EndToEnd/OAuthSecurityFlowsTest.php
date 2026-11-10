@@ -380,7 +380,7 @@ class OAuthSecurityFlowsTest extends EndToEndTestCase
 
         // Verify supported response types
         $this->assertContains('code', $discoveryData['response_types_supported']);
-        $this->assertContains('token', $discoveryData['response_types_supported']);
+        $this->assertNotContains('token', $discoveryData['response_types_supported']);
     }
 
     /**
