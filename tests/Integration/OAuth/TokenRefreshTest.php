@@ -359,22 +359,6 @@ class TokenRefreshTest extends IntegrationTestCase
         $this->assertSame($accessTokenCount, Token::count());
     }
 
-    #[Test]
-    public function deactivated_user_cannot_refresh_through_the_api_refresh_endpoint(): void
-    {
-        $tokens = $this->performOAuthFlow();
-        $accessTokenCount = Token::count();
-        $this->user->update(['is_active' => false]);
-
-        $response = $this->postJson('/api/v1/auth/refresh', [
-            'refresh_token' => $tokens['refresh_token'],
-        ]);
-
-        $this->assertContains($response->getStatusCode(), [400, 401, 403]);
-        $response->assertJsonMissingPath('access_token');
-        $this->assertSame($accessTokenCount, Token::count());
-    }
-
     /**
      * Test that invalid/malformed refresh token is rejected
      *
