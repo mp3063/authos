@@ -12,7 +12,10 @@ class LoginFailureRecorder
 {
     public function __construct(protected AuthenticationLogService $authLogService) {}
 
-    public function record(Request $request, string $email, ?User $user, ?string $clientId, string $reason, string $logEvent): void
+    /**
+     * @param  array<string, mixed>  $logContext
+     */
+    public function record(Request $request, string $email, ?User $user, ?string $clientId, string $reason, string $logEvent, array $logContext = []): void
     {
         LoginFailed::dispatch(
             $email,
@@ -29,8 +32,9 @@ class LoginFailureRecorder
         $this->authLogService->logAuthenticationEvent(
             $user ?? new User(['email' => $email]),
             $logEvent,
-            ['client_id' => $clientId],
-            $request
+            ['client_id' => $clientId, ...$logContext],
+            $request,
+            false
         );
     }
 }

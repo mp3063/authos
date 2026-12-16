@@ -63,7 +63,7 @@ class MfaChallengeController extends Controller
         $method = preg_match('/^\d{6}$/', $validated['code']) === 1 ? 'totp' : 'recovery_code';
 
         if (! $this->verify($user, $validated['code'], $method)) {
-            $this->failures->record($request, $user->email, $user, null, 'mfa_invalid_code', 'mfa_verification_failed');
+            $this->failures->record($request, $user->email, $user, null, 'mfa_invalid_code', 'mfa_verification_failed', ['method' => $method]);
 
             if ($attempts >= self::MAX_ATTEMPTS) {
                 return $this->restart($request, 'Too many attempts. Please sign in again.');

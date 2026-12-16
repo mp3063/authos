@@ -338,7 +338,8 @@ class MfaVerificationController extends Controller
             $user,
             $request->client_id ?? null,
             'mfa_invalid_code',
-            'mfa_verification_failed'
+            'mfa_verification_failed',
+            ['method' => $request->totp_code ? 'totp' : 'recovery_code']
         );
 
         // Generic error message (don't reveal which code type failed)

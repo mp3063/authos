@@ -3,6 +3,7 @@
 namespace Tests\Integration\Security;
 
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -24,7 +25,9 @@ class MfaLockoutTest extends IntegrationTestCase
             'attempt_type' => 'mfa',
             'failure_reason' => 'mfa_invalid_code',
         ]);
-        $this->assertSame(1, $this->mfaFailureLogCount($user));
+        $logs = $this->mfaFailureLogs($user);
+        $this->assertCount(1, $logs);
+        $this->assertSame('totp', $logs->first()->metadata['method']);
     }
 
     #[Test]
@@ -73,7 +76,9 @@ class MfaLockoutTest extends IntegrationTestCase
             'attempt_type' => 'mfa',
             'failure_reason' => 'mfa_invalid_code',
         ]);
-        $this->assertSame(1, $this->mfaFailureLogCount($user));
+        $logs = $this->mfaFailureLogs($user);
+        $this->assertCount(1, $logs);
+        $this->assertSame('totp', $logs->first()->metadata['method']);
     }
 
     #[Test]
@@ -118,8 +123,8 @@ class MfaLockoutTest extends IntegrationTestCase
             ->json('challenge_token');
     }
 
-    private function mfaFailureLogCount(User $user): int
+    private function mfaFailureLogs(User $user): Collection
     {
-        return $user->authenticationLogs()->where('event', 'mfa_verification_failed')->count();
+        return $user->authenticationLogs()->where('event', 'mfa_verification_failed')->where('success', false)->get();
     }
 }
