@@ -287,7 +287,14 @@ class SocialAuthController extends BaseController
             [$resolution, $socialUser] = $this->socialAuthService->findPanelUser($provider);
 
             if ($resolution->refusesEmailMatch()) {
-                return redirect('/admin/login')->withErrors(['email' => SocialIdentityResolver::EMAIL_TAKEN_MESSAGE]);
+                Notification::make()
+                    ->title('An account with this email already exists.')
+                    ->body('Sign in with your password.')
+                    ->warning()
+                    ->persistent()
+                    ->send();
+
+                return redirect('/admin/login');
             }
 
             $user = $resolution->user;

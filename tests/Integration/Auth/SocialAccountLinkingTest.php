@@ -5,6 +5,7 @@ namespace Tests\Integration\Auth;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\Auth\SocialIdentityResolver;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
@@ -101,8 +102,8 @@ class SocialAccountLinkingTest extends IntegrationTestCase
 
         $response = $this->get('/auth/social/google/callback');
 
-        $response->assertRedirect('/admin/login')
-            ->assertSessionHasErrors(['email' => SocialIdentityResolver::EMAIL_TAKEN_MESSAGE]);
+        $response->assertRedirect('/admin/login');
+        Notification::assertNotified('An account with this email already exists.');
         $this->assertGuest();
         $this->assertDatabaseCount('social_accounts', 0);
         $this->assertNull($owner->fresh()->provider_id);
