@@ -40,7 +40,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
     {
         $this->signInThroughFakedSocialiteAs('google', 'google_123456789', 'john.doe@gmail.com');
 
-        $callback = $this->getJson('/api/v1/auth/social/google/callback');
+        $callback = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $this->assertUnifiedApiResponse($callback, 200);
         $callback->assertJsonPath('data.user.email', 'john.doe@gmail.com')
@@ -213,7 +213,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
         $user = User::factory()->withMfa()->forOrganization($this->defaultOrganization)->create();
         $this->signInThroughFakedSocialiteAs('github', 'github-mfa-user', $user->email);
 
-        $callback = $this->getJson('/api/v1/auth/social/github/callback');
+        $callback = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
 
         $callback->assertStatus(202)
             ->assertJsonPath('mfa_required', true)
@@ -242,7 +242,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
         ]);
         $this->signInThroughFakedSocialiteAs('github', 'github_987654321', 'social.mfa@example.com');
 
-        $callback = $this->getJson('/api/v1/auth/social/github/callback?organization='.$organization->slug);
+        $callback = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github').'&organization='.$organization->slug);
 
         $callback->assertForbidden()
             ->assertJsonPath('error', 'mfa_setup_required')
@@ -263,7 +263,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
         $this->flushHeaders();
         $this->app['auth']->forgetGuards();
 
-        $nextCallback = $this->getJson('/api/v1/auth/social/github/callback?organization='.$organization->slug);
+        $nextCallback = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github').'&organization='.$organization->slug);
 
         $nextCallback->assertStatus(202)->assertJsonPath('mfa_required', true);
     }
@@ -276,9 +276,9 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
             'two_factor_confirmed_at' => now(),
             'mfa_methods' => ['totp'],
         ]);
-        $this->signInThroughFakedSocialiteAs('google', 'google-mfa-owner', $owner->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-mfa-owner', $owner->email, ['email_verified' => true]);
 
-        $response = $this->get('/auth/social/google/callback');
+        $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $response->assertRedirect('/admin/login');
         FilamentNotification::assertNotified('Sign in with your email, password and authenticator code.');
@@ -295,9 +295,9 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
             'mfa_methods' => ['totp'],
         ]);
         $usersBefore = User::count();
-        $this->signInThroughFakedSocialiteAs('google', 'google-unlinked-mfa-owner', $owner->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-unlinked-mfa-owner', $owner->email, ['email_verified' => true]);
 
-        $response = $this->get('/auth/social/google/callback');
+        $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $response->assertRedirect('/admin/login');
         $this->assertTrue(auth()->guest());
@@ -311,9 +311,9 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
     public function it_still_signs_in_a_social_web_user_without_any_mfa_requirement(): void
     {
         $owner = $this->panelOwner();
-        $this->signInThroughFakedSocialiteAs('google', 'google-plain-owner', $owner->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-plain-owner', $owner->email, ['email_verified' => true]);
 
-        $response = $this->get('/auth/social/google/callback');
+        $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $response->assertRedirect('/admin');
         $this->assertAuthenticatedAs($owner);
@@ -353,7 +353,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
         $this->assertEquals('google_link_123', $existingUser->provider_id);
 
         // Step 4: User can now login via social auth
-        $socialLoginResponse = $this->getJson('/api/v1/auth/social/google/callback');
+        $socialLoginResponse = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
         $this->assertUnifiedApiResponse($socialLoginResponse, 200);
 
         $socialLoginData = $socialLoginResponse->json('data');

@@ -7,6 +7,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetPermissionContext;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -95,6 +96,7 @@ class AdminPanelProvider extends PanelProvider
                         ->collapsed(),
                 ])
                 ->middleware([
+                    SecurityHeaders::class,
                     EncryptCookies::class,
                     AddQueuedCookiesToResponse::class,
                     StartSession::class,

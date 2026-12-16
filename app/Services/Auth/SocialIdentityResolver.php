@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services\Auth;
+
+use App\Models\SocialAccount;
+use App\Models\User;
+use Laravel\Socialite\Contracts\User as SocialiteUser;
+
+class SocialIdentityResolver
+{
+    public const EMAIL_TAKEN_MESSAGE = 'An account with this email already exists. Sign in with your password.';
+
+    public function resolve(string $provider, SocialiteUser $socialUser): SocialResolution
+    {
+        $mayLinkByEmail = $this->providerVouchesForEmail($provider, $socialUser);
+        $linkedUser = $this->linkedUser($provider, $socialUser);
+
+        if ($linkedUser !== null) {
+            return new SocialResolution($linkedUser, true, $mayLinkByEmail, false);
+        }
+
+        $emailOwner = blank($socialUser->getEmail()) ? null : User::where('email', $socialUser->getEmail())->first();
+
+        if ($emailOwner === null) {
+            return new SocialResolution(null, false, $mayLinkByEmail, false);
+        }
+
+        return new SocialResolution($mayLinkByEmail ? $emailOwner : null, false, $mayLinkByEmail, true);
+    }
+
+    public function linkedUser(string $provider, SocialiteUser $socialUser): ?User
+    {
+        $providerId = (string) $socialUser->getId();
+
+        return SocialAccount::query()
+            ->where('provider', $provider)
+            ->where('provider_id', $providerId)
+            ->first()
+            ?->user
+            ?? User::findBySocialProvider($provider, $providerId);
+    }
+
+    public function providerVouchesForEmail(string $provider, SocialiteUser $socialUser): bool
+    {
+        if (blank($socialUser->getEmail())) {
+            return false;
+        }
+
+        return match ($provider) {
+            'google' => ($socialUser->getRaw()['email_verified'] ?? null) === true,
+            'github' => true,
+            default => false,
+        };
+    }
+}

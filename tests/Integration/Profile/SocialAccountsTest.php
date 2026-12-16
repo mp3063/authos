@@ -11,6 +11,7 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -30,6 +31,8 @@ use Tests\Integration\IntegrationTestCase;
  */
 class SocialAccountsTest extends IntegrationTestCase
 {
+    use FakesSocialiteUsers;
+
     protected User $user;
 
     protected function setUp(): void
@@ -445,7 +448,7 @@ class SocialAccountsTest extends IntegrationTestCase
             ->andReturn($mockSocialiteUser);
 
         // ACT: Social login callback
-        $response = $this->getJson('/api/v1/auth/social/google/callback?code=google-oauth-code');
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google').'&code=google-oauth-code');
 
         // ASSERT: New user created and authenticated
         $response->assertOk();

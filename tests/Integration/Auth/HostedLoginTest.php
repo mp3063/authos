@@ -211,18 +211,18 @@ class HostedLoginTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_gives_up_after_five_wrong_codes(): void
+    public function it_gives_up_once_wrong_codes_lock_the_account(): void
     {
         $user = $this->mfaUser();
         $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
 
-        for ($attempt = 1; $attempt <= 4; $attempt++) {
+        for ($attempt = 1; $attempt <= 3; $attempt++) {
             $this->from('/login/mfa')->post('/login/mfa', ['code' => '000000'])->assertRedirect('/login/mfa');
         }
-        $fifth = $this->from('/login/mfa')->post('/login/mfa', ['code' => '000000']);
+        $fourth = $this->from('/login/mfa')->post('/login/mfa', ['code' => '000000']);
 
-        $fifth->assertRedirect(route('login'));
-        $fifth->assertSessionHasErrors(['email' => 'Too many attempts. Please sign in again.']);
+        $fourth->assertRedirect(route('login'));
+        $this->assertStringContainsString('temporarily locked', session('errors')->first('email'));
         $this->assertNull(session('login.mfa_challenge'));
 
         $this->post('/login/mfa', ['code' => $this->totpCodeFor($user)])->assertRedirect(route('login'));

@@ -5,7 +5,10 @@ namespace Tests\Integration\Security;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Foundation\Vite as FoundationVite;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Vite;
+use Illuminate\Support\HtmlString;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -61,19 +64,16 @@ class SecurityHeadersTest extends IntegrationTestCase
     #[Test]
     public function web_endpoints_have_csp_with_nonce_for_admin_routes(): void
     {
-        // Test that admin routes would have CSP with nonce when accessed via web
-        // Note: Testing actual admin panel requires Filament setup, so we test the middleware logic
-        $response = $this->get('/');
+        $response = $this->get('/admin/login');
 
-        // Check Content-Security-Policy header exists
         $this->assertTrue(
             $response->headers->has('Content-Security-Policy'),
-            'Content-Security-Policy header missing from web endpoint'
+            'Content-Security-Policy header missing from admin endpoint'
         );
 
         $csp = $response->headers->get('Content-Security-Policy');
 
-        // Verify strict CSP directives are present
+        $this->assertStringContainsString("'nonce-", $csp);
         $this->assertStringContainsString("default-src 'self'", $csp);
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
         $this->assertStringContainsString("base-uri 'self'", $csp);
@@ -83,6 +83,144 @@ class SecurityHeadersTest extends IntegrationTestCase
         if (app()->isProduction()) {
             $this->assertStringContainsString('upgrade-insecure-requests', $csp);
         }
+    }
+
+    #[Test]
+    public function admin_login_has_the_admin_csp(): void
+    {
+        $csp = $this->get('/admin/login')->assertOk()->headers->get('Content-Security-Policy');
+
+        $this->assertAdminCsp($csp);
+    }
+
+    #[Test]
+    public function admin_dashboard_has_the_admin_csp(): void
+    {
+        $this->actingAsAdmin();
+
+        $csp = $this->get('/admin')->assertOk()->headers->get('Content-Security-Policy');
+
+        $this->assertAdminCsp($csp);
+    }
+
+    #[Test]
+    public function the_admin_nonce_is_on_filament_script_tags(): void
+    {
+        $response = $this->get('/admin/login')->assertOk();
+
+        preg_match("/'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy'), $match);
+        $this->assertNotEmpty($match[1] ?? null);
+
+        preg_match_all('/<script\b[^>]*>/i', $response->getContent(), $tags);
+        $inlineTags = array_filter($tags[0], fn (string $tag): bool => ! preg_match('/\ssrc=/i', $tag));
+
+        $this->assertNotEmpty($inlineTags);
+        foreach ($inlineTags as $tag) {
+            $this->assertStringContainsString('nonce="'.$match[1].'"', $tag);
+        }
+    }
+
+    #[Test]
+    public function hosted_login_csp_allows_the_vite_dev_server_when_hot(): void
+    {
+        $hotFile = tempnam(sys_get_temp_dir(), 'hot');
+        file_put_contents($hotFile, "http://127.0.0.1:5174\n");
+        $this->fakeViteHotFile($hotFile);
+
+        try {
+            $directives = $this->cspDirectives($this->get('/login')->assertOk()->headers->get('Content-Security-Policy'));
+        } finally {
+            unlink($hotFile);
+        }
+
+        $this->assertContains('http://127.0.0.1:5174', $directives['script-src']);
+        $this->assertContains('http://127.0.0.1:5174', $directives['style-src']);
+        $this->assertContains('http://127.0.0.1:5174', $directives['connect-src']);
+        $this->assertContains('ws://127.0.0.1:5174', $directives['connect-src']);
+    }
+
+    #[Test]
+    public function hosted_login_csp_allows_an_ipv6_vite_dev_server_by_scheme(): void
+    {
+        $hotFile = tempnam(sys_get_temp_dir(), 'hot');
+        file_put_contents($hotFile, "http://[::1]:5173\n");
+        $this->fakeViteHotFile($hotFile);
+
+        try {
+            $csp = $this->get('/login')->assertOk()->headers->get('Content-Security-Policy');
+        } finally {
+            unlink($hotFile);
+        }
+
+        $directives = $this->cspDirectives($csp);
+        $this->assertContains('http:', $directives['script-src']);
+        $this->assertContains('http:', $directives['style-src']);
+        $this->assertContains('ws:', $directives['connect-src']);
+        $this->assertStringNotContainsString('[', $csp);
+        $this->assertStringNotContainsString(':5173', $csp);
+    }
+
+    #[Test]
+    public function hosted_login_csp_has_no_dev_origin_without_hot(): void
+    {
+        $this->fakeViteHotFile(sys_get_temp_dir().'/authos-no-such-hot-file');
+
+        $csp = $this->get('/login')->assertOk()->headers->get('Content-Security-Policy');
+        $directives = $this->cspDirectives($csp);
+
+        $this->assertSame(["'self'"], $directives['connect-src']);
+        $this->assertStringNotContainsString('ws://', $csp);
+        $this->assertStringNotContainsString(':5174', $csp);
+    }
+
+    #[Test]
+    public function api_responses_still_have_no_unsafe_eval(): void
+    {
+        $csp = $this->getJson('/api/health')->headers->get('Content-Security-Policy');
+
+        $this->assertNotNull($csp);
+        $this->assertStringNotContainsString("'unsafe-eval'", $csp);
+        $this->assertStringNotContainsString("'nonce-", $csp);
+    }
+
+    private function assertAdminCsp(?string $csp): void
+    {
+        $this->assertNotNull($csp);
+        $directives = $this->cspDirectives($csp);
+        $this->assertSame(["'self'", "'unsafe-inline'"], array_slice($directives['style-src'], 0, 2));
+        $this->assertStringNotContainsString("'nonce-", implode(' ', $directives['style-src']));
+        $this->assertArrayNotHasKey('style-src-attr', $directives);
+        $this->assertStringStartsWith("'nonce-", $directives['script-src'][1]);
+        $this->assertContains("'unsafe-eval'", $directives['script-src']);
+        $this->assertStringContainsString("frame-ancestors 'none'", $csp);
+    }
+
+    private function fakeViteHotFile(string $path): void
+    {
+        $vite = new class extends FoundationVite
+        {
+            public function __invoke($entrypoints, $buildDirectory = null): HtmlString
+            {
+                return new HtmlString('');
+            }
+        };
+
+        $this->swap(FoundationVite::class, $vite->useHotFile($path));
+        Vite::clearResolvedInstance();
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function cspDirectives(?string $csp): array
+    {
+        $directives = [];
+        foreach (array_filter(array_map('trim', explode(';', (string) $csp))) as $directive) {
+            $parts = preg_split('/\s+/', $directive);
+            $directives[array_shift($parts)] = $parts;
+        }
+
+        return $directives;
     }
 
     #[Test]

@@ -12,6 +12,7 @@ use App\Models\UserConsent;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\Auth\PasswordLogin;
+use App\Services\Auth\WebSignIn;
 use App\Services\AuthenticationLogService;
 use App\Services\Compliance\ConsentTrackingService;
 use Carbon\Carbon;
@@ -172,11 +173,7 @@ class AuthController extends Controller
                 'error' => 'invalid_grant',
                 'error_description' => 'The provided credentials are incorrect.',
             ], 401),
-            LoginResult::Inactive => response()->json([
-                'message' => 'Account is inactive',
-                'error' => 'account_inactive',
-                'error_description' => 'This account has been deactivated.',
-            ], 403),
+            LoginResult::Inactive => WebSignIn::inactiveResponse(),
             LoginResult::MfaSetupRequired => $this->mfaSetupRequiredResponse($user, $request),
             LoginResult::MfaRequired => response()->json([
                 'message' => 'Multi-factor authentication is required',

@@ -240,7 +240,7 @@ class CompleteUserJourneyTest extends EndToEndTestCase
 
         // Step 2: User completes OAuth flow with Google (mocked)
         $this->signInThroughFakedSocialiteAs('google', $socialUser->provider_id, $socialUser->email);
-        $callbackResponse = $this->getJson('/api/v1/auth/social/google/callback');
+        $callbackResponse = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
         $this->assertUnifiedApiResponse($callbackResponse, 200);
 
         $callbackResponse->assertJsonStructure([

@@ -2,9 +2,9 @@
 
 namespace App\Services\Auth;
 
-use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialLoginState
 {
@@ -23,11 +23,16 @@ class SocialLoginState
             'user_agent' => request()->userAgent(),
         ], now()->addMinutes(5));
 
-        if ($returnTo !== null) {
+        if (request()->hasSession()) {
             request()->session()->put(self::SESSION_KEY, hash('sha256', $state));
         }
 
         return $state;
+    }
+
+    public static function isRequiredFor(string $provider): bool
+    {
+        return $provider !== 'twitter';
     }
 
     public function returnTo(string $state, string $provider): ?string
@@ -56,7 +61,7 @@ class SocialLoginState
         $stateData = cache()->pull("oauth_state:{$state}");
 
         if (! $stateData) {
-            throw new Exception('Invalid or expired OAuth state parameter');
+            throw new InvalidStateException('Invalid or expired OAuth state parameter');
         }
 
         if ($stateData['ip_address'] !== request()->ip()) {

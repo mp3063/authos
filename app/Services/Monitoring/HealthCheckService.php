@@ -82,14 +82,14 @@ class HealthCheckService
 
         } catch (Exception $e) {
             Log::channel('monitoring')->error('Database health check failed', [
+                'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
 
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'Database connection failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'Database check failed',
             ];
         }
     }
@@ -129,14 +129,14 @@ class HealthCheckService
 
         } catch (Exception $e) {
             Log::channel('monitoring')->error('Cache health check failed', [
+                'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
 
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'Cache system failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'Cache check failed',
             ];
         }
     }
@@ -187,14 +187,14 @@ class HealthCheckService
 
         } catch (Exception $e) {
             Log::channel('monitoring')->error('OAuth health check failed', [
+                'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
 
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'OAuth check failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'OAuth check failed',
             ];
         }
     }
@@ -234,14 +234,14 @@ class HealthCheckService
 
         } catch (Exception $e) {
             Log::channel('monitoring')->error('Storage health check failed', [
+                'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
 
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'Storage check failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'Storage check failed',
             ];
         }
     }
@@ -284,14 +284,14 @@ class HealthCheckService
 
         } catch (Exception $e) {
             Log::channel('monitoring')->error('Queue health check failed', [
+                'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
 
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'Queue check failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'Queue check failed',
             ];
         }
     }
@@ -330,14 +330,14 @@ class HealthCheckService
 
         } catch (Exception $e) {
             Log::channel('monitoring')->error('LDAP health check failed', [
+                'exception' => $e::class,
                 'error' => $e->getMessage(),
             ]);
 
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'LDAP check failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'LDAP check failed',
             ];
         }
     }
@@ -363,11 +363,15 @@ class HealthCheckService
             ];
 
         } catch (Exception $e) {
+            Log::channel('monitoring')->error('Email health check failed', [
+                'exception' => $e::class,
+                'error' => $e->getMessage(),
+            ]);
+
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'Email check failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'Email check failed',
             ];
         }
     }

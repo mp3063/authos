@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
@@ -67,14 +68,16 @@ class SecurityHeaders
 
     protected function getContentSecurityPolicy(Request $request): array
     {
+        $dev = $this->devSources($request);
+
         // Base CSP for all requests
         $csp = [
             "default-src 'self'",
-            "script-src 'self'",
-            "style-src 'self'{$this->styleNonce($request)} https://fonts.bunny.net",
+            "script-src 'self'{$dev['assets']}",
+            "style-src 'self'{$this->styleNonce($request)} https://fonts.bunny.net{$dev['assets']}",
             "img-src 'self' data: https:",
             "font-src 'self' data: https://fonts.bunny.net",
-            "connect-src 'self'",
+            "connect-src 'self'{$dev['connect']}",
             "frame-ancestors 'none'",
             "base-uri 'self'",
         ];
@@ -88,18 +91,16 @@ class SecurityHeaders
             $csp[] = 'upgrade-insecure-requests';
         }
 
-        // For admin panel (Filament), allow specific inline styles and scripts
-        // In production, use nonces instead of unsafe-inline
-        if ($request->is('admin/*')) {
+        if ($request->is('admin', 'admin/*')) {
             $nonce = $request->attributes->get('csp_nonce');
 
             $csp = [
                 "default-src 'self'",
-                "script-src 'self' 'nonce-{$nonce}'",
-                "style-src 'self' 'nonce-{$nonce}'",
+                "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'{$dev['assets']}",
+                "style-src 'self' 'unsafe-inline'{$dev['assets']}",
                 "img-src 'self' data: https:",
                 "font-src 'self' data:",
-                "connect-src 'self'",
+                "connect-src 'self'{$dev['connect']}",
                 "frame-ancestors 'none'",
                 "base-uri 'self'",
                 "form-action 'self'",
@@ -117,9 +118,45 @@ class SecurityHeaders
 
         if (! $request->attributes->has('csp_nonce')) {
             $request->attributes->set('csp_nonce', base64_encode(random_bytes(16)));
+            Vite::useCspNonce($request->attributes->get('csp_nonce'));
         }
 
         return $request->attributes->get('csp_nonce');
+    }
+
+    public static function viteDevOrigin(): ?string
+    {
+        if (! Vite::isRunningHot()) {
+            return null;
+        }
+
+        $url = parse_url(trim((string) file_get_contents(Vite::hotFile())));
+
+        if (! is_array($url) || ! in_array($url['scheme'] ?? null, ['http', 'https'], true) || ! isset($url['host'])) {
+            return null;
+        }
+
+        return $url['scheme'].'://'.$url['host'].(isset($url['port']) ? ':'.$url['port'] : '');
+    }
+
+    /**
+     * @return array{assets: string, connect: string}
+     */
+    protected function devSources(Request $request): array
+    {
+        $origin = $request->is('api/*') ? null : self::viteDevOrigin();
+
+        if ($origin === null) {
+            return ['assets' => '', 'connect' => ''];
+        }
+
+        $scheme = strstr($origin, '://', true);
+
+        if (str_contains($origin, '://[')) {
+            return ['assets' => " {$scheme}:", 'connect' => ' '.preg_replace('/^http/', 'ws', $scheme).':'];
+        }
+
+        return ['assets' => " {$origin}", 'connect' => " {$origin} ".preg_replace('/^http/', 'ws', $origin)];
     }
 
     protected function styleNonce(Request $request): string

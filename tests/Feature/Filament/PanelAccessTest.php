@@ -3,16 +3,20 @@
 namespace Tests\Feature\Filament;
 
 use App\Models\CustomRole;
+use App\Services\Auth\SocialResolution;
 use App\Services\SocialAuthService;
 use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
 
 class PanelAccessTest extends IntegrationTestCase
 {
+    use FakesSocialiteUsers;
+
     #[Test]
     public function it_lets_an_organization_owner_open_the_panel_on_a_fresh_request(): void
     {
@@ -56,16 +60,19 @@ class PanelAccessTest extends IntegrationTestCase
         $socialAuth->shouldReceive('isProviderSupported')->andReturnTrue();
         $socialAuth->shouldReceive('isProviderEnabled')->andReturnTrue();
         $socialUser = new SocialiteTwoUser;
-        $socialAuth->shouldReceive('findPanelUser')->andReturn([$owner->fresh(), $socialUser], [$member->fresh(), $socialUser]);
+        $socialAuth->shouldReceive('findPanelUser')->andReturn(
+            [new SocialResolution($owner->fresh(), true, true, false), $socialUser],
+            [new SocialResolution($member->fresh(), true, true, false), $socialUser],
+        );
         $socialAuth->shouldReceive('connectProvider')->once();
         $socialAuth->shouldReceive('logAuthentication');
         $this->app->instance(SocialAuthService::class, $socialAuth);
 
-        $this->get('/auth/social/google/callback')->assertRedirect('/admin');
+        $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertRedirect('/admin');
         $this->assertAuthenticatedAs($owner);
 
         auth()->logout();
-        $this->get('/auth/social/google/callback')->assertRedirect('/admin/login?error=insufficient_privileges');
+        $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertRedirect('/admin/login?error=insufficient_privileges');
         $this->assertGuest();
     }
 

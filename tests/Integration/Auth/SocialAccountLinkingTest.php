@@ -1,0 +1,141 @@
+<?php
+
+namespace Tests\Integration\Auth;
+
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Services\Auth\SocialIdentityResolver;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\PermissionRegistrar;
+use Tests\Integration\FakesSocialiteUsers;
+use Tests\Integration\IntegrationTestCase;
+
+class SocialAccountLinkingTest extends IntegrationTestCase
+{
+    use FakesSocialiteUsers;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (['google', 'github', 'facebook'] as $provider) {
+            Config::set("services.{$provider}", ['client_id' => "{$provider}-client", 'client_secret' => 'secret', 'redirect' => 'http://localhost/callback']);
+        }
+    }
+
+    #[Test]
+    public function it_signs_in_a_user_linked_only_through_social_accounts(): void
+    {
+        $user = User::factory()->create(['provider' => null, 'provider_id' => null]);
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'facebook', 'provider_id' => 'facebook-migrated', 'email' => $user->email]);
+        $this->signInThroughFakedSocialiteAs('facebook', 'facebook-migrated', $user->email);
+
+        $response = $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'));
+
+        $response->assertOk()
+            ->assertJsonPath('data.user.id', $user->id)
+            ->assertJsonStructure(['data' => ['access_token']]);
+        $this->assertSame(1, SocialAccount::where('user_id', $user->id)->count());
+    }
+
+    #[Test]
+    public function it_links_a_google_account_whose_email_google_verified(): void
+    {
+        $user = User::factory()->create();
+        $this->signInThroughFakedSocialiteAs('google', 'google-verified', $user->email, ['email_verified' => true]);
+
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
+
+        $response->assertOk()
+            ->assertJsonPath('data.user.id', $user->id)
+            ->assertJsonStructure(['data' => ['access_token']]);
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-verified']);
+    }
+
+    #[Test]
+    public function it_refuses_a_google_account_whose_email_is_unverified(): void
+    {
+        $user = User::factory()->create();
+        $usersBefore = User::count();
+        $this->signInThroughFakedSocialiteAs('google', 'google-unverified', $user->email, ['email_verified' => false]);
+
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
+
+        $this->assertEmailTakenRefusal($response, $user, $usersBefore);
+    }
+
+    #[Test]
+    public function it_refuses_an_email_match_from_facebook(): void
+    {
+        $user = User::factory()->create();
+        $usersBefore = User::count();
+        $this->signInThroughFakedSocialiteAs('facebook', 'facebook-attacker', $user->email);
+
+        $response = $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'));
+
+        $this->assertEmailTakenRefusal($response, $user, $usersBefore);
+    }
+
+    #[Test]
+    public function it_links_a_github_account_by_its_verified_primary_email(): void
+    {
+        $user = User::factory()->create();
+        $this->signInThroughFakedSocialiteAs('github', 'github-verified', $user->email);
+
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
+
+        $response->assertOk()
+            ->assertJsonPath('data.user.id', $user->id)
+            ->assertJsonStructure(['data' => ['access_token']]);
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-verified']);
+    }
+
+    #[Test]
+    public function it_refuses_an_unverified_email_match_on_the_panel(): void
+    {
+        $owner = $this->createUser([], 'Organization Owner', 'web');
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $this->signInThroughFakedSocialiteAs('google', 'google-attacker', $owner->email, ['email_verified' => false]);
+
+        $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
+
+        $response->assertRedirect('/admin/login');
+        Notification::assertNotified('An account with this email already exists.');
+        $this->assertGuest();
+        $this->assertDatabaseCount('social_accounts', 0);
+        $this->assertNull($owner->fresh()->provider_id);
+    }
+
+    #[Test]
+    public function it_creates_a_user_without_a_verified_email_from_facebook(): void
+    {
+        $this->signInThroughFakedSocialiteAs('facebook', 'facebook-newcomer', 'newcomer@example.com');
+
+        $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'))->assertOk();
+
+        $this->assertNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
+    }
+
+    #[Test]
+    public function it_marks_a_google_created_user_verified(): void
+    {
+        $this->signInThroughFakedSocialiteAs('google', 'google-newcomer', 'newcomer@example.com', ['email_verified' => true]);
+
+        $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertOk();
+
+        $this->assertNotNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
+    }
+
+    private function assertEmailTakenRefusal(TestResponse $response, User $user, int $usersBefore): void
+    {
+        $response->assertStatus(409)
+            ->assertExactJson(['error' => 'email_taken', 'message' => SocialIdentityResolver::EMAIL_TAKEN_MESSAGE]);
+        $this->assertDatabaseCount('social_accounts', 0);
+        $this->assertSame(0, $user->tokens()->count());
+        $this->assertNull($user->fresh()->provider_id);
+        $this->assertSame($usersBefore, User::count());
+    }
+}

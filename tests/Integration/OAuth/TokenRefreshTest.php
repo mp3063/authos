@@ -341,6 +341,24 @@ class TokenRefreshTest extends IntegrationTestCase
         );
     }
 
+    #[Test]
+    public function deactivated_user_cannot_refresh(): void
+    {
+        $tokens = $this->performOAuthFlow();
+        $accessTokenCount = Token::count();
+        $this->user->update(['is_active' => false]);
+
+        $response = $this->postJson('/oauth/token', [
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $tokens['refresh_token'],
+            'client_id' => $this->oauthClient->id,
+            'client_secret' => 'test-secret-123',
+        ]);
+
+        $response->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->assertSame($accessTokenCount, Token::count());
+    }
+
     /**
      * Test that invalid/malformed refresh token is rejected
      *
