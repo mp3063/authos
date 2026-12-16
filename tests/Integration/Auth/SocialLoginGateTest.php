@@ -186,6 +186,42 @@ class SocialLoginGateTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_refuses_a_deactivated_linked_user_on_the_api_social_callback(): void
+    {
+        $user = User::factory()->create(['is_active' => false]);
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-linked', 'email' => $user->email]);
+        $state = $this->issueSocialState('github');
+        $this->signInThroughFakedSocialiteAs('github', 'github-linked', $user->email);
+
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$state);
+
+        $response->assertForbidden()->assertExactJson([
+            'message' => 'Account is inactive',
+            'error' => 'account_inactive',
+            'error_description' => 'This account has been deactivated.',
+        ]);
+        $this->assertDatabaseCount('oauth_access_tokens', 0);
+        $this->assertDatabaseCount('social_accounts', 1);
+    }
+
+    #[Test]
+    public function it_refuses_a_deactivated_linked_user_with_mfa_on_the_api_social_callback(): void
+    {
+        $user = User::factory()->create(['is_active' => false, 'mfa_methods' => ['totp']]);
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-linked', 'email' => $user->email]);
+        $state = $this->issueSocialState('github');
+        $this->signInThroughFakedSocialiteAs('github', 'github-linked', $user->email);
+
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$state);
+
+        $response->assertForbidden()
+            ->assertJsonPath('error', 'account_inactive')
+            ->assertJsonMissingPath('challenge_token')
+            ->assertJsonMissingPath('setup_token');
+        $this->assertDatabaseCount('oauth_access_tokens', 0);
+    }
+
+    #[Test]
     public function it_regenerates_the_session_on_panel_social_sign_in(): void
     {
         $owner = $this->panelOwner();

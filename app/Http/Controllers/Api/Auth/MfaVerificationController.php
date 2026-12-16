@@ -11,6 +11,7 @@ use App\Services\Auth\LoginFailureRecorder;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaCodeVerifier;
+use App\Services\Auth\WebSignIn;
 use App\Services\AuthenticationLogService;
 use App\Services\SSO\SsoSessionIssuer;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -283,11 +284,7 @@ class MfaVerificationController extends Controller
     private function issueTokens(Request $request, User $user): JsonResponse
     {
         if (! $user->is_active) {
-            return response()->json([
-                'message' => 'Account is inactive',
-                'error' => 'account_inactive',
-                'error_description' => 'This account has been deactivated.',
-            ], 403);
+            return WebSignIn::inactiveResponse();
         }
 
         $scopes = ['openid', 'profile', 'email'];

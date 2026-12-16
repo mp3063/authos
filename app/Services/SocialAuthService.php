@@ -13,6 +13,7 @@ use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
 use App\Services\Auth\SocialResolution;
+use App\Services\Auth\WebSignIn;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -99,6 +100,10 @@ class SocialAuthService
             Log::warning('Social sign-in refused for an existing email the provider did not verify', ['provider' => $provider]);
 
             return ['email_taken' => true];
+        }
+
+        if (WebSignIn::isDeactivated($user)) {
+            return ['inactive' => true];
         }
 
         if (! $linked && $user->mustSetUpMfa()) {

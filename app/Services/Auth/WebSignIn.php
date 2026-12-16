@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -30,6 +31,15 @@ class WebSignIn
         $this->passwordLogin->completeSuccessfulLogin($request, $user, null, []);
 
         return true;
+    }
+
+    public static function inactiveResponse(): JsonResponse
+    {
+        return response()->json([
+            'message' => 'Account is inactive',
+            'error' => 'account_inactive',
+            'error_description' => self::DEACTIVATED_MESSAGE,
+        ], 403);
     }
 
     public static function isDeactivated(User $user): bool

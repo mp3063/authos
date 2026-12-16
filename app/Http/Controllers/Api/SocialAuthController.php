@@ -154,6 +154,10 @@ class SocialAuthController extends BaseController
                 ], 409);
             }
 
+            if ($result['inactive'] ?? false) {
+                return WebSignIn::inactiveResponse();
+            }
+
             if ($result['mfa_setup_requires_password'] ?? false) {
                 return response()->json([
                     'success' => false,
