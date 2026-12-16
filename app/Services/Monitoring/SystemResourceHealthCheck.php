@@ -3,6 +3,7 @@
 namespace App\Services\Monitoring;
 
 use Exception;
+use Illuminate\Support\Facades\Log;
 
 class SystemResourceHealthCheck
 {
@@ -39,11 +40,15 @@ class SystemResourceHealthCheck
             ];
 
         } catch (Exception $e) {
+            Log::channel('monitoring')->error('Disk space health check failed', [
+                'exception' => $e::class,
+                'error' => $e->getMessage(),
+            ]);
+
             return [
                 'status' => 'unhealthy',
                 'response_time_ms' => round((microtime(true) - $startTime) * 1000, 2),
-                'message' => 'Disk space check failed: '.$e->getMessage(),
-                'error' => $e->getMessage(),
+                'message' => 'Disk space check failed',
             ];
         }
     }

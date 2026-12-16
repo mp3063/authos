@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Monitoring\HealthCheckService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -39,6 +40,73 @@ class HealthCheckTest extends IntegrationTestCase
         Passport::$keyPath = null;
 
         parent::tearDown();
+    }
+
+    private function failDatabaseHealthQuery(): void
+    {
+        DB::beforeExecuting(function (string $query) {
+            if (str_contains($query, 'from "users" limit 1')) {
+                throw new \RuntimeException('SQLSTATE secret-host-detail');
+            }
+        });
+    }
+
+    #[Test]
+    public function oauth_failure_does_not_reveal_the_key_path(): void
+    {
+        $dir = storage_path('framework/testing/unreadable-oauth-keys');
+        $privateKey = $dir.'/oauth-private.key';
+        $this->actingAsApiUserWithToken($this->user);
+        @mkdir($dir, 0777, true);
+        copy(Passport::keyPath('oauth-public.key'), $dir.'/oauth-public.key');
+        file_put_contents($privateKey, 'secret');
+        chmod($privateKey, 0000);
+
+        try {
+            Passport::loadKeysFrom($dir);
+            config(['passport.private_key' => null, 'passport.public_key' => null]);
+
+            $response = $this->getJson('/api/health/oauth');
+        } finally {
+            chmod($privateKey, 0600);
+            unlink($privateKey);
+            unlink($dir.'/oauth-public.key');
+            rmdir($dir);
+        }
+
+        $response->assertJsonPath('result.message', 'OAuth check failed');
+        $response->assertJsonMissingPath('result.error');
+        $this->assertStringNotContainsString($dir, $response->getContent());
+    }
+
+    #[Test]
+    public function database_failure_message_is_generic(): void
+    {
+        $this->failDatabaseHealthQuery();
+
+        $health = app(HealthCheckService::class)->checkDatabase();
+
+        $this->assertSame('unhealthy', $health['status']);
+        $this->assertSame('Database check failed', $health['message']);
+        $this->assertArrayNotHasKey('error', $health);
+        $this->assertStringNotContainsString('secret-host-detail', json_encode($health));
+    }
+
+    #[Test]
+    public function the_failure_is_logged_to_the_monitoring_channel(): void
+    {
+        $this->failDatabaseHealthQuery();
+        $channel = \Mockery::mock();
+        $channel->shouldReceive('error')
+            ->once()
+            ->with('Database health check failed', \Mockery::on(
+                fn (array $context) => isset($context['exception'], $context['error']) && $context['error'] !== ''
+            ));
+        Log::shouldReceive('channel')->with('monitoring')->andReturn($channel);
+
+        $health = app(HealthCheckService::class)->checkDatabase();
+
+        $this->assertSame('unhealthy', $health['status']);
     }
 
     #[Test]
