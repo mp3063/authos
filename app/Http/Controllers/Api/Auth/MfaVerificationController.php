@@ -7,6 +7,8 @@ use App\Events\AuthLoginEvent;
 use App\Http\Controllers\Controller;
 use App\Models\SSOConfiguration;
 use App\Models\User;
+use App\Services\Auth\LoginFailureRecorder;
+use App\Services\Auth\LoginGate;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaCodeVerifier;
 use App\Services\AuthenticationLogService;
@@ -24,6 +26,8 @@ class MfaVerificationController extends Controller
         protected MfaChallengeStore $challenges,
         protected MfaCodeVerifier $codeVerifier,
         protected SsoSessionIssuer $ssoSessions,
+        protected LoginGate $loginGate,
+        protected LoginFailureRecorder $failures,
     ) {}
 
     /**
@@ -104,6 +108,14 @@ class MfaVerificationController extends Controller
                 'error' => 'invalid_grant',
                 'error_description' => 'User not found.',
             ], 401);
+        }
+
+        $blockedResponse = $this->loginGate->blockedResponse($request, $user->email, $request->client_id ?? null);
+
+        if ($blockedResponse !== null) {
+            $this->challenges->forget($request->challenge_token);
+
+            return $blockedResponse;
         }
 
         if ($this->challenges->recordAttempt($request->challenge_token) > 5) {
@@ -320,15 +332,13 @@ class MfaVerificationController extends Controller
 
     private function invalidCodeResponse(Request $request, User $user): JsonResponse
     {
-        $this->authLogService->logAuthenticationEvent(
-            $user,
-            'mfa_verification_failed',
-            [
-                'method' => $request->totp_code ? 'totp' : 'recovery_code',
-                'client_id' => $request->client_id ?? null,
-            ],
+        $this->failures->record(
             $request,
-            false
+            $user->email,
+            $user,
+            $request->client_id ?? null,
+            'mfa_invalid_code',
+            'mfa_verification_failed'
         );
 
         // Generic error message (don't reveal which code type failed)

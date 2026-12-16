@@ -25,7 +25,7 @@ class RecordFailedLoginAttempt
             'email' => $event->email,
             'ip_address' => $event->ipAddress,
             'user_agent' => $event->userAgent,
-            'attempt_type' => 'password',
+            'attempt_type' => str_starts_with($event->reason, 'mfa_') ? 'mfa' : 'password',
             'failure_reason' => $event->reason,
             'attempted_at' => now(),
             'metadata' => array_merge($event->metadata, [

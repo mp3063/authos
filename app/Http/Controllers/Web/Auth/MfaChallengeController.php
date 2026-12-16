@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Web\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\LoginFailureRecorder;
+use App\Services\Auth\LoginGate;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaCodeVerifier;
 use App\Services\Auth\WebSignIn;
-use App\Services\AuthenticationLogService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,8 @@ class MfaChallengeController extends Controller
         protected MfaChallengeStore $challenges,
         protected MfaCodeVerifier $codeVerifier,
         protected WebSignIn $webSignIn,
-        protected AuthenticationLogService $authLogService,
+        protected LoginGate $loginGate,
+        protected LoginFailureRecorder $failures,
     ) {}
 
     public function show(Request $request): View|RedirectResponse
@@ -46,6 +48,12 @@ class MfaChallengeController extends Controller
             return $this->restart($request, 'Your sign-in has expired. Please sign in again.');
         }
 
+        $blockedResponse = $this->loginGate->blockedResponse($request, $user->email, null);
+
+        if ($blockedResponse !== null) {
+            return $this->restart($request, LoginGate::blockedMessage($blockedResponse));
+        }
+
         $attempts = $this->challenges->recordAttempt($request->session()->get('login.mfa_challenge'));
 
         if ($attempts > self::MAX_ATTEMPTS) {
@@ -55,7 +63,7 @@ class MfaChallengeController extends Controller
         $method = preg_match('/^\d{6}$/', $validated['code']) === 1 ? 'totp' : 'recovery_code';
 
         if (! $this->verify($user, $validated['code'], $method)) {
-            $this->authLogService->logAuthenticationEvent($user, 'mfa_verification_failed', ['method' => $method], $request, false);
+            $this->failures->record($request, $user->email, $user, null, 'mfa_invalid_code', 'mfa_verification_failed');
 
             if ($attempts >= self::MAX_ATTEMPTS) {
                 return $this->restart($request, 'Too many attempts. Please sign in again.');

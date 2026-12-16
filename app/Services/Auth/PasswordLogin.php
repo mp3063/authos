@@ -3,9 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Enums\LoginResult;
-use App\Events\Auth\LoginFailed;
 use App\Events\Auth\LoginSuccessful;
-use App\Events\AuthFailedEvent;
 use App\Events\AuthLoginEvent;
 use App\Models\User;
 use App\Services\AuthenticationLogService;
@@ -17,6 +15,7 @@ class PasswordLogin
     public function __construct(
         protected AuthenticationLogService $authLogService,
         protected LoginGate $gate,
+        protected LoginFailureRecorder $failures,
     ) {}
 
     /**
@@ -33,13 +32,13 @@ class PasswordLogin
         $user = User::where('email', $email)->first();
 
         if (! $user || ! Hash::check($password, $user->password)) {
-            $this->recordFailure($request, $email, $user, $clientId, 'invalid_credentials', 'login_failed');
+            $this->failures->record($request, $email, $user, $clientId, 'invalid_credentials', 'login_failed');
 
             return new LoginOutcome(LoginResult::InvalidCredentials, $user);
         }
 
         if (isset($user->is_active) && ! $user->is_active) {
-            $this->recordFailure($request, $email, $user, $clientId, 'account_inactive', 'login_blocked');
+            $this->failures->record($request, $email, $user, $clientId, 'account_inactive', 'login_blocked');
 
             return new LoginOutcome(LoginResult::Inactive, $user);
         }
@@ -74,28 +73,6 @@ class PasswordLogin
         AuthLoginEvent::dispatch($user, $request->ip());
 
         $this->authLogService->logAuthenticationEvent($user, 'login_success', ['client_id' => $clientId], $request);
-    }
-
-    private function recordFailure(Request $request, string $email, ?User $user, ?string $clientId, string $reason, string $logEvent): void
-    {
-        LoginFailed::dispatch(
-            $email,
-            $request->ip(),
-            $request->userAgent(),
-            $reason,
-            $user,
-            $clientId,
-            $this->requestMetadata($request)
-        );
-
-        AuthFailedEvent::dispatch($email, $request->ip(), $user?->organization_id);
-
-        $this->authLogService->logAuthenticationEvent(
-            $user ?? new User(['email' => $email]),
-            $logEvent,
-            ['client_id' => $clientId],
-            $request
-        );
     }
 
     /**
