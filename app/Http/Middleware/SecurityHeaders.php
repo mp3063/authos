@@ -132,7 +132,7 @@ class SecurityHeaders
 
         $url = parse_url(trim((string) file_get_contents(Vite::hotFile())));
 
-        if (! is_array($url) || ! in_array($url['scheme'] ?? null, ['http', 'https'], true) || ! isset($url['host']) || str_starts_with($url['host'], '[')) {
+        if (! is_array($url) || ! in_array($url['scheme'] ?? null, ['http', 'https'], true) || ! isset($url['host'])) {
             return null;
         }
 
@@ -148,6 +148,12 @@ class SecurityHeaders
 
         if ($origin === null) {
             return ['assets' => '', 'connect' => ''];
+        }
+
+        $scheme = strstr($origin, '://', true);
+
+        if (str_contains($origin, '://[')) {
+            return ['assets' => " {$scheme}:", 'connect' => ' '.preg_replace('/^http/', 'ws', $scheme).':'];
         }
 
         return ['assets' => " {$origin}", 'connect' => " {$origin} ".preg_replace('/^http/', 'ws', $origin)];

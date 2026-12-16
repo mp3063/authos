@@ -140,7 +140,7 @@ class SecurityHeadersTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function hosted_login_csp_skips_an_ipv6_vite_dev_server(): void
+    public function hosted_login_csp_allows_an_ipv6_vite_dev_server_by_scheme(): void
     {
         $hotFile = tempnam(sys_get_temp_dir(), 'hot');
         file_put_contents($hotFile, "http://[::1]:5173\n");
@@ -152,8 +152,11 @@ class SecurityHeadersTest extends IntegrationTestCase
             unlink($hotFile);
         }
 
-        $this->assertSame(["'self'"], $this->cspDirectives($csp)['connect-src']);
-        $this->assertStringNotContainsString('[::1]', $csp);
+        $directives = $this->cspDirectives($csp);
+        $this->assertContains('http:', $directives['script-src']);
+        $this->assertContains('http:', $directives['style-src']);
+        $this->assertContains('ws:', $directives['connect-src']);
+        $this->assertStringNotContainsString('[', $csp);
         $this->assertStringNotContainsString(':5173', $csp);
     }
 
