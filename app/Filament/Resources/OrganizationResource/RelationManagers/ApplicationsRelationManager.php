@@ -35,7 +35,7 @@ class ApplicationsRelationManager extends RelationManager
 
                 Forms\Components\TagsInput::make('redirect_uris')
                     ->placeholder('https://example.com/callback')
-                    ->nestedRecursiveRules([new RedirectUri(false)])
+                    ->nestedRecursiveRules([fn (?Application $record): RedirectUri => new RedirectUri($record?->isPublicClient() ?? false)])
                     ->helperText('Enter valid redirect URIs for OAuth flows'),
 
                 Forms\Components\TagsInput::make('allowed_origins')

@@ -184,6 +184,45 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_keeps_custom_schemes_for_a_public_app_edited_from_the_organization(): void
+    {
+        $this->actingAs($this->admin, 'web');
+        $application = Application::factory()->create([
+            'organization_id' => $this->admin->organization_id,
+            'webhook_url' => null,
+            'settings' => ['client_type' => 'public'],
+        ]);
+
+        Livewire::test(ApplicationsRelationManager::class, [
+            'ownerRecord' => $this->admin->organization,
+            'pageClass' => EditOrganization::class,
+        ])
+            ->callTableAction('edit', $application, data: [
+                'name' => 'Native App',
+                'redirect_uris' => ['com.example.app:/cb'],
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(['com.example.app:/cb'], $application->fresh()->redirect_uris);
+    }
+
+    #[Test]
+    public function it_rejects_custom_schemes_when_creating_an_app_from_the_organization(): void
+    {
+        $this->actingAs($this->admin, 'web');
+
+        Livewire::test(ApplicationsRelationManager::class, [
+            'ownerRecord' => $this->admin->organization,
+            'pageClass' => EditOrganization::class,
+        ])
+            ->callTableAction('create', data: [
+                'name' => 'Native Relation App',
+                'redirect_uris' => ['com.example.app:/cb'],
+            ])
+            ->assertHasTableActionErrors(['redirect_uris.0']);
+    }
+
+    #[Test]
     public function it_issues_a_client_credentials_token_with_the_credentials_the_api_returns(): void
     {
         $credentials = $this->createApplicationThroughTheApi(['allowed_grant_types' => ['client_credentials']]);
