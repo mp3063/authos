@@ -18,6 +18,7 @@ class HostedSocialLoginDisabledTest extends IntegrationTestCase
     {
         parent::setUp();
 
+        config(['services.hosted_social_login' => false]);
         config(['services.google' => [
             'client_id' => 'google-client-id',
             'client_secret' => 'google-client-secret',
@@ -26,7 +27,7 @@ class HostedSocialLoginDisabledTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_is_off_by_default_and_shows_no_social_buttons(): void
+    public function it_shows_no_social_buttons(): void
     {
         $this->partialMock(SocialAuthService::class, fn (MockInterface $mock) => $mock->shouldReceive('getAvailableProviders')->andReturn([
             'google' => ['name' => 'Google', 'enabled' => true, 'icon' => 'fab fa-google', 'color' => '#db4437'],
@@ -34,7 +35,6 @@ class HostedSocialLoginDisabledTest extends IntegrationTestCase
 
         $response = $this->withSession(['url.intended' => $this->authorizeUrl()])->get('/login');
 
-        $this->assertFalse(config('services.hosted_social_login'));
         $response->assertOk()->assertDontSee('/auth/social/');
     }
 

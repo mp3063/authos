@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\SocialLoginState;
 use App\Services\AuthenticationLogService;
 use App\Services\SocialAuthService;
 use App\Services\UserRoleService;
@@ -218,6 +219,7 @@ class SocialAuthServiceTest extends TestCase
 
     public function test_handle_callback_handles_socialite_exception()
     {
+        $this->issueGoogleState();
         Socialite::shouldReceive('driver')
             ->with('google')
             ->andThrow(new \Exception('OAuth error'));
@@ -242,6 +244,7 @@ class SocialAuthServiceTest extends TestCase
 
     private function setupMockSocialite()
     {
+        $this->issueGoogleState();
         $mockDriver = Mockery::mock();
         $mockDriver->shouldReceive('stateless')->andReturnSelf();
         $mockDriver->shouldReceive('user')->andReturn($this->mockSocialiteUser);
@@ -249,6 +252,11 @@ class SocialAuthServiceTest extends TestCase
         Socialite::shouldReceive('driver')
             ->with('google')
             ->andReturn($mockDriver);
+    }
+
+    private function issueGoogleState(): void
+    {
+        request()->query->set('state', app(SocialLoginState::class)->issue('google', null, null));
     }
 
     private function setupMockOAuthService()

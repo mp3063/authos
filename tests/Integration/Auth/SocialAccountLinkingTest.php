@@ -33,7 +33,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'facebook', 'provider_id' => 'facebook-migrated', 'email' => $user->email]);
         $this->signInThroughFakedSocialiteAs('facebook', 'facebook-migrated', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/facebook/callback');
+        $response = $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'));
 
         $response->assertOk()
             ->assertJsonPath('data.user.id', $user->id)
@@ -47,7 +47,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $user = User::factory()->create();
         $this->signInThroughFakedSocialiteAs('google', 'google-verified', $user->email, ['email_verified' => true]);
 
-        $response = $this->getJson('/api/v1/auth/social/google/callback');
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $response->assertOk()
             ->assertJsonPath('data.user.id', $user->id)
@@ -62,7 +62,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('google', 'google-unverified', $user->email, ['email_verified' => false]);
 
-        $response = $this->getJson('/api/v1/auth/social/google/callback');
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $this->assertEmailTakenRefusal($response, $user, $usersBefore);
     }
@@ -74,7 +74,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('facebook', 'facebook-attacker', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/facebook/callback');
+        $response = $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'));
 
         $this->assertEmailTakenRefusal($response, $user, $usersBefore);
     }
@@ -85,7 +85,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $user = User::factory()->create();
         $this->signInThroughFakedSocialiteAs('github', 'github-verified', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback');
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
 
         $response->assertOk()
             ->assertJsonPath('data.user.id', $user->id)
@@ -100,7 +100,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $this->signInThroughFakedSocialiteAs('google', 'google-attacker', $owner->email, ['email_verified' => false]);
 
-        $response = $this->get('/auth/social/google/callback');
+        $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $response->assertRedirect('/admin/login');
         Notification::assertNotified('An account with this email already exists.');
@@ -114,7 +114,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     {
         $this->signInThroughFakedSocialiteAs('facebook', 'facebook-newcomer', 'newcomer@example.com');
 
-        $this->getJson('/api/v1/auth/social/facebook/callback')->assertOk();
+        $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'))->assertOk();
 
         $this->assertNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
     }
@@ -124,7 +124,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     {
         $this->signInThroughFakedSocialiteAs('google', 'google-newcomer', 'newcomer@example.com', ['email_verified' => true]);
 
-        $this->getJson('/api/v1/auth/social/google/callback')->assertOk();
+        $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertOk();
 
         $this->assertNotNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
     }

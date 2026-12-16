@@ -7,16 +7,19 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Auth\LoginGate;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
 use App\Services\Auth\SocialResolution;
 use Exception;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthService
 {
@@ -26,6 +29,7 @@ class SocialAuthService
         private MfaSetupTokenIssuer $mfaSetupTokens,
         private SocialLoginState $states = new SocialLoginState,
         private SocialIdentityResolver $identities = new SocialIdentityResolver,
+        private LoginGate $loginGate = new LoginGate,
     ) {}
 
     /**
@@ -85,7 +89,11 @@ class SocialAuthService
      */
     public function handleCallback(string $provider, ?string $organizationSlug = null): array
     {
-        [$user, $linked] = $this->resolveUser($provider, $organizationSlug);
+        [$user, $linked, $blockedResponse] = $this->resolveUser($provider, $organizationSlug);
+
+        if ($blockedResponse !== null) {
+            return ['blocked' => $blockedResponse];
+        }
 
         if ($user === null) {
             Log::warning('Social sign-in refused for an existing email the provider did not verify', ['provider' => $provider]);
@@ -140,14 +148,22 @@ class SocialAuthService
     }
 
     /**
-     * @return array{?User, bool}
+     * @return array{?User, bool, ?JsonResponse}
      */
     public function resolveUser(string $provider, ?string $organizationSlug = null): array
     {
         try {
             [$socialUser, $stateOrganizationSlug] = $this->receiveProviderUser($provider);
 
-            return DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $organizationSlug ?? $stateOrganizationSlug));
+            $blockedResponse = $this->loginGate->blockedResponse(request(), (string) $socialUser->getEmail(), null, ['provider' => $provider]);
+
+            if ($blockedResponse !== null) {
+                return [null, false, $blockedResponse];
+            }
+
+            return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $organizationSlug ?? $stateOrganizationSlug)), null];
+        } catch (InvalidStateException $e) {
+            throw $e;
         } catch (Exception $e) {
             Log::error('Social authentication failed', [
                 'provider' => $provider,
@@ -193,7 +209,11 @@ class SocialAuthService
     private function receiveProviderUser(string $provider): array
     {
         $state = request()->query('state');
-        $stateData = $state ? $this->states->pull($state) : [];
+        $stateData = is_string($state) && $state !== '' ? $this->states->pull($state) : [];
+
+        if (SocialLoginState::isRequiredFor($provider) && ($stateData['provider'] ?? null) !== $provider) {
+            throw new InvalidStateException('Missing OAuth state or state issued for another provider');
+        }
 
         return [Socialite::driver($provider)->stateless()->user(), $stateData['organization_slug'] ?? null];
     }

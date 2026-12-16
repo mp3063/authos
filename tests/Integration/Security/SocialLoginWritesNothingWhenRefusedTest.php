@@ -28,7 +28,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         $user = User::factory()->withMfa()->forOrganization(Organization::factory()->create())->create();
         $this->signInThroughFakedSocialiteAs('github', 'github-attacker', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback');
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
 
         $response->assertStatus(202)
             ->assertJsonPath('mfa_required', true)
@@ -45,7 +45,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('facebook', 'facebook-attacker', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/facebook/callback');
+        $response = $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'));
 
         $response->assertStatus(409)
             ->assertJsonPath('error', 'email_taken')
@@ -66,7 +66,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-linked', 'email' => $user->email]);
         $this->signInThroughFakedSocialiteAs('github', 'github-linked', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback');
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
 
         $response->assertStatus(202)
             ->assertJsonPath('mfa_required', true)
@@ -82,7 +82,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         $user = User::factory()->forOrganization($organization)->create();
         $this->signInThroughFakedSocialiteAs('github', 'github-attacker', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback');
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
 
         $response->assertForbidden()
             ->assertJsonPath('success', false)
@@ -104,7 +104,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-linked', 'email' => $user->email]);
         $this->signInThroughFakedSocialiteAs('github', 'github-linked', $user->email);
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback');
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
 
         $response->assertForbidden()
             ->assertJsonPath('error', 'mfa_setup_required')
@@ -119,7 +119,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('google', 'google-stranger', 'stranger@example.com');
 
-        $response = $this->get('/auth/social/google/callback');
+        $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $response->assertRedirect('/admin/login?error=insufficient_privileges');
         $this->assertGuest();
@@ -134,7 +134,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         $user = User::factory()->forOrganization(Organization::factory()->create())->create();
         $this->signInThroughFakedSocialiteAs('google', 'google-member', $user->email, ['email_verified' => true]);
 
-        $response = $this->get('/auth/social/google/callback');
+        $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
         $response->assertRedirect('/admin/login?error=insufficient_privileges');
         $this->assertGuest();
@@ -148,7 +148,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         Organization::factory()->create(['is_active' => true]);
         $this->signInThroughFakedSocialiteAs('github', 'github-newcomer', 'newcomer@example.com');
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback');
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
 
         $response->assertOk()->assertJsonPath('data.user.organization', null);
         $this->assertNull(User::where('email', 'newcomer@example.com')->sole()->organization_id);
@@ -161,7 +161,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('github', 'github-closed', 'closed@example.com');
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback?organization='.$organization->slug);
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github').'&organization='.$organization->slug);
 
         $response->assertStatus(400)->assertJsonPath('success', false)->assertJsonMissingPath('data.access_token');
         $this->assertSame($usersBefore, User::count());

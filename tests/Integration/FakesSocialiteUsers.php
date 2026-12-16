@@ -2,6 +2,7 @@
 
 namespace Tests\Integration;
 
+use App\Services\Auth\SocialLoginState;
 use App\Services\SocialAuthService;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteTwoUser;
@@ -25,6 +26,13 @@ trait FakesSocialiteUsers
         $driver->shouldReceive('stateless')->andReturnSelf();
         $driver->shouldReceive('user')->andReturn($socialUser);
         Socialite::shouldReceive('driver')->with($provider)->andReturn($driver);
+    }
+
+    protected function issueSocialState(string $provider, ?string $organizationSlug = null): string
+    {
+        request()->setLaravelSession($this->app['session.store']);
+
+        return app(SocialLoginState::class)->issue($provider, $organizationSlug, null);
     }
 
     protected function useRealSocialAuthService(): void

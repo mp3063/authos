@@ -90,7 +90,7 @@ class BasicE2EWorkflowTest extends EndToEndTestCase
 
         $this->signInThroughFakedSocialiteAs('google', $socialUser->provider_id, $socialUser->email);
 
-        $this->getJson('/api/v1/auth/social/google/callback')
+        $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))
             ->assertOk()
             ->assertJsonPath('data.user.id', $socialUser->id)
             ->assertJsonPath('data.user.provider', 'google')

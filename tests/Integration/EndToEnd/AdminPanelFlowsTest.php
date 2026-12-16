@@ -116,7 +116,7 @@ class AdminPanelFlowsTest extends EndToEndTestCase
 
         $this->signInThroughFakedSocialiteAs('google', 'google-admin-panel', $this->adminUser->email, ['email_verified' => true]);
 
-        $callbackResponse = $this->get('/auth/social/google/callback?code=test_code');
+        $callbackResponse = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google').'&code=test_code');
         $callbackResponse->assertRedirect('/admin');
         $this->assertAuthenticatedAs($this->adminUser);
         $this->assertDatabaseHas('authentication_logs', [
@@ -135,7 +135,7 @@ class AdminPanelFlowsTest extends EndToEndTestCase
         $this->get('/auth/social/github')->assertRedirectContains('https://github.com/login/oauth/authorize');
 
         $this->signInThroughFakedSocialiteAs('google', 'google-admin', $this->adminUser->email, ['email_verified' => true]);
-        $this->get('/auth/social/google/callback?code=test_auth_code')->assertRedirect('/admin');
+        $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google').'&code=test_auth_code')->assertRedirect('/admin');
         $this->assertAuthenticatedAs($this->adminUser);
         $this->assertDatabaseHas('authentication_logs', [
             'user_id' => $this->adminUser->id,
@@ -146,7 +146,7 @@ class AdminPanelFlowsTest extends EndToEndTestCase
         Auth::logout();
 
         $this->signInThroughFakedSocialiteAs('github', 'github-admin', $this->adminUser->email);
-        $this->get('/auth/social/github/callback?code=test_github_code')->assertRedirect('/admin');
+        $this->get('/auth/social/github/callback?state='.$this->issueSocialState('github').'&code=test_github_code')->assertRedirect('/admin');
         $this->assertAuthenticatedAs($this->adminUser);
     }
 

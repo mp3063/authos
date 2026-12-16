@@ -775,7 +775,7 @@ class MfaFlowsTest extends EndToEndTestCase
         $user = User::factory()->forOrganization($organization)->create(['provider' => 'google', 'provider_id' => 'google_strict']);
         $this->signInThroughFakedSocialiteAs('google', 'google_strict', $user->email);
 
-        $this->getJson('/api/v1/auth/social/google/callback')
+        $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))
             ->assertForbidden()
             ->assertJsonPath('error', 'mfa_setup_required')
             ->assertJsonMissingPath('access_token')
@@ -790,7 +790,7 @@ class MfaFlowsTest extends EndToEndTestCase
         $user = User::factory()->forOrganization($organization)->create(['provider' => 'google', 'provider_id' => 'google_lenient']);
         $this->signInThroughFakedSocialiteAs('google', 'google_lenient', $user->email);
 
-        $this->getJson('/api/v1/auth/social/google/callback')->assertOk();
+        $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertOk();
     }
 
     /**

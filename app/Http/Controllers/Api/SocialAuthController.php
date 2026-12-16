@@ -143,6 +143,10 @@ class SocialAuthController extends BaseController
             // Handle the callback
             $result = $this->socialAuthService->handleCallback($provider, $organizationSlug);
 
+            if (isset($result['blocked'])) {
+                return $result['blocked'];
+            }
+
             if ($result['email_taken'] ?? false) {
                 return response()->json([
                     'error' => 'email_taken',
@@ -212,6 +216,14 @@ class SocialAuthController extends BaseController
                 'message' => 'Authentication successful',
                 'data' => $responseData,
             ]);
+        } catch (InvalidStateException) {
+            Log::warning('Social auth callback refused an invalid state', ['provider' => $provider]);
+
+            return response()->json([
+                'success' => false,
+                'error' => 'invalid_state',
+                'message' => 'The sign-in request is invalid or has expired. Please start again.',
+            ], 400);
         } catch (\Exception $e) {
             Log::error('Social auth callback failed', [
                 'provider' => $provider,
@@ -274,6 +286,10 @@ class SocialAuthController extends BaseController
             return $this->hostedCallback($request, $provider, $state, $returnTo);
         }
 
+        if (SocialLoginState::isRequiredFor($provider) && (! is_string($state) || ! $this->socialLoginState->belongsToSession($request, $state))) {
+            return $this->refusePanelLogin(self::HOSTED_FAILURE);
+        }
+
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
@@ -286,28 +302,23 @@ class SocialAuthController extends BaseController
 
             [$resolution, $socialUser] = $this->socialAuthService->findPanelUser($provider);
 
-            if ($resolution->refusesEmailMatch()) {
-                Notification::make()
-                    ->title('An account with this email already exists.')
-                    ->body('Sign in with your password.')
-                    ->warning()
-                    ->persistent()
-                    ->send();
+            $blockedResponse = $this->loginGate->blockedResponse($request, (string) $socialUser->getEmail(), null, ['provider' => $provider]);
 
-                return redirect('/admin/login');
+            if ($blockedResponse !== null) {
+                return $this->refusePanelLogin(LoginGate::blockedMessage($blockedResponse));
+            }
+
+            if ($resolution->refusesEmailMatch()) {
+                return $this->refusePanelLogin('An account with this email already exists.', 'Sign in with your password.');
             }
 
             $user = $resolution->user;
 
             if ($user?->requiresMfa()) {
-                Notification::make()
-                    ->title('Sign in with your email, password and authenticator code.')
-                    ->body('Social sign-in is not available for accounts that use multi-factor authentication.')
-                    ->warning()
-                    ->persistent()
-                    ->send();
-
-                return redirect('/admin/login');
+                return $this->refusePanelLogin(
+                    'Sign in with your email, password and authenticator code.',
+                    'Social sign-in is not available for accounts that use multi-factor authentication.',
+                );
             }
 
             // Check if user has admin access
@@ -315,10 +326,15 @@ class SocialAuthController extends BaseController
                 return redirect('/admin/login?error=insufficient_privileges');
             }
 
+            if (WebSignIn::isDeactivated($user)) {
+                return $this->refusePanelLogin(WebSignIn::DEACTIVATED_MESSAGE);
+            }
+
             $this->socialAuthService->connectProvider($user, $provider, $socialUser);
 
             // Log the user in
             auth()->login($user);
+            $request->session()->regenerate();
             $this->socialAuthService->logAuthentication($user, $provider, true);
 
             return redirect('/admin');
@@ -403,6 +419,18 @@ class SocialAuthController extends BaseController
     private function failWebLogin(?string $returnTo, string $error): RedirectResponse
     {
         return $returnTo === null ? redirect('/admin/login?error='.$error) : $this->refuseHostedLogin(self::HOSTED_FAILURE);
+    }
+
+    private function refusePanelLogin(string $title, ?string $body = null): RedirectResponse
+    {
+        Notification::make()
+            ->title($title)
+            ->body($body)
+            ->warning()
+            ->persistent()
+            ->send();
+
+        return redirect('/admin/login');
     }
 
     private function refuseHostedLogin(string $message): RedirectResponse
