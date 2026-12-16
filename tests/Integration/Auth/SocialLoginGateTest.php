@@ -4,6 +4,7 @@ namespace Tests\Integration\Auth;
 
 use App\Models\AccountLockout;
 use App\Models\IpBlocklist;
+use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\Auth\WebSignIn;
 use Filament\Notifications\Notification;
@@ -19,6 +20,8 @@ class SocialLoginGateTest extends IntegrationTestCase
     use FakesSocialiteUsers;
 
     private const PANEL_FAILURE = 'We could not sign you in with that provider. Please try again.';
+
+    private const LOCKED = 'Your account has been temporarily locked due to multiple failed login attempts. Please try again in 30 minute(s).';
 
     protected function setUp(): void
     {
@@ -120,26 +123,54 @@ class SocialLoginGateTest extends IntegrationTestCase
     {
         $this->freezeSecond();
         $owner = $this->panelOwner();
-        AccountLockout::create([
-            'user_id' => $owner->id,
-            'email' => $owner->email,
-            'ip_address' => '127.0.0.1',
-            'lockout_type' => 'progressive',
-            'attempt_count' => 5,
-            'locked_at' => now(),
-            'unlock_at' => now()->addMinutes(30),
-            'reason' => 'Too many failed attempts',
-        ]);
+        $this->lockAccount($owner);
         $state = $this->issueSocialState('google');
         $this->signInThroughFakedSocialiteAs('google', 'google-owner', $owner->email, ['email_verified' => true]);
 
         $response = $this->get('/auth/social/google/callback?state='.$state);
 
-        $this->assertPanelRefusal(
-            $response,
-            'Your account has been temporarily locked due to multiple failed login attempts. Please try again in 30 minute(s).',
-            $owner,
-        );
+        $this->assertPanelRefusal($response, self::LOCKED, $owner);
+    }
+
+    #[Test]
+    public function it_refuses_a_locked_account_whose_provider_email_differs_on_the_api(): void
+    {
+        $this->freezeSecond();
+        $user = User::factory()->create();
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-linked', 'email' => 'other@example.com']);
+        $this->lockAccount($user);
+        $state = $this->issueSocialState('github');
+        $this->signInThroughFakedSocialiteAs('github', 'github-linked', 'other@example.com');
+
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$state);
+
+        $response->assertForbidden()
+            ->assertJsonPath('error', 'account_locked')
+            ->assertJsonMissingPath('data.access_token');
+        $this->assertDatabaseMissing('users', ['email' => 'other@example.com']);
+        $this->assertDatabaseCount('social_accounts', 1);
+        $this->assertDatabaseCount('oauth_access_tokens', 0);
+        $this->assertNull($user->fresh()->provider_id);
+    }
+
+    #[Test]
+    public function it_refuses_a_locked_account_whose_provider_email_differs_on_the_panel(): void
+    {
+        $this->freezeSecond();
+        $owner = $this->panelOwner();
+        SocialAccount::create(['user_id' => $owner->id, 'provider' => 'google', 'provider_id' => 'google-linked', 'email' => 'other@example.com']);
+        $this->lockAccount($owner);
+        $state = $this->issueSocialState('google');
+        $this->signInThroughFakedSocialiteAs('google', 'google-linked', 'other@example.com', ['email_verified' => true]);
+
+        $response = $this->get('/auth/social/google/callback?state='.$state);
+
+        $response->assertRedirect('/admin/login');
+        Notification::assertNotified(self::LOCKED);
+        $this->assertGuest();
+        $this->assertDatabaseCount('social_accounts', 1);
+        $this->assertDatabaseMissing('users', ['email' => 'other@example.com']);
+        $this->assertNull($owner->fresh()->provider_id);
     }
 
     #[Test]
@@ -188,6 +219,20 @@ class SocialLoginGateTest extends IntegrationTestCase
         $owner->unsetRelation('roles')->unsetRelation('permissions');
 
         return $owner;
+    }
+
+    private function lockAccount(User $user): void
+    {
+        AccountLockout::create([
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'ip_address' => '127.0.0.1',
+            'lockout_type' => 'progressive',
+            'attempt_count' => 5,
+            'locked_at' => now(),
+            'unlock_at' => now()->addMinutes(30),
+            'reason' => 'Too many failed attempts',
+        ]);
     }
 
     private function assertInvalidState(TestResponse $response): void

@@ -155,13 +155,15 @@ class SocialAuthService
         try {
             [$socialUser, $stateOrganizationSlug] = $this->receiveProviderUser($provider);
 
-            $blockedResponse = $this->loginGate->blockedResponse(request(), (string) $socialUser->getEmail(), null, ['provider' => $provider]);
+            $resolution = $this->identities->resolve($provider, $socialUser);
+            $email = $resolution->user->email ?? (string) $socialUser->getEmail();
+            $blockedResponse = $this->loginGate->blockedResponse(request(), $email, null, ['provider' => $provider]);
 
             if ($blockedResponse !== null) {
                 return [null, false, $blockedResponse];
             }
 
-            return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $organizationSlug ?? $stateOrganizationSlug)), null];
+            return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $resolution, $organizationSlug ?? $stateOrganizationSlug)), null];
         } catch (InvalidStateException $e) {
             throw $e;
         } catch (Exception $e) {
@@ -221,10 +223,8 @@ class SocialAuthService
     /**
      * @return array{?User, bool}
      */
-    private function findOrCreateUser(string $provider, SocialiteUser $socialUser, ?string $organizationSlug): array
+    private function findOrCreateUser(string $provider, SocialiteUser $socialUser, SocialResolution $resolution, ?string $organizationSlug): array
     {
-        $resolution = $this->identities->resolve($provider, $socialUser);
-
         if ($resolution->refusesEmailMatch()) {
             return [null, false];
         }

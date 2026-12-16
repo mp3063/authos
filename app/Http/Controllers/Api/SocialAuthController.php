@@ -302,7 +302,8 @@ class SocialAuthController extends BaseController
 
             [$resolution, $socialUser] = $this->socialAuthService->findPanelUser($provider);
 
-            $blockedResponse = $this->loginGate->blockedResponse($request, (string) $socialUser->getEmail(), null, ['provider' => $provider]);
+            $email = $resolution->user->email ?? (string) $socialUser->getEmail();
+            $blockedResponse = $this->loginGate->blockedResponse($request, $email, null, ['provider' => $provider]);
 
             if ($blockedResponse !== null) {
                 return $this->refusePanelLogin(LoginGate::blockedMessage($blockedResponse));
