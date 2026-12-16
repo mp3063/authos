@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Models\CustomRole;
+use App\Services\Auth\SocialResolution;
 use App\Services\SocialAuthService;
 use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Mockery;
@@ -56,7 +57,10 @@ class PanelAccessTest extends IntegrationTestCase
         $socialAuth->shouldReceive('isProviderSupported')->andReturnTrue();
         $socialAuth->shouldReceive('isProviderEnabled')->andReturnTrue();
         $socialUser = new SocialiteTwoUser;
-        $socialAuth->shouldReceive('findPanelUser')->andReturn([$owner->fresh(), $socialUser], [$member->fresh(), $socialUser]);
+        $socialAuth->shouldReceive('findPanelUser')->andReturn(
+            [new SocialResolution($owner->fresh(), true, true, false), $socialUser],
+            [new SocialResolution($member->fresh(), true, true, false), $socialUser],
+        );
         $socialAuth->shouldReceive('connectProvider')->once();
         $socialAuth->shouldReceive('logAuthentication');
         $this->app->instance(SocialAuthService::class, $socialAuth);

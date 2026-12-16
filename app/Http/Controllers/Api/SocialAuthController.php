@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
 use App\Services\Auth\LoginGate;
+use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
 use App\Services\Auth\WebSignIn;
 use App\Services\SocialAuthService;
@@ -142,6 +143,13 @@ class SocialAuthController extends BaseController
             // Handle the callback
             $result = $this->socialAuthService->handleCallback($provider, $organizationSlug);
 
+            if ($result['email_taken'] ?? false) {
+                return response()->json([
+                    'error' => 'email_taken',
+                    'message' => SocialIdentityResolver::EMAIL_TAKEN_MESSAGE,
+                ], 409);
+            }
+
             if ($result['mfa_setup_requires_password'] ?? false) {
                 return response()->json([
                     'success' => false,
@@ -276,7 +284,13 @@ class SocialAuthController extends BaseController
                 return redirect('/admin/login?error=provider_not_configured');
             }
 
-            [$user, $socialUser] = $this->socialAuthService->findPanelUser($provider);
+            [$resolution, $socialUser] = $this->socialAuthService->findPanelUser($provider);
+
+            if ($resolution->refusesEmailMatch()) {
+                return redirect('/admin/login')->withErrors(['email' => SocialIdentityResolver::EMAIL_TAKEN_MESSAGE]);
+            }
+
+            $user = $resolution->user;
 
             if ($user?->requiresMfa()) {
                 Notification::make()

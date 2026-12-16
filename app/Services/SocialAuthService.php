@@ -9,7 +9,9 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
+use App\Services\Auth\SocialResolution;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +25,7 @@ class SocialAuthService
         private MfaChallengeStore $mfaChallenges,
         private MfaSetupTokenIssuer $mfaSetupTokens,
         private SocialLoginState $states = new SocialLoginState,
+        private SocialIdentityResolver $identities = new SocialIdentityResolver,
     ) {}
 
     /**
@@ -84,6 +87,12 @@ class SocialAuthService
     {
         [$user, $linked] = $this->resolveUser($provider, $organizationSlug);
 
+        if ($user === null) {
+            Log::warning('Social sign-in refused for an existing email the provider did not verify', ['provider' => $provider]);
+
+            return ['email_taken' => true];
+        }
+
         if (! $linked && $user->mustSetUpMfa()) {
             Log::warning('Social sign-in refused for an unlinked account that must set up MFA', [
                 'provider' => $provider,
@@ -131,7 +140,7 @@ class SocialAuthService
     }
 
     /**
-     * @return array{User, bool}
+     * @return array{?User, bool}
      */
     public function resolveUser(string $provider, ?string $organizationSlug = null): array
     {
@@ -151,13 +160,13 @@ class SocialAuthService
     }
 
     /**
-     * @return array{?User, SocialiteUser}
+     * @return array{SocialResolution, SocialiteUser}
      */
     public function findPanelUser(string $provider): array
     {
         [$socialUser] = $this->receiveProviderUser($provider);
 
-        return [$this->findExistingUser($provider, $socialUser), $socialUser];
+        return [$this->identities->resolve($provider, $socialUser), $socialUser];
     }
 
     public function findLinkedUser(string $provider): ?User
@@ -174,7 +183,7 @@ class SocialAuthService
     public function connectProvider(User $user, string $provider, SocialiteUser $socialUser): User
     {
         return DB::transaction(fn (): User => $this->isLinkedTo($user, $provider, $socialUser)
-            ? $this->updateUserFromSocial($user, $socialUser)
+            ? $this->updateUserFromSocial($user, $provider, $socialUser)
             : $this->linkSocialAccount($user, $provider, $socialUser));
     }
 
@@ -190,32 +199,30 @@ class SocialAuthService
     }
 
     /**
-     * @return array{User, bool}
+     * @return array{?User, bool}
      */
     private function findOrCreateUser(string $provider, SocialiteUser $socialUser, ?string $organizationSlug): array
     {
-        $user = $this->findExistingUser($provider, $socialUser);
+        $resolution = $this->identities->resolve($provider, $socialUser);
 
-        if ($user === null) {
+        if ($resolution->refusesEmailMatch()) {
+            return [null, false];
+        }
+
+        if ($resolution->user === null) {
             return [$this->createUserFromSocial($provider, $socialUser, $organizationSlug), true];
         }
 
-        if (! $this->isLinkedTo($user, $provider, $socialUser) && $user->requiresMfa()) {
-            return [$user, false];
+        if (! $resolution->linked && $resolution->user->requiresMfa()) {
+            return [$resolution->user, false];
         }
 
-        return [$this->connectProvider($user, $provider, $socialUser), true];
-    }
-
-    private function findExistingUser(string $provider, SocialiteUser $socialUser): ?User
-    {
-        return User::findBySocialProvider($provider, $socialUser->getId())
-            ?? User::where('email', $socialUser->getEmail())->first();
+        return [$this->connectProvider($resolution->user, $provider, $socialUser), true];
     }
 
     private function isLinkedTo(User $user, string $provider, SocialiteUser $socialUser): bool
     {
-        return $user->provider === $provider && (string) $user->provider_id === (string) $socialUser->getId();
+        return $this->identities->linkedUser($provider, $socialUser)?->is($user) ?? false;
     }
 
     /**
@@ -252,7 +259,7 @@ class SocialAuthService
                 'nickname' => $socialUser->getNickname(),
                 'raw' => $socialUser->getRaw(),
             ],
-            'email_verified_at' => now(),
+            'email_verified_at' => $this->identities->providerVouchesForEmail($provider, $socialUser) ? now() : null,
             'is_active' => true,
         ];
 
@@ -284,7 +291,7 @@ class SocialAuthService
     /**
      * Update existing user with fresh social data
      */
-    private function updateUserFromSocial(User $user, SocialiteUser $socialUser): User
+    private function updateUserFromSocial(User $user, string $provider, SocialiteUser $socialUser): User
     {
         $user->update([
             'name' => $socialUser->getName(),
@@ -304,7 +311,7 @@ class SocialAuthService
         SocialAccount::updateOrCreate(
             [
                 'user_id' => $user->id,
-                'provider' => $user->provider,
+                'provider' => $provider,
             ],
             [
                 'provider_id' => $socialUser->getId(),

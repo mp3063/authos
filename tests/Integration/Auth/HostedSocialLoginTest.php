@@ -283,7 +283,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
 
         $this->withSession(['url.intended' => $returnTo])->get('/login')->assertOk()->assertDontSee('/auth/social/');
         $state = $this->startSocialSignIn($returnTo);
-        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email, ['email_verified' => true]);
 
         $response = $this->get($this->callbackUrl($state));
 
@@ -298,7 +298,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $owner->unsetRelation('roles')->unsetRelation('permissions');
         $state = $this->stateFromProviderRedirect($this->get('/auth/social/google'));
-        $this->signInThroughFakedSocialiteAs('google', 'google-owner', $owner->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-owner', $owner->email, ['email_verified' => true]);
 
         $response = $this->get($this->callbackUrl($state, ['return_to' => $this->authorizeUrl()]));
 

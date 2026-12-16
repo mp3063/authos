@@ -235,7 +235,7 @@ class SocialAuthServiceTest extends TestCase
         $this->mockSocialiteUser->shouldReceive('getEmail')->andReturn('john@example.com');
         $this->mockSocialiteUser->shouldReceive('getAvatar')->andReturn('https://example.com/avatar.jpg');
         $this->mockSocialiteUser->shouldReceive('getNickname')->andReturn('johndoe');
-        $this->mockSocialiteUser->shouldReceive('getRaw')->andReturn(['id' => '12345', 'name' => 'John Doe']);
+        $this->mockSocialiteUser->shouldReceive('getRaw')->andReturn(['id' => '12345', 'name' => 'John Doe', 'email_verified' => true]);
         $this->mockSocialiteUser->token = 'access_token_123';
         $this->mockSocialiteUser->refreshToken = 'refresh_token_123';
     }

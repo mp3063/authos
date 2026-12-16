@@ -38,6 +38,25 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_writes_nothing_when_refusing_an_email_match_the_provider_did_not_verify(): void
+    {
+        Config::set('services.facebook', ['client_id' => 'facebook-client', 'client_secret' => 'secret', 'redirect' => 'http://localhost/callback']);
+        $user = User::factory()->withMfa()->forOrganization(Organization::factory()->create())->create();
+        $usersBefore = User::count();
+        $this->signInThroughFakedSocialiteAs('facebook', 'facebook-attacker', $user->email);
+
+        $response = $this->getJson('/api/v1/auth/social/facebook/callback');
+
+        $response->assertStatus(409)
+            ->assertJsonPath('error', 'email_taken')
+            ->assertJsonMissingPath('challenge_token');
+        $this->assertSame($usersBefore, User::count());
+        $this->assertDatabaseCount('social_accounts', 0);
+        $this->assertDatabaseCount('oauth_access_tokens', 0);
+        $this->assertNull($user->fresh()->provider_id);
+    }
+
+    #[Test]
     public function it_still_signs_in_an_mfa_user_through_an_existing_link(): void
     {
         $user = User::factory()->withMfa()->forOrganization(Organization::factory()->create())->create([
@@ -113,7 +132,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
     public function it_does_not_link_a_provider_when_the_web_path_refuses_a_user_without_panel_access(): void
     {
         $user = User::factory()->forOrganization(Organization::factory()->create())->create();
-        $this->signInThroughFakedSocialiteAs('google', 'google-member', $user->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-member', $user->email, ['email_verified' => true]);
 
         $response = $this->get('/auth/social/google/callback');
 

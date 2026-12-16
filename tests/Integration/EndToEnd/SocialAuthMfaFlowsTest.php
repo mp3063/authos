@@ -276,7 +276,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
             'two_factor_confirmed_at' => now(),
             'mfa_methods' => ['totp'],
         ]);
-        $this->signInThroughFakedSocialiteAs('google', 'google-mfa-owner', $owner->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-mfa-owner', $owner->email, ['email_verified' => true]);
 
         $response = $this->get('/auth/social/google/callback');
 
@@ -295,7 +295,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
             'mfa_methods' => ['totp'],
         ]);
         $usersBefore = User::count();
-        $this->signInThroughFakedSocialiteAs('google', 'google-unlinked-mfa-owner', $owner->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-unlinked-mfa-owner', $owner->email, ['email_verified' => true]);
 
         $response = $this->get('/auth/social/google/callback');
 
@@ -311,7 +311,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
     public function it_still_signs_in_a_social_web_user_without_any_mfa_requirement(): void
     {
         $owner = $this->panelOwner();
-        $this->signInThroughFakedSocialiteAs('google', 'google-plain-owner', $owner->email);
+        $this->signInThroughFakedSocialiteAs('google', 'google-plain-owner', $owner->email, ['email_verified' => true]);
 
         $response = $this->get('/auth/social/google/callback');
 
