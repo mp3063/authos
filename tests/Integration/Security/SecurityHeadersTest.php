@@ -124,7 +124,7 @@ class SecurityHeadersTest extends IntegrationTestCase
     public function hosted_login_csp_allows_the_vite_dev_server_when_hot(): void
     {
         $hotFile = tempnam(sys_get_temp_dir(), 'hot');
-        file_put_contents($hotFile, "http://[::1]:5174\n");
+        file_put_contents($hotFile, "http://127.0.0.1:5174\n");
         $this->fakeViteHotFile($hotFile);
 
         try {
@@ -133,10 +133,28 @@ class SecurityHeadersTest extends IntegrationTestCase
             unlink($hotFile);
         }
 
-        $this->assertContains('http://[::1]:5174', $directives['script-src']);
-        $this->assertContains('http://[::1]:5174', $directives['style-src']);
-        $this->assertContains('http://[::1]:5174', $directives['connect-src']);
-        $this->assertContains('ws://[::1]:5174', $directives['connect-src']);
+        $this->assertContains('http://127.0.0.1:5174', $directives['script-src']);
+        $this->assertContains('http://127.0.0.1:5174', $directives['style-src']);
+        $this->assertContains('http://127.0.0.1:5174', $directives['connect-src']);
+        $this->assertContains('ws://127.0.0.1:5174', $directives['connect-src']);
+    }
+
+    #[Test]
+    public function hosted_login_csp_skips_an_ipv6_vite_dev_server(): void
+    {
+        $hotFile = tempnam(sys_get_temp_dir(), 'hot');
+        file_put_contents($hotFile, "http://[::1]:5173\n");
+        $this->fakeViteHotFile($hotFile);
+
+        try {
+            $csp = $this->get('/login')->assertOk()->headers->get('Content-Security-Policy');
+        } finally {
+            unlink($hotFile);
+        }
+
+        $this->assertSame(["'self'"], $this->cspDirectives($csp)['connect-src']);
+        $this->assertStringNotContainsString('[::1]', $csp);
+        $this->assertStringNotContainsString(':5173', $csp);
     }
 
     #[Test]
@@ -165,9 +183,12 @@ class SecurityHeadersTest extends IntegrationTestCase
     private function assertAdminCsp(?string $csp): void
     {
         $this->assertNotNull($csp);
-        $this->assertStringContainsString("'nonce-", $csp);
-        $this->assertStringContainsString("'unsafe-eval'", $csp);
-        $this->assertStringContainsString("style-src-attr 'unsafe-inline'", $csp);
+        $directives = $this->cspDirectives($csp);
+        $this->assertSame(["'self'", "'unsafe-inline'"], array_slice($directives['style-src'], 0, 2));
+        $this->assertStringNotContainsString("'nonce-", implode(' ', $directives['style-src']));
+        $this->assertArrayNotHasKey('style-src-attr', $directives);
+        $this->assertStringStartsWith("'nonce-", $directives['script-src'][1]);
+        $this->assertContains("'unsafe-eval'", $directives['script-src']);
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
     }
 

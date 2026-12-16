@@ -97,8 +97,7 @@ class SecurityHeaders
             $csp = [
                 "default-src 'self'",
                 "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'{$dev['assets']}",
-                "style-src 'self' 'nonce-{$nonce}'{$dev['assets']}",
-                "style-src-attr 'unsafe-inline'",
+                "style-src 'self' 'unsafe-inline'{$dev['assets']}",
                 "img-src 'self' data: https:",
                 "font-src 'self' data:",
                 "connect-src 'self'{$dev['connect']}",
@@ -133,7 +132,7 @@ class SecurityHeaders
 
         $url = parse_url(trim((string) file_get_contents(Vite::hotFile())));
 
-        if (! is_array($url) || ! in_array($url['scheme'] ?? null, ['http', 'https'], true) || ! isset($url['host'])) {
+        if (! is_array($url) || ! in_array($url['scheme'] ?? null, ['http', 'https'], true) || ! isset($url['host']) || str_starts_with($url['host'], '[')) {
             return null;
         }
 
