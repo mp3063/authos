@@ -282,6 +282,14 @@ class MfaVerificationController extends Controller
 
     private function issueTokens(Request $request, User $user): JsonResponse
     {
+        if (! $user->is_active) {
+            return response()->json([
+                'message' => 'Account is inactive',
+                'error' => 'account_inactive',
+                'error_description' => 'This account has been deactivated.',
+            ], 403);
+        }
+
         $scopes = ['openid', 'profile', 'email'];
         $tokenResult = $user->createToken('API Access Token', $scopes);
         $token = $tokenResult->token;

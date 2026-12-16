@@ -11,6 +11,7 @@ use App\Models\User;
 use App\OAuth\IdTokenClaims;
 use App\OAuth\IdTokenResponse;
 use App\OAuth\OidcAuthCodeRepository;
+use App\OAuth\RefreshTokenRepository;
 use App\Observers\ApplicationObserver;
 use App\Observers\OrganizationObserver;
 use App\Observers\UserObserver;
@@ -33,6 +34,7 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Fortify;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Passport\Bridge\AuthCodeRepository;
+use Laravel\Passport\Bridge\RefreshTokenRepository as PassportRefreshTokenRepository;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
@@ -59,6 +61,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(ClientRepository::class, \App\OAuth\ClientRepository::class);
         $this->app->bind(AuthCodeRepository::class, OidcAuthCodeRepository::class);
+        $this->app->bind(PassportRefreshTokenRepository::class, RefreshTokenRepository::class);
         Passport::useAuthorizationServerResponseType(new IdTokenResponse(app(IdTokenClaims::class)));
 
         // Performance optimization services

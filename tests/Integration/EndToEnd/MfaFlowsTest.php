@@ -226,6 +226,31 @@ class MfaFlowsTest extends EndToEndTestCase
         ])->assertStatus(401)->assertJsonPath('error', 'invalid_grant')->assertJsonMissingPath('access_token');
     }
 
+    public function test_mfa_verification_refuses_a_user_deactivated_after_the_password_step(): void
+    {
+        $user = $this->regularUser;
+        $this->setupUserMfa($user);
+
+        $loginResponse = $this->postJson('/api/v1/auth/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertStatus(202);
+
+        $user->update(['is_active' => false]);
+
+        $this->postJson('/api/v1/auth/mfa/verify', [
+            'challenge_token' => $loginResponse->json('challenge_token'),
+            'totp_code' => $this->totpCodeFor($user->fresh()),
+        ])->assertStatus(403)
+            ->assertExactJson([
+                'message' => 'Account is inactive',
+                'error' => 'account_inactive',
+                'error_description' => 'This account has been deactivated.',
+            ]);
+
+        $this->assertDatabaseMissing('oauth_access_tokens', ['user_id' => $user->id]);
+    }
+
     /**
      * Test MFA requirements based on user configuration
      */
