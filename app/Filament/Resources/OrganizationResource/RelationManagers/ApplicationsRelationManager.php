@@ -4,6 +4,7 @@ namespace App\Filament\Resources\OrganizationResource\RelationManagers;
 
 use App\Filament\Resources\ApplicationResource;
 use App\Models\Application;
+use App\Rules\RedirectUri;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -34,6 +35,7 @@ class ApplicationsRelationManager extends RelationManager
 
                 Forms\Components\TagsInput::make('redirect_uris')
                     ->placeholder('https://example.com/callback')
+                    ->nestedRecursiveRules([new RedirectUri(false)])
                     ->helperText('Enter valid redirect URIs for OAuth flows'),
 
                 Forms\Components\TagsInput::make('allowed_origins')

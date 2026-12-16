@@ -2,11 +2,13 @@
 
 namespace Tests\Integration\Applications;
 
+use App\Filament\Resources\ApplicationResource\Pages\CreateApplication;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
 use Tests\Integration\IntegrationTestCase;
@@ -578,5 +580,55 @@ class ApplicationCrudTest extends IntegrationTestCase
         // ASSERT: Validation enforces maximum
         $tooManyResponse->assertStatus(422)
             ->assertJsonPath('errors.redirect_uris.0', 'The redirect uris field must not have more than 10 items.');
+    }
+
+    #[Test]
+    public function it_accepts_a_custom_scheme_for_a_public_client(): void
+    {
+        $this->actingAsApiUserWithToken($this->user)
+            ->postJson('/api/v1/applications', $this->applicationPayload(['redirect_uris' => ['com.example.app:/oauth/cb'], 'settings' => ['client_type' => 'public']]))
+            ->assertStatus(201);
+    }
+
+    #[Test]
+    public function it_refuses_a_custom_scheme_for_a_confidential_client(): void
+    {
+        $response = $this->actingAsApiUserWithToken($this->user)
+            ->postJson('/api/v1/applications', $this->applicationPayload(['redirect_uris' => ['com.example.app:/oauth/cb'], 'settings' => ['client_type' => 'confidential']]));
+
+        $response->assertStatus(422);
+        $this->assertArrayHasKey('redirect_uris.0', $response->json('errors'));
+    }
+
+    #[Test]
+    public function it_refuses_a_fragment_in_a_post_logout_uri(): void
+    {
+        $response = $this->actingAsApiUserWithToken($this->user)
+            ->postJson('/api/v1/applications', $this->applicationPayload([
+                'redirect_uris' => ['https://app.example.com/cb'],
+                'post_logout_redirect_uris' => ['https://app.example.com/bye#x'],
+            ]));
+
+        $response->assertStatus(422);
+        $this->assertSame(
+            'The post_logout_redirect_uris.0 field must not contain a fragment.',
+            $response->json('errors')['post_logout_redirect_uris.0'][0]
+        );
+    }
+
+    #[Test]
+    public function it_refuses_a_javascript_redirect_uri_in_the_panel(): void
+    {
+        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'web'), 'web');
+
+        Livewire::test(CreateApplication::class)
+            ->fillForm([
+                'name' => 'Panel App',
+                'redirect_uris' => ['javascript:alert(1)'],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['redirect_uris.0']);
+
+        $this->assertDatabaseMissing('oauth_clients', ['name' => 'Panel App']);
     }
 }

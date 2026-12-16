@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedApplications;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
+use App\Rules\RedirectUri;
 use App\Services\AuthenticationLogService;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -118,9 +119,9 @@ class ApplicationController extends BaseController
                 : ['sometimes', Rule::in([$caller->organization_id])],
             'name' => 'required|string|max:255',
             'redirect_uris' => 'required|array|min:1|max:10',
-            'redirect_uris.*' => 'required|url|max:2048',
+            'redirect_uris.*' => ['required', new RedirectUri($request->input('settings.client_type') === 'public')],
             'post_logout_redirect_uris' => 'sometimes|array|max:10',
-            'post_logout_redirect_uris.*' => 'required|url|max:2048',
+            'post_logout_redirect_uris.*' => ['required', new RedirectUri($request->input('settings.client_type') === 'public')],
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
             'allowed_grant_types' => ['required', 'array', $this->publicClientGrantRule($request->input('settings.client_type') === 'public')],
@@ -188,9 +189,9 @@ class ApplicationController extends BaseController
             'name' => 'sometimes|string|max:255',
             'description' => 'sometimes|string|max:1000',
             'redirect_uris' => 'sometimes|array|min:1|max:10',
-            'redirect_uris.*' => 'required|url|max:2048',
+            'redirect_uris.*' => ['required', new RedirectUri($application->isPublicClient())],
             'post_logout_redirect_uris' => 'sometimes|array|max:10',
-            'post_logout_redirect_uris.*' => 'required|url|max:2048',
+            'post_logout_redirect_uris.*' => ['required', new RedirectUri($application->isPublicClient())],
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
             'allowed_grant_types' => ['sometimes', 'array', $this->publicClientGrantRule($application->isPublicClient())],
