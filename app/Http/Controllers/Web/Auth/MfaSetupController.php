@@ -16,6 +16,8 @@ use Illuminate\Http\Response;
 
 class MfaSetupController extends Controller
 {
+    public const int MAX_ATTEMPTS = 5;
+
     public function __construct(
         protected TotpEnrollment $enrollment,
         protected WebSignIn $webSignIn,
@@ -61,6 +63,16 @@ class MfaSetupController extends Controller
         $recoveryCodes = $this->enrollment->confirm($user, $validated['code']);
 
         if ($recoveryCodes === null) {
+            $attempts = (int) $request->session()->get('login.mfa_setup_attempts', 0) + 1;
+
+            if ($attempts >= self::MAX_ATTEMPTS) {
+                $this->forgetSetup($request);
+
+                return redirect()->route('login')->withErrors(['email' => 'Too many invalid codes. Please sign in again.']);
+            }
+
+            $request->session()->put('login.mfa_setup_attempts', $attempts);
+
             return back()->withErrors(['code' => 'The verification code is invalid.']);
         }
 
@@ -79,6 +91,10 @@ class MfaSetupController extends Controller
 
     private function pendingUser(Request $request): ?User
     {
+        if ((int) $request->session()->get('login.mfa_setup_expires_at', 0) < now()->timestamp) {
+            return null;
+        }
+
         $user = User::find($request->session()->get('login.mfa_setup_user_id'));
 
         return $user?->mustSetUpMfa() ? $user : null;
@@ -86,7 +102,13 @@ class MfaSetupController extends Controller
 
     private function forgetSetup(Request $request): void
     {
-        $request->session()->forget(['login.mfa_setup_user_id', 'login.mfa_setup_begun', 'login.remember']);
+        $request->session()->forget([
+            'login.mfa_setup_user_id',
+            'login.mfa_setup_begun',
+            'login.mfa_setup_expires_at',
+            'login.mfa_setup_attempts',
+            'login.remember',
+        ]);
     }
 
     /**

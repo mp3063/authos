@@ -133,6 +133,59 @@ class HostedMfaSetupTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_sends_a_setup_older_than_ten_minutes_back_to_login(): void
+    {
+        $user = $this->userWhoMustEnrol();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
+        $this->get('/mfa/setup')->assertOk();
+
+        $this->travel(11)->minutes();
+
+        $this->get('/mfa/setup')->assertRedirect(route('login'));
+        $response = $this->post('/mfa/setup', ['code' => $this->totpCodeFor($user->fresh())]);
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHasErrors(['email' => 'Your sign-in has expired. Please sign in again.']);
+        $this->assertGuest('web');
+        $this->assertFalse($user->fresh()->hasMfaEnabled());
+        $this->assertNull(session('login.mfa_setup_user_id'));
+    }
+
+    #[Test]
+    public function it_ends_the_setup_after_five_wrong_codes(): void
+    {
+        $user = $this->userWhoMustEnrol();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
+        $this->get('/mfa/setup')->assertOk();
+
+        foreach (range(1, 4) as $attempt) {
+            $this->from('/mfa/setup')->post('/mfa/setup', ['code' => '000000'])->assertRedirect('/mfa/setup');
+        }
+        $this->from('/mfa/setup')->post('/mfa/setup', ['code' => '000000'])->assertRedirect(route('login'));
+
+        $this->assertNull(session('login.mfa_setup_user_id'));
+        $this->assertNull(session('login.mfa_setup_attempts'));
+        $response = $this->post('/mfa/setup', ['code' => $this->totpCodeFor($user->fresh())]);
+        $response->assertRedirect(route('login'));
+        $this->assertGuest('web');
+        $this->assertFalse($user->fresh()->hasMfaEnabled());
+    }
+
+    #[Test]
+    public function it_still_accepts_a_correct_code_within_ten_minutes(): void
+    {
+        $user = $this->userWhoMustEnrol();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
+        $this->get('/mfa/setup')->assertOk();
+        $this->from('/mfa/setup')->post('/mfa/setup', ['code' => '000000']);
+
+        $this->travel(9)->minutes();
+
+        $this->post('/mfa/setup', ['code' => $this->totpCodeFor($user->fresh())])->assertOk()->assertViewIs('auth.mfa-setup');
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertTrue($user->fresh()->hasMfaEnabled());
+    }
+
+    #[Test]
     public function it_keeps_the_api_mfa_setup_contract(): void
     {
         $user = User::factory()->create(['mfa_methods' => null]);

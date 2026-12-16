@@ -15,6 +15,8 @@ class WebSignIn
 
     public const string DEACTIVATED_MESSAGE = 'This account has been deactivated.';
 
+    public const int MFA_SETUP_MINUTES = 10;
+
     public function signIn(Request $request, User $user, bool $remember): bool
     {
         if (self::isDeactivated($user)) {
@@ -48,6 +50,8 @@ class WebSignIn
         $request->session()->forget('login.mfa_setup_begun');
         $request->session()->put([
             'login.mfa_setup_user_id' => $user->id,
+            'login.mfa_setup_expires_at' => now()->addMinutes(self::MFA_SETUP_MINUTES)->timestamp,
+            'login.mfa_setup_attempts' => 0,
             'login.remember' => $remember,
         ]);
     }
