@@ -3,12 +3,14 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Auth\ExistingTotpAuthentication;
+use App\Filament\Forms\JsonEncodedNestedValuesStateCast;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetPermissionContext;
+use Filament\Forms\Components\KeyValue;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -26,6 +28,11 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
 {
+    public function boot(): void
+    {
+        KeyValue::configureUsing(fn (KeyValue $field): KeyValue => $field->stateCast(app(JsonEncodedNestedValuesStateCast::class)));
+    }
+
     public function panel(Panel $panel): Panel
     {
         try {
