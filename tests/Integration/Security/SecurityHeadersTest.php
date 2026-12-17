@@ -193,6 +193,21 @@ class SecurityHeadersTest extends IntegrationTestCase
         $this->assertStringStartsWith("'nonce-", $directives['script-src'][1]);
         $this->assertContains("'unsafe-eval'", $directives['script-src']);
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
+        $this->assertSame([
+            "'self'",
+            'data:',
+            'https://ui-avatars.com',
+            'https://*.googleusercontent.com',
+            'https://avatars.githubusercontent.com',
+            'https://*.fbsbx.com',
+            'https://*.fbcdn.net',
+            'https://pbs.twimg.com',
+            'https://abs.twimg.com',
+            'https://media.licdn.com',
+            'https://secure.gravatar.com',
+            'https://cdn.auth0.com',
+        ], $directives['img-src']);
+        $this->assertNotContains('https:', $directives['img-src']);
     }
 
     private function fakeViteHotFile(string $path): void

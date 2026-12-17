@@ -98,7 +98,7 @@ class SecurityHeaders
                 "default-src 'self'",
                 "script-src 'self' 'nonce-{$nonce}' 'unsafe-eval'{$dev['assets']}",
                 "style-src 'self' 'unsafe-inline'{$dev['assets']}",
-                "img-src 'self' data: https:",
+                "img-src 'self' data: https://ui-avatars.com https://*.googleusercontent.com https://avatars.githubusercontent.com https://*.fbsbx.com https://*.fbcdn.net https://pbs.twimg.com https://abs.twimg.com https://media.licdn.com https://secure.gravatar.com https://cdn.auth0.com",
                 "font-src 'self' data:",
                 "connect-src 'self'{$dev['connect']}",
                 "frame-ancestors 'none'",
