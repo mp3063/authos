@@ -198,13 +198,7 @@ class SocialAuthService
 
     public function findLinkedUser(string $provider): ?User
     {
-        [$socialUser] = $this->receiveProviderUser($provider);
-
-        return SocialAccount::query()
-            ->where('provider', $provider)
-            ->where('provider_id', (string) $socialUser->getId())
-            ->first()
-            ?->user;
+        return $this->identities->linkedUser($provider, $this->receiveProviderUser($provider)[0]);
     }
 
     public function connectProvider(User $user, string $provider, SocialiteUser $socialUser): User

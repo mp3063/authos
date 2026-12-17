@@ -196,6 +196,20 @@ class HostedSocialLoginTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_signs_in_a_user_linked_only_through_the_legacy_provider_columns(): void
+    {
+        $authorizeUrl = $this->authorizeUrl();
+        $user = User::factory()->create(['provider' => 'google', 'provider_id' => 'google-legacy']);
+        $state = $this->startSocialSignIn($authorizeUrl);
+        $this->signInThroughFakedSocialiteAs('google', 'google-legacy', $user->email);
+
+        $response = $this->get($this->callbackUrl($state));
+
+        $response->assertRedirect($authorizeUrl);
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    #[Test]
     public function it_refuses_a_deactivated_account_on_social_sign_in(): void
     {
         $user = $this->linkedUser(User::factory()->create(['is_active' => false]));
