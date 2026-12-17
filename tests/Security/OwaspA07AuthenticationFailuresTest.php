@@ -3,14 +3,17 @@
 namespace Tests\Security;
 
 use App\Models\AccountLockout;
+use App\Models\Application;
 use App\Models\FailedLoginAttempt;
 use App\Models\IpBlocklist;
 use App\Models\Organization;
+use App\Models\SecurityIncident;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -64,12 +67,12 @@ class OwaspA07AuthenticationFailuresTest extends TestCase
         $this->assertContains($lastResponse->status(), [429, 403, 404, 401, 422]);
 
         // Verify failed attempts were recorded (only 3, because lockout kicks in after that)
-        $failedAttempts = \App\Models\FailedLoginAttempt::where('email', $this->user->email)->count();
+        $failedAttempts = FailedLoginAttempt::where('email', $this->user->email)->count();
         $this->assertGreaterThanOrEqual(3, $failedAttempts, 'Failed login attempts should be recorded');
 
         // Verify account lockout was created (happens at 3 attempts, before brute force threshold)
         // Active lockout: unlocked_at is null AND (unlock_at is null OR unlock_at > now)
-        $lockout = \App\Models\AccountLockout::where('user_id', $this->user->id)
+        $lockout = AccountLockout::where('user_id', $this->user->id)
             ->whereNull('unlocked_at')
             ->where(function ($q) {
                 $q->whereNull('unlock_at')
@@ -164,7 +167,7 @@ class OwaspA07AuthenticationFailuresTest extends TestCase
         }
 
         // Should detect credential stuffing
-        $incident = \App\Models\SecurityIncident::where('type', 'credential_stuffing')->first();
+        $incident = SecurityIncident::where('type', 'credential_stuffing')->first();
 
         if (! $incident) {
             $this->markTestSkipped('Credential stuffing detection not implemented');
@@ -192,8 +195,8 @@ class OwaspA07AuthenticationFailuresTest extends TestCase
         }
 
         // Debug: Check what was created
-        $failedAttempts = \App\Models\FailedLoginAttempt::count();
-        $uniqueEmails = \App\Models\FailedLoginAttempt::distinct('email')->count('email');
+        $failedAttempts = FailedLoginAttempt::count();
+        $uniqueEmails = FailedLoginAttempt::distinct('email')->count('email');
 
         // IP should be blocked (threshold is 10 unique emails)
         $ipBlock = IpBlocklist::where('ip_address', '127.0.0.1')
@@ -312,7 +315,7 @@ class OwaspA07AuthenticationFailuresTest extends TestCase
     public function it_validates_mfa_enforcement_for_admins()
     {
         // First check if the role exists
-        $role = \Spatie\Permission\Models\Role::where('name', 'Organization Admin')
+        $role = Role::where('name', 'Organization Admin')
             ->where('organization_id', $this->organization->id)
             ->first();
 
@@ -561,7 +564,7 @@ class OwaspA07AuthenticationFailuresTest extends TestCase
     #[Test]
     public function it_validates_oauth_client_authentication()
     {
-        $app = \App\Models\Application::factory()->create([
+        $app = Application::factory()->create([
             'organization_id' => $this->organization->id,
         ]);
 

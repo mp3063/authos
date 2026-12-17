@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\UserResource\Pages;
 
 use App\Filament\Resources\UserResource;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateUser extends CreateRecord
@@ -16,7 +17,7 @@ class CreateUser extends CreateRecord
 
     protected function afterCreate(): void
     {
-        \Filament\Notifications\Notification::make()
+        Notification::make()
             ->title('User created successfully')
             ->body('The user account has been created and is ready to use.')
             ->success()

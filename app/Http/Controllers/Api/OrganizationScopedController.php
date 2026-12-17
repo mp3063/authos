@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Organization;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 /**
@@ -44,7 +45,7 @@ abstract class OrganizationScopedController extends BaseApiController
     /**
      * Get query builder scoped to organization
      */
-    protected function getOrganizationScopedQuery(string $model, Organization $organization): \Illuminate\Database\Eloquent\Builder
+    protected function getOrganizationScopedQuery(string $model, Organization $organization): Builder
     {
         return $model::where('organization_id', $organization->id);
     }
@@ -62,7 +63,7 @@ abstract class OrganizationScopedController extends BaseApiController
     /**
      * Apply organization filters to query
      */
-    protected function applyOrganizationFilters(\Illuminate\Database\Eloquent\Builder $query, Organization $organization): \Illuminate\Database\Eloquent\Builder
+    protected function applyOrganizationFilters(Builder $query, Organization $organization): Builder
     {
         if (! $this->isSuperAdmin()) {
             $query->where('organization_id', $organization->id);

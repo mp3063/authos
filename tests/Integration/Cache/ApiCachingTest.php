@@ -5,6 +5,7 @@ namespace Tests\Integration\Cache;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -54,7 +55,7 @@ class ApiCachingTest extends IntegrationTestCase
         ], 'User', 'api');
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_caches_api_endpoint_responses(): void
     {
         // ARRANGE: Clear cache and authenticate
@@ -93,7 +94,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertEquals($response1->json(), $response2->json());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_invalidates_cache_on_data_update(): void
     {
         // ARRANGE: Create initial cached response
@@ -131,7 +132,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertNotNull($response3->headers->get('X-Cache-Key'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_respects_cache_ttl_configuration(): void
     {
         // ARRANGE: Clear cache
@@ -162,7 +163,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertNotNull(Cache::get($cacheKey));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_generates_unique_cache_keys_for_different_requests(): void
     {
         // ARRANGE: Clear cache
@@ -203,7 +204,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertStringContainsString('api_cache:', $key3);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_isolates_cache_by_organization(): void
     {
         // ARRANGE: Clear cache
@@ -258,7 +259,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertTrue(true, 'Cache isolation verified through different cache keys');
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_supports_cache_warming_for_common_endpoints(): void
     {
         // ARRANGE: Clear cache
@@ -297,7 +298,7 @@ class ApiCachingTest extends IntegrationTestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_does_not_cache_non_get_requests(): void
     {
         // ARRANGE: Prepare user data for POST request
@@ -334,7 +335,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertNull($deleteResponse->headers->get('X-Cache'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_includes_user_permissions_in_cache_key(): void
     {
         // ARRANGE: Create two users with different permissions
@@ -392,7 +393,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertEquals($regularKey, $regularResponse2->headers->get('X-Cache-Key'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_skips_caching_for_excluded_endpoints(): void
     {
         // ARRANGE: Clear cache
@@ -420,7 +421,7 @@ class ApiCachingTest extends IntegrationTestCase
         $this->assertNull($profileResponse2->headers->get('X-Cache-Key'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_caches_only_successful_responses(): void
     {
         // ARRANGE: Clear cache

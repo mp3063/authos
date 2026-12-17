@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Services\WebhookDeliveryService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\Group;
@@ -117,7 +118,7 @@ class WebhookRetryFlowTest extends IntegrationTestCase
         // ARRANGE: Mock connection timeout (status 0)
         Http::fake([
             'example.com/*' => function () {
-                throw new \Illuminate\Http\Client\ConnectionException('Connection timeout');
+                throw new ConnectionException('Connection timeout');
             },
         ]);
 

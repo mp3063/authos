@@ -10,6 +10,7 @@ use App\Notifications\AccountUnlockedNotification;
 use App\Services\Security\AccountLockoutService;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -51,7 +52,7 @@ class ProgressiveLockoutTest extends IntegrationTestCase
         $this->lockoutService = app(AccountLockoutService::class);
 
         // Create Super Admin role to prevent notification errors
-        \Spatie\Permission\Models\Role::firstOrCreate([
+        Role::firstOrCreate([
             'name' => 'Super Admin',
             'guard_name' => 'web',
             'organization_id' => null,

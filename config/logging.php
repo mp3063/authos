@@ -1,5 +1,6 @@
 <?php
 
+use App\Logging\JsonFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -179,7 +180,7 @@ return [
             'level' => 'info',
             'days' => env('LOG_AUDIT_DAYS', 90),
             'replace_placeholders' => true,
-            'tap' => [App\Logging\JsonFormatter::class],
+            'tap' => [JsonFormatter::class],
         ],
 
         'null' => [

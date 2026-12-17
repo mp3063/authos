@@ -1,9 +1,15 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\AuthorizationServiceProvider;
+use App\Providers\EventServiceProvider;
+use App\Providers\Filament\AdminPanelProvider;
+use App\Providers\TestingServiceProvider;
+
 return [
-    App\Providers\TestingServiceProvider::class, // Must be first to override SQLite connection
-    App\Providers\AppServiceProvider::class,
-    App\Providers\AuthorizationServiceProvider::class,
-    App\Providers\EventServiceProvider::class,
-    App\Providers\Filament\AdminPanelProvider::class,
+    TestingServiceProvider::class, // Must be first to override SQLite connection
+    AppServiceProvider::class,
+    AuthorizationServiceProvider::class,
+    EventServiceProvider::class,
+    AdminPanelProvider::class,
 ];

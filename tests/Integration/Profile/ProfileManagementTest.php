@@ -2,10 +2,12 @@
 
 namespace Tests\Integration\Profile;
 
+use App\Http\Controllers\Api\ProfileController;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -20,7 +22,7 @@ use Tests\Integration\IntegrationTestCase;
  * - Preferences management
  * - Account deletion
  *
- * @see \App\Http\Controllers\Api\ProfileController
+ * @see ProfileController
  */
 class ProfileManagementTest extends IntegrationTestCase
 {
@@ -52,7 +54,7 @@ class ProfileManagementTest extends IntegrationTestCase
         Storage::fake('public');
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_view_own_profile(): void
     {
         // ARRANGE: Authenticated user
@@ -89,7 +91,7 @@ class ProfileManagementTest extends IntegrationTestCase
         $this->assertNotNull($data['organization']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_update_profile_information(): void
     {
         // ARRANGE: Authenticated user with updated data
@@ -135,7 +137,7 @@ class ProfileManagementTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_upload_avatar(): void
     {
         // ARRANGE: Create fake image file
@@ -163,7 +165,7 @@ class ProfileManagementTest extends IntegrationTestCase
         $this->assertStringContainsString('avatars/', $this->user->avatar);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_remove_avatar(): void
     {
         // ARRANGE: User with existing avatar
@@ -191,7 +193,7 @@ class ProfileManagementTest extends IntegrationTestCase
         Storage::disk('public')->assertMissing($avatarPath);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function email_change_resets_verification_status(): void
     {
         // ARRANGE: Verified user changing email
@@ -218,7 +220,7 @@ class ProfileManagementTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_change_password(): void
     {
         // ARRANGE: User with current password
@@ -257,7 +259,7 @@ class ProfileManagementTest extends IntegrationTestCase
         $this->assertEquals(0, $this->user->tokens()->count());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function password_change_rejects_incorrect_current_password(): void
     {
         // ARRANGE: Wrong current password
@@ -281,7 +283,7 @@ class ProfileManagementTest extends IntegrationTestCase
         $this->assertTrue(Hash::check('password123', $this->user->password));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_update_preferences(): void
     {
         // ARRANGE: Updated preferences
@@ -315,7 +317,7 @@ class ProfileManagementTest extends IntegrationTestCase
         $this->assertFalse($this->user->profile['preferences']['marketing_emails']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_view_preferences(): void
     {
         // ARRANGE: User with preferences
@@ -348,7 +350,7 @@ class ProfileManagementTest extends IntegrationTestCase
         $this->assertTrue($data['security_alerts']); // Default value
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function avatar_upload_validates_file_type_and_size(): void
     {
         // ARRANGE: Invalid file (too large and wrong type)
@@ -369,7 +371,7 @@ class ProfileManagementTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function profile_update_validates_input(): void
     {
         // ARRANGE: Invalid email format
@@ -398,7 +400,7 @@ class ProfileManagementTest extends IntegrationTestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_can_view_security_settings(): void
     {
         // ARRANGE: Create some tokens/sessions
@@ -428,7 +430,7 @@ class ProfileManagementTest extends IntegrationTestCase
         $this->assertIsArray($data['recent_logins']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function unauthorized_user_cannot_access_profile(): void
     {
         // ARRANGE: No authentication

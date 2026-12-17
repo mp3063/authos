@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Laravel\Passport\Token;
 
 class AlertingService
 {
@@ -120,7 +121,7 @@ class AlertingService
     {
         try {
             // Check for unusually high number of token revocations
-            $recentRevocations = \Laravel\Passport\Token::where('revoked', true)
+            $recentRevocations = Token::where('revoked', true)
                 ->where('updated_at', '>', now()->subHour())
                 ->count();
 

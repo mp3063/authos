@@ -6,9 +6,11 @@ use App\Models\FailedLoginAttempt;
 use App\Models\IpBlocklist;
 use App\Models\SecurityIncident;
 use App\Models\User;
+use App\Services\Security\IntrusionDetectionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -39,7 +41,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
 
         // Create Super Admin role to prevent notification errors
         // This is needed because SecurityIncidentService tries to notify Super Admins
-        \Spatie\Permission\Models\Role::firstOrCreate([
+        Role::firstOrCreate([
             'name' => 'Super Admin',
             'guard_name' => 'web',
             'organization_id' => null,
@@ -66,7 +68,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         }
 
         // Use service to detect
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
         $detected = $service->detectBruteForce('victim@example.com', '192.168.1.99');
 
         // ASSERT: Detection successful
@@ -107,7 +109,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         }
 
         // Use service to detect
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
         $detected = $service->detectBruteForce($users[0]->email, '127.0.0.1');
 
         // ASSERT: Detection successful
@@ -136,7 +138,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         }
 
         // Use service to detect
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
         $detected = $service->detectBruteForce('victim@example.com', '192.168.1.100');
 
         // ASSERT: Detection successful
@@ -175,7 +177,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         }
 
         // Use service to detect
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
         $detected = $service->detectBruteForce('victim@example.com', '192.168.1.101');
 
         // ASSERT: Detection successful
@@ -236,7 +238,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         }
 
         // Use service to detect
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
         $detected = $service->detectCredentialStuffing('192.168.1.102');
 
         // ASSERT: Detection successful
@@ -268,7 +270,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         }
 
         // Use service to detect
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
         $detected = $service->detectCredentialStuffing('192.168.1.103');
 
         // ASSERT: Detection successful
@@ -330,7 +332,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect SQL injection
         $detected = $service->detectSqlInjection($request);
@@ -357,7 +359,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect SQL injection
         $detected = $service->detectSqlInjection($request);
@@ -386,7 +388,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect SQL injection
         $detected = $service->detectSqlInjection($request);
@@ -405,7 +407,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
     #[Test]
     public function sql_injection_detected_with_comment_patterns()
     {
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         $commentPatterns = [
             "admin'--",
@@ -447,7 +449,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect SQL injection
         $detected = $service->detectSqlInjection($request);
@@ -477,7 +479,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect XSS
         $detected = $service->detectXss($request);
@@ -503,7 +505,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect XSS
         $detected = $service->detectXss($request);
@@ -532,7 +534,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect XSS
         $detected = $service->detectXss($request);
@@ -551,7 +553,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
     #[Test]
     public function xss_detected_with_iframe_embed_object_tags()
     {
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         $maliciousTags = [
             '<iframe src="evil.com"></iframe>',
@@ -591,7 +593,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect XSS
         $detected = $service->detectXss($request);
@@ -627,7 +629,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->headers->set('User-Agent', 'TestAgent/1.0');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect API abuse
         $detected = $service->detectAnomalousApiActivity($request);
@@ -659,7 +661,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect API abuse
         $detected = $service->detectAnomalousApiActivity($request);
@@ -689,7 +691,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->headers->set('User-Agent', 'TestAgent/1.0');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect API abuse
         $detected = $service->detectAnomalousApiActivity($request);
@@ -737,7 +739,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '5.6.7.8');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect unusual pattern
         $detected = $service->detectUnusualLoginPattern($user, $request);
@@ -786,7 +788,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '127.0.0.1');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect unusual pattern
         $detected = $service->detectUnusualLoginPattern($user, $request);
@@ -838,7 +840,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $request->server->set('REMOTE_ADDR', '5.6.7.8');
 
         // Get the service
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
 
         // ACT: Detect unusual pattern
         $detected = $service->detectUnusualLoginPattern($user, $request);
@@ -880,7 +882,7 @@ class IntrusionDetectionTest extends IntegrationTestCase
         $this->assertEquals(5, $failedAttempts);
 
         // ACT: Get IP security score
-        $service = app(\App\Services\Security\IntrusionDetectionService::class);
+        $service = app(IntrusionDetectionService::class);
         $score = $service->getIpSecurityScore('127.0.0.1');
 
         // ASSERT: Score is reduced (100 - (5 * 5) = 75)

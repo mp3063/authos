@@ -7,7 +7,9 @@ use App\Models\Organization;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Services\WebhookDeliveryService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -51,7 +53,7 @@ class WebhookDeliveryFlowTest extends IntegrationTestCase
         parent::setUp();
 
         // Fake the queue to prevent retry jobs from executing synchronously
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
 
         // Create organization and webhook
         $this->organization = $this->createOrganization(['name' => 'Test Organization']);
@@ -275,7 +277,7 @@ class WebhookDeliveryFlowTest extends IntegrationTestCase
         Http::fake([
             'example.com/*' => function () {
                 // Simulate timeout by throwing exception
-                throw new \Illuminate\Http\Client\ConnectionException('Connection timeout after 5 seconds');
+                throw new ConnectionException('Connection timeout after 5 seconds');
             },
         ]);
 
@@ -840,7 +842,7 @@ class WebhookDeliveryFlowTest extends IntegrationTestCase
             'success.example.com/*' => Http::response(['status' => 'ok'], 200),
             'failure.example.com/*' => Http::response(['error' => 'Internal Error'], 500),
             'timeout.example.com/*' => function () {
-                throw new \Illuminate\Http\Client\ConnectionException('Timeout');
+                throw new ConnectionException('Timeout');
             },
         ]);
 

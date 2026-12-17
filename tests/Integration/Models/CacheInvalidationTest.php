@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Integration\IntegrationTestCase;
@@ -42,7 +43,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_endpoint_cache_when_application_is_created(): void
     {
         // ARRANGE: Seed cache with applications endpoint data
@@ -67,7 +68,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_organization_cache_when_application_is_created(): void
     {
         // ARRANGE: Seed organization-specific cache
@@ -92,7 +93,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_application_cache_when_updated(): void
     {
         // ARRANGE: Create application and seed its cache
@@ -115,7 +116,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_both_organization_caches_when_application_organization_changes(): void
     {
         // ARRANGE: Create application and second organization
@@ -141,7 +142,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_application_cache_when_deleted(): void
     {
         // ARRANGE: Create application and seed cache
@@ -161,7 +162,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_user_cache_when_user_is_updated(): void
     {
         // ARRANGE: Create user and seed cache
@@ -182,7 +183,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_organization_cache_when_user_organization_changes(): void
     {
         // ARRANGE: Create user and second organization
@@ -208,7 +209,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_organization_cache_when_organization_is_updated(): void
     {
         // ARRANGE: Seed organization cache
@@ -225,7 +226,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_permission_cache_when_user_mfa_status_changes(): void
     {
         // ARRANGE: Create user and seed permission cache
@@ -248,7 +249,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         $this->assertEquals(['totp'], $user->mfa_methods);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_verifies_multi_layer_cache_invalidation(): void
     {
         // ARRANGE: Create application and seed multiple cache layers
@@ -277,7 +278,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_cache_invalidation_for_multiple_applications(): void
     {
         // ARRANGE: Create multiple applications
@@ -311,7 +312,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_cache_invalidation_when_user_is_deleted(): void
     {
         // ARRANGE: Create user and seed cache
@@ -334,7 +335,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_cache_invalidation_when_organization_is_deleted(): void
     {
         // ARRANGE: Create organization and seed cache
@@ -354,7 +355,7 @@ class CacheInvalidationTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_preserves_unrelated_cache_on_model_updates(): void
     {
         // ARRANGE: Create application and seed unrelated cache

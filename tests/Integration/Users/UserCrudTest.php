@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -54,7 +55,7 @@ class UserCrudTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_user_successfully(): void
     {
         // ARRANGE
@@ -108,7 +109,7 @@ class UserCrudTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_reads_user_details_with_relationships(): void
     {
         // ARRANGE
@@ -162,7 +163,7 @@ class UserCrudTest extends TestCase
         $this->assertNotEmpty($response->json('data.applications'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_user_profile_information(): void
     {
         // ARRANGE
@@ -217,7 +218,7 @@ class UserCrudTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_deletes_user_with_cleanup(): void
     {
         // ARRANGE
@@ -257,7 +258,7 @@ class UserCrudTest extends TestCase
         // So we cannot assert the log exists after deletion
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_lists_users_with_pagination_and_filters(): void
     {
         // ARRANGE
@@ -331,7 +332,7 @@ class UserCrudTest extends TestCase
         $this->assertEquals($sortedNames, $names);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_enforces_multi_tenant_isolation(): void
     {
         // ARRANGE
@@ -366,7 +367,7 @@ class UserCrudTest extends TestCase
         $this->assertNotContains($otherUser->id, $userIds);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_validates_user_creation_data(): void
     {
         // ARRANGE
@@ -396,7 +397,7 @@ class UserCrudTest extends TestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_prevents_duplicate_email_addresses(): void
     {
         // ARRANGE
@@ -428,7 +429,7 @@ class UserCrudTest extends TestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_prevents_unauthorized_user_creation(): void
     {
         // ARRANGE - Regular user without admin permissions
@@ -448,7 +449,7 @@ class UserCrudTest extends TestCase
         $response->assertStatus(403);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function super_admin_can_access_all_organizations_users(): void
     {
         // ARRANGE

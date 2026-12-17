@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -50,7 +51,7 @@ class UserSessionsTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_lists_active_sessions_for_user(): void
     {
         // ARRANGE
@@ -95,7 +96,7 @@ class UserSessionsTest extends TestCase
         $this->assertGreaterThanOrEqual(3, count($response->json('data')));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_views_specific_session_details(): void
     {
         // ARRANGE
@@ -133,7 +134,7 @@ class UserSessionsTest extends TestCase
         $this->assertContains('applications.read', $scopes);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_revokes_specific_session(): void
     {
         // ARRANGE
@@ -170,7 +171,7 @@ class UserSessionsTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_revokes_all_other_sessions(): void
     {
         // ARRANGE
@@ -209,7 +210,7 @@ class UserSessionsTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_session_timeout(): void
     {
         // ARRANGE
@@ -238,7 +239,7 @@ class UserSessionsTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_tracks_session_activity(): void
     {
         // ARRANGE
@@ -264,7 +265,7 @@ class UserSessionsTest extends TestCase
         $this->assertNotNull($response->json('data.created_at'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function admin_can_view_other_users_sessions(): void
     {
         // ARRANGE
@@ -288,7 +289,7 @@ class UserSessionsTest extends TestCase
         $this->assertGreaterThanOrEqual(2, count($response->json('data')));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function admin_can_revoke_other_users_sessions(): void
     {
         // ARRANGE
@@ -318,7 +319,7 @@ class UserSessionsTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function user_cannot_view_other_users_sessions(): void
     {
         // ARRANGE
@@ -335,7 +336,7 @@ class UserSessionsTest extends TestCase
         $response->assertStatus(403);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_enforces_organization_boundary_for_sessions(): void
     {
         // ARRANGE
@@ -353,7 +354,7 @@ class UserSessionsTest extends TestCase
         $response->assertStatus(404);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_nonexistent_session_gracefully(): void
     {
         // ARRANGE
@@ -368,7 +369,7 @@ class UserSessionsTest extends TestCase
         $response->assertStatus(404);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_lists_sessions_with_pagination(): void
     {
         // ARRANGE
@@ -398,7 +399,7 @@ class UserSessionsTest extends TestCase
         $this->assertGreaterThanOrEqual(15, $response->json('meta.total'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_includes_session_metadata_in_response(): void
     {
         // ARRANGE
@@ -429,7 +430,7 @@ class UserSessionsTest extends TestCase
         $this->assertIsBool($session['revoked']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_prevents_revoking_current_session_when_revoking_all(): void
     {
         // ARRANGE

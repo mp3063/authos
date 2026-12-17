@@ -2,10 +2,15 @@
 
 namespace Tests\Unit\Services;
 
+use App\Models\Organization;
 use App\Services\PerformanceBenchmarkService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class PerformanceBenchmarkServiceTest extends TestCase
@@ -19,7 +24,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->service = new PerformanceBenchmarkService;
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_starts_and_stops_benchmark(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -38,7 +43,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertArrayHasKey('timestamp', $result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_benchmarks_callable_function(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -53,7 +58,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertGreaterThanOrEqual(0, $result['duration_ms']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_benchmark_exceptions(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -67,7 +72,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertEquals('Test error', $result['metadata']['error']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_benchmarks_database_query(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -84,9 +89,9 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertArrayHasKey('query_time_ms', $result['metadata']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
-    #[\PHPUnit\Framework\Attributes\PreserveGlobalState(false)]
+    #[Test]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
     public function it_benchmarks_query_with_bindings(): void
     {
         // Mock logs - may be called by benchmark service and observers
@@ -94,7 +99,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         Log::shouldReceive('error')->zeroOrMoreTimes();
 
         // Create organization first to satisfy foreign key constraint
-        $org = \App\Models\Organization::factory()->create();
+        $org = Organization::factory()->create();
 
         DB::table('users')->insert([
             'name' => 'Test User',
@@ -113,7 +118,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $result['metadata']['rows']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_query_errors(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -127,7 +132,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertArrayHasKey('error', $result['metadata']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_benchmarks_http_endpoint(): void
     {
         Http::fake([
@@ -147,8 +152,8 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertArrayHasKey('response_size_kb', $result['metadata']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    #[\PHPUnit\Framework\Attributes\DataProvider('httpMethodProvider')]
+    #[Test]
+    #[DataProvider('httpMethodProvider')]
     public function it_benchmarks_different_http_methods(string $method): void
     {
         Http::fake([
@@ -177,7 +182,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_http_errors(): void
     {
         Http::fake([
@@ -195,7 +200,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertEquals(500, $result['metadata']['status']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_invalid_http_method(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -210,7 +215,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertArrayHasKey('error', $result['metadata']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_runs_multiple_benchmark_iterations(): void
     {
         Log::shouldReceive('debug')->atLeast()->once();
@@ -230,7 +235,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertArrayHasKey('p99_ms', $stats);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_calculates_correct_statistics(): void
     {
         Log::shouldReceive('debug')->atLeast()->once();
@@ -247,7 +252,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertGreaterThanOrEqual($stats['p95_ms'], $stats['p99_ms']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_stores_benchmark_results(): void
     {
         Log::shouldReceive('debug')->times(4);
@@ -262,7 +267,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertEquals('test2', $results[1]['name']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_generates_summary_statistics(): void
     {
         Log::shouldReceive('debug')->times(6);
@@ -281,7 +286,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertArrayHasKey('total_memory_mb', $summary);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_returns_empty_summary_with_no_results(): void
     {
         $summary = $this->service->getSummary();
@@ -289,7 +294,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertEmpty($summary);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_resets_benchmark_results(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -303,7 +308,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertCount(0, $this->service->getResults());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_exports_benchmark_data(): void
     {
         Log::shouldReceive('debug')->times(4);
@@ -320,7 +325,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertEquals(2, $export['summary']['total_benchmarks']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_includes_metadata_in_benchmark_results(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -337,7 +342,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertEquals(5, $result['metadata']['iteration']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_tracks_memory_usage(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -356,7 +361,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertGreaterThanOrEqual($result['memory_mb'], $result['peak_memory_mb']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_includes_timestamp_in_results(): void
     {
         Log::shouldReceive('debug')->twice();
@@ -367,7 +372,7 @@ class PerformanceBenchmarkServiceTest extends TestCase
         $this->assertMatchesRegularExpression('/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/', $result['timestamp']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_non_scalar_return_values(): void
     {
         Log::shouldReceive('debug')->twice();

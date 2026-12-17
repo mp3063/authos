@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
 
@@ -183,7 +184,7 @@ abstract class IntegrationTestCase extends TestCase
      */
     protected function generatePkceChallenge(string $method = 'S256'): array
     {
-        $verifier = \Illuminate\Support\Str::random(64);
+        $verifier = Str::random(64);
 
         if ($method === 'S256') {
             $challenge = rtrim(
@@ -212,7 +213,7 @@ abstract class IntegrationTestCase extends TestCase
             'client_id' => $app->client_id,
             'redirect_uri' => $app->redirect_uris[0] ?? 'https://example.com/callback',
             'response_type' => 'code',
-            'state' => \Illuminate\Support\Str::random(40),
+            'state' => Str::random(40),
             'scope' => '*',
         ];
 

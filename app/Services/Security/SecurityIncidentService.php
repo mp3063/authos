@@ -6,6 +6,7 @@ use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Notifications\SecurityIncidentAlert;
 use Illuminate\Support\Facades\Log;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 class SecurityIncidentService
 {
@@ -127,7 +128,7 @@ class SecurityIncidentService
                 'description' => $incident->description,
                 'admin_count' => $admins->count(),
             ]);
-        } catch (\Spatie\Permission\Exceptions\RoleDoesNotExist $e) {
+        } catch (RoleDoesNotExist $e) {
             Log::channel('security')->critical('CRITICAL SECURITY INCIDENT - Unable to notify admins (role not found)', [
                 'incident_id' => $incident->id,
                 'type' => $incident->type,
