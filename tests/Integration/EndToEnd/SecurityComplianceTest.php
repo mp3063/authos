@@ -466,25 +466,18 @@ class SecurityComplianceTest extends EndToEndTestCase
 
         // Admin deactivates user
         $response = $this->actingAs($this->organizationAdmin, 'api')
-            ->patchJson("/api/v1/users/{$testUser->id}", [
+            ->putJson("/api/v1/users/{$testUser->id}", [
                 'is_active' => false,
                 'deactivation_reason' => 'security_policy_violation',
             ]);
 
-        $this->assertContains($response->status(), [200, 403, 405, 422]);
+        $response->assertOk();
+        $this->assertFalse((bool) $testUser->fresh()->is_active);
 
-        if ($response->status() === 200) {
-            $testUser->refresh();
-            $this->assertFalse($testUser->is_active);
-        }
-
-        // Verify deactivated user access handling
-        $accessResponse = $this->actingAs($testUser, 'api')
-            ->getJson('/api/v1/auth/user');
-
-        // Access may still work in testing if deactivation middleware not implemented
-        // This test verifies the deactivation process works
-        $this->assertContains($accessResponse->status(), [200, 401, 403]);
+        $this->actingAs($testUser->fresh(), 'api')
+            ->getJson('/api/v1/auth/user')
+            ->assertForbidden()
+            ->assertJson(['error' => 'account_inactive']);
 
         $this->addToAuditTrail('account_deactivation_verified', [
             'user_deactivated' => $testUser->id,
@@ -530,7 +523,7 @@ class SecurityComplianceTest extends EndToEndTestCase
 
         // Admin reactivates user with security checks
         $response = $this->actingAs($this->organizationAdmin, 'api')
-            ->patchJson("/api/v1/users/{$testUser->id}", [
+            ->putJson("/api/v1/users/{$testUser->id}", [
                 'is_active' => true,
                 'require_password_reset' => true,
                 'reactivation_reason' => 'appeal_approved',

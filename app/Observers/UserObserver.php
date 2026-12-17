@@ -54,6 +54,10 @@ class UserObserver
 
         $this->revokeIfMfaSetUpIsNowRequired($user);
 
+        if ($user->wasChanged('is_active') && ! $user->is_active) {
+            $this->mfaEnforcementRevoker->revokeAllForUser($user);
+        }
+
         // If permissions-related fields changed, invalidate permission caches
         if ($user->wasChanged(['mfa_methods', 'is_active'])) {
             $this->cacheInvalidationService->invalidateUserPermissionCaches($user->id);
@@ -88,6 +92,8 @@ class UserObserver
         if ($user->organization_id) {
             $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
         }
+
+        $this->mfaEnforcementRevoker->revokeAllForUser($user);
 
         UserDeletedEvent::dispatch($user);
     }
