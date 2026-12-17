@@ -129,6 +129,45 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $this->assertNotNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
     }
 
+    #[Test]
+    public function it_refuses_an_unverified_provider_email_that_differs_only_in_case(): void
+    {
+        $user = User::factory()->create(['email' => 'Alice@Example.com']);
+        $usersBefore = User::count();
+        $this->signInThroughFakedSocialiteAs('facebook', 'facebook-case', 'alice@example.com');
+
+        $response = $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'));
+
+        $this->assertEmailTakenRefusal($response, $user, $usersBefore);
+    }
+
+    #[Test]
+    public function it_links_a_verified_google_email_that_differs_only_in_case(): void
+    {
+        $user = User::factory()->create(['email' => 'Alice@Example.com']);
+        $usersBefore = User::count();
+        $this->signInThroughFakedSocialiteAs('google', 'google-case', 'alice@example.com', ['email_verified' => true]);
+
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
+
+        $response->assertOk()->assertJsonPath('data.user.id', $user->id);
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-case']);
+        $this->assertSame($usersBefore, User::count());
+    }
+
+    #[Test]
+    public function it_never_links_when_two_accounts_differ_only_in_case(): void
+    {
+        $user = User::factory()->create(['email' => 'alice@example.com']);
+        User::factory()->create(['email' => 'Alice@example.com']);
+        $usersBefore = User::count();
+        $this->signInThroughFakedSocialiteAs('google', 'google-ambiguous', 'ALICE@example.com', ['email_verified' => true]);
+
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
+
+        $this->assertEmailTakenRefusal($response, $user, $usersBefore);
+    }
+
     private function assertEmailTakenRefusal(TestResponse $response, User $user, int $usersBefore): void
     {
         $response->assertStatus(409)

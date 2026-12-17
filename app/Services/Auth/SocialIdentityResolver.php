@@ -19,13 +19,17 @@ class SocialIdentityResolver
             return new SocialResolution($linkedUser, true, $mayLinkByEmail, false);
         }
 
-        $emailOwner = blank($socialUser->getEmail()) ? null : User::where('email', $socialUser->getEmail())->first();
+        $emailOwners = blank($socialUser->getEmail())
+            ? collect()
+            : User::query()->whereRaw('lower(email) = ?', [strtolower($socialUser->getEmail())])->limit(2)->get();
 
-        if ($emailOwner === null) {
+        if ($emailOwners->isEmpty()) {
             return new SocialResolution(null, false, $mayLinkByEmail, false);
         }
 
-        return new SocialResolution($mayLinkByEmail ? $emailOwner : null, false, $mayLinkByEmail, true);
+        $mayLinkToOwner = $mayLinkByEmail && $emailOwners->count() === 1;
+
+        return new SocialResolution($mayLinkToOwner ? $emailOwners->first() : null, false, $mayLinkToOwner, true);
     }
 
     public function linkedUser(string $provider, SocialiteUser $socialUser): ?User
