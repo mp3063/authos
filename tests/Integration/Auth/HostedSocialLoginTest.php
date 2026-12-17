@@ -210,6 +210,20 @@ class HostedSocialLoginTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_refuses_hosted_sign_in_once_the_link_row_is_deleted(): void
+    {
+        $user = $this->linkedUser(User::factory()->create(['provider' => 'google', 'provider_id' => 'google-user']));
+        SocialAccount::where('user_id', $user->id)->firstOrFail()->delete();
+        $state = $this->startSocialSignIn($this->authorizeUrl());
+        $this->signInThroughFakedSocialiteAs('google', 'google-user', $user->email);
+
+        $this->get($this->callbackUrl($state));
+
+        $this->assertGuest('web');
+        $this->assertNull($user->fresh()->provider_id);
+    }
+
+    #[Test]
     public function it_refuses_a_deactivated_account_on_social_sign_in(): void
     {
         $user = $this->linkedUser(User::factory()->create(['is_active' => false]));
