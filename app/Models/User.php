@@ -267,6 +267,6 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     #[Override]
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isSuperAdmin() || $this->hasOrganizationPermission('admin.access');
+        return $this->is_active && ($this->isSuperAdmin() || $this->hasOrganizationPermission('admin.access'));
     }
 }

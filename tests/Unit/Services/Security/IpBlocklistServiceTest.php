@@ -8,6 +8,7 @@ use App\Services\Security\IpBlocklistService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class IpBlocklistServiceTest extends TestCase
@@ -32,7 +33,7 @@ class IpBlocklistServiceTest extends TestCase
         parent::tearDown();
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_blocks_ip_address(): void
     {
         $ipAddress = '192.168.1.1';
@@ -50,7 +51,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertNotNull($block->expires_at);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_blocks_ip_permanently(): void
     {
         $ipAddress = '192.168.1.1';
@@ -65,7 +66,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertTrue($block->is_active);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_uses_custom_duration_for_temporary_block(): void
     {
         $ipAddress = '192.168.1.1';
@@ -83,7 +84,7 @@ class IpBlocklistServiceTest extends TestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_uses_default_duration_from_config(): void
     {
         Config::set('security.ip_blocklist.default_block_duration_hours', 72);
@@ -103,7 +104,7 @@ class IpBlocklistServiceTest extends TestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_existing_block(): void
     {
         $ipAddress = '192.168.1.1';
@@ -123,7 +124,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertEquals(2, $secondBlock->incident_count);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_tracks_blocked_by_user(): void
     {
         $ipAddress = '192.168.1.1';
@@ -137,7 +138,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertEquals($admin->id, $block->blocked_by);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_unblocks_ip_address(): void
     {
         $ipAddress = '192.168.1.1';
@@ -158,7 +159,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertFalse($block->is_active);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_returns_false_when_unblocking_non_blocked_ip(): void
     {
         $ipAddress = '192.168.1.1';
@@ -168,7 +169,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_checks_if_ip_is_blocked(): void
     {
         $ipAddress = '192.168.1.1';
@@ -184,7 +185,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertTrue($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_checks_ip_not_blocked_when_inactive(): void
     {
         $ipAddress = '192.168.1.1';
@@ -199,7 +200,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_checks_ip_not_blocked_when_expired(): void
     {
         $ipAddress = '192.168.1.1';
@@ -215,7 +216,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_checks_permanent_block_has_no_expiry(): void
     {
         $ipAddress = '192.168.1.1';
@@ -232,7 +233,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertTrue($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_blocked_ips_with_caching(): void
     {
         IpBlocklist::factory()->count(5)->create([
@@ -250,7 +251,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertEquals($firstCall, $secondCall);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_expires_temporary_blocks(): void
     {
         // Create active blocks with expired timestamps
@@ -276,7 +277,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertEquals(1, IpBlocklist::where('is_active', true)->count());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_does_not_expire_permanent_blocks(): void
     {
         IpBlocklist::factory()->create([
@@ -291,7 +292,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertEquals(1, IpBlocklist::where('is_active', true)->count());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_block_details(): void
     {
         $ipAddress = '192.168.1.1';
@@ -311,7 +312,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertEquals('Test block', $details->reason);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_returns_null_for_non_blocked_ip_details(): void
     {
         $ipAddress = '192.168.1.1';
@@ -321,7 +322,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertNull($details);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_cache_on_block(): void
     {
         $ipAddress = '192.168.1.1';
@@ -340,7 +341,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertCount(1, $blocked);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_clears_cache_on_unblock(): void
     {
         $ipAddress = '192.168.1.1';
@@ -364,7 +365,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertCount(0, $blocked);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_statistics(): void
     {
         IpBlocklist::factory()->count(3)->create([
@@ -396,7 +397,7 @@ class IpBlocklistServiceTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $stats['blocks_today']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_multiple_blocks_for_same_ip(): void
     {
         $ipAddress = '192.168.1.1';

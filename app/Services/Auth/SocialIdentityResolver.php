@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Models\SocialAccount;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 
 class SocialIdentityResolver
@@ -19,13 +20,35 @@ class SocialIdentityResolver
             return new SocialResolution($linkedUser, true, $mayLinkByEmail, false);
         }
 
-        $emailOwner = blank($socialUser->getEmail()) ? null : User::where('email', $socialUser->getEmail())->first();
+        $emailOwners = $this->emailOwners($socialUser->getEmail());
 
-        if ($emailOwner === null) {
+        if ($emailOwners->isEmpty()) {
             return new SocialResolution(null, false, $mayLinkByEmail, false);
         }
 
-        return new SocialResolution($mayLinkByEmail ? $emailOwner : null, false, $mayLinkByEmail, true);
+        $mayLinkToOwner = $mayLinkByEmail && $emailOwners->count() === 1;
+
+        return new SocialResolution($mayLinkToOwner ? $emailOwners->first() : null, false, $mayLinkToOwner, true);
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    private function emailOwners(?string $email): Collection
+    {
+        if (blank($email)) {
+            return new Collection;
+        }
+
+        if (! mb_check_encoding($email, 'ASCII')) {
+            return User::query()->where('email', $email)->get();
+        }
+
+        return User::query()
+            ->whereRaw('lower(email) = ?', [strtolower($email)])
+            ->get()
+            ->filter(fn (User $owner): bool => strtolower($owner->email) === strtolower($email))
+            ->values();
     }
 
     public function linkedUser(string $provider, SocialiteUser $socialUser): ?User

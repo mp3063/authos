@@ -6,6 +6,7 @@ use App\Services\AlertingService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class AlertingServiceTest extends TestCase
@@ -28,7 +29,7 @@ class AlertingServiceTest extends TestCase
         parent::tearDown();
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_checks_health_alerts_without_triggering(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [
@@ -44,7 +45,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true); // No alerts triggered
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_triggers_high_error_rate_alert(): void
     {
         $date = now()->format('Y-m-d');
@@ -83,7 +84,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_does_not_trigger_error_alert_with_low_request_volume(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [
@@ -99,7 +100,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_triggers_slow_response_time_alert(): void
     {
         $date = now()->format('Y-m-d');
@@ -138,7 +139,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_does_not_trigger_response_time_alert_with_low_request_volume(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [
@@ -154,7 +155,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_triggers_high_memory_usage_alert(): void
     {
         // This test may be flaky depending on actual memory usage
@@ -167,7 +168,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_parses_memory_limit_correctly(): void
     {
         $reflection = new \ReflectionClass($this->service);
@@ -179,7 +180,7 @@ class AlertingServiceTest extends TestCase
         $this->assertEquals(1024 * 512, $method->invoke($this->service, '512K'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_prevents_alert_spam_within_hour(): void
     {
         $date = now()->format('Y-m-d');
@@ -210,7 +211,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_system_status_summary_healthy(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [
@@ -227,7 +228,7 @@ class AlertingServiceTest extends TestCase
         $this->assertArrayHasKey('timestamp', $status);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_system_status_summary_with_warnings(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [
@@ -244,7 +245,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue($status['checks']['error_rate']['triggered']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_includes_check_details_in_status(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [
@@ -268,7 +269,7 @@ class AlertingServiceTest extends TestCase
         $this->assertArrayHasKey('details', $errorRateCheck);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_missing_metrics_gracefully(): void
     {
         // No metrics in cache
@@ -278,7 +279,7 @@ class AlertingServiceTest extends TestCase
         $this->assertArrayHasKey('checks', $status);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_logs_email_alert_info(): void
     {
         Config::set('monitoring.alert_emails', ['admin@example.com']);
@@ -319,7 +320,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_skips_email_when_no_recipients_configured(): void
     {
         Config::set('monitoring.alert_emails', []);
@@ -358,7 +359,7 @@ class AlertingServiceTest extends TestCase
         $this->assertTrue(true);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_calculates_error_rate_correctly(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [
@@ -373,7 +374,7 @@ class AlertingServiceTest extends TestCase
         $this->assertEquals(10, $errorRate['threshold']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_calculates_average_response_time_correctly(): void
     {
         Cache::put('api_metrics:'.now()->format('Y-m-d').':hourly:'.now()->format('H'), [

@@ -6,6 +6,9 @@ use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Services\Security\SecurityIncidentService;
 use Illuminate\Support\Facades\Log;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class SecurityIncidentServiceTest extends TestCase
@@ -29,7 +32,7 @@ class SecurityIncidentServiceTest extends TestCase
         parent::tearDown();
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_security_incident(): void
     {
         Log::shouldReceive('channel')->andReturnSelf();
@@ -55,7 +58,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertNotNull($incident->detected_at);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_incident_with_user_id(): void
     {
         $user = User::factory()->create();
@@ -76,13 +79,13 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertEquals($user->id, $incident->user_id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    #[\PHPUnit\Framework\Attributes\DataProvider('severityLogLevelProvider')]
+    #[Test]
+    #[DataProvider('severityLogLevelProvider')]
     public function it_logs_incidents_with_appropriate_level(string $severity, string $expectedLogLevel): void
     {
         // Create Super Admin role if severity is critical (needed for admin notification)
         if ($severity === 'critical') {
-            \Spatie\Permission\Models\Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
+            Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
         }
 
         Log::shouldReceive('channel')->andReturnSelf();
@@ -116,11 +119,11 @@ class SecurityIncidentServiceTest extends TestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_notifies_admins_for_critical_incidents(): void
     {
         // Create Super Admin role
-        $role = \Spatie\Permission\Models\Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
+        $role = Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
 
         // Create super admins
         $admin1 = User::factory()->create();
@@ -145,11 +148,11 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertEquals('critical', $incident->severity);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_does_not_notify_for_non_critical_incidents(): void
     {
         // Create Super Admin role
-        $role = \Spatie\Permission\Models\Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
+        $role = Role::create(['name' => 'Super Admin', 'guard_name' => 'web']);
 
         $admin = User::factory()->create();
         $admin->assignRole($role);
@@ -173,7 +176,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertNotEquals('critical', $incident->severity);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_resolves_incident(): void
     {
         $incident = SecurityIncident::factory()->create([
@@ -199,7 +202,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertEquals('Issue was investigated and resolved', $incident->resolution_notes);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_returns_false_when_resolving_non_existent_incident(): void
     {
         $resolvedBy = User::factory()->create();
@@ -213,7 +216,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_open_incidents(): void
     {
         SecurityIncident::factory()->count(3)->create([
@@ -232,7 +235,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertTrue($openIncidents->every(fn ($i) => $i->status === 'open'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_filters_open_incidents_by_severity(): void
     {
         SecurityIncident::factory()->count(2)->create([
@@ -251,7 +254,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertTrue($criticalIncidents->every(fn ($i) => $i->severity === 'critical'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_orders_open_incidents_by_detected_at_desc(): void
     {
         $oldest = SecurityIncident::factory()->create([
@@ -275,7 +278,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertEquals($oldest->id, $incidents->last()->id);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_incident_metrics(): void
     {
         // Open incidents
@@ -326,7 +329,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertArrayHasKey('by_type', $metrics);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_records_action_taken(): void
     {
         $incident = SecurityIncident::factory()->create([
@@ -344,7 +347,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertEquals('IP address was blocked', $incident->action_taken);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_returns_false_when_recording_action_for_non_existent_incident(): void
     {
         $result = $this->service->recordAction(99999, 'Action taken');
@@ -352,7 +355,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertFalse($result);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_incident_with_metadata(): void
     {
         Log::shouldReceive('channel')->andReturnSelf();
@@ -378,7 +381,7 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertEquals(15, $incident->metadata['attempts']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_creates_incident_without_optional_fields(): void
     {
         Log::shouldReceive('channel')->andReturnSelf();
@@ -399,8 +402,8 @@ class SecurityIncidentServiceTest extends TestCase
         $this->assertNull($incident->metadata);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    #[\PHPUnit\Framework\Attributes\DataProvider('incidentTypeProvider')]
+    #[Test]
+    #[DataProvider('incidentTypeProvider')]
     public function it_creates_incidents_of_various_types(string $type, string $description): void
     {
         Log::shouldReceive('channel')->andReturnSelf();

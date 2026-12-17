@@ -30,6 +30,15 @@ class SocialAccount extends Model
         'provider_refresh_token',
     ];
 
+    protected static function booted(): void
+    {
+        static::deleted(fn (SocialAccount $link): int => User::withTrashed()
+            ->whereKey($link->user_id)
+            ->where('provider', $link->provider)
+            ->where('provider_id', $link->provider_id)
+            ->update(['provider' => null, 'provider_id' => null, 'provider_token' => null, 'provider_refresh_token' => null]));
+    }
+
     protected function casts(): array
     {
         return [

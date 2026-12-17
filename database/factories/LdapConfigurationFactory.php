@@ -2,10 +2,11 @@
 
 namespace Database\Factories;
 
+use App\Models\LdapConfiguration;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\LdapConfiguration>
+ * @extends Factory<LdapConfiguration>
  */
 class LdapConfigurationFactory extends Factory
 {

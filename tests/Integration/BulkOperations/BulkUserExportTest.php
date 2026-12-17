@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Role;
 use Tests\Integration\IntegrationTestCase;
 
@@ -60,7 +61,7 @@ class BulkUserExportTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_to_csv_successfully(): void
     {
         // ACT: Request CSV export
@@ -102,7 +103,7 @@ class BulkUserExportTest extends IntegrationTestCase
         Queue::assertPushed(ExportUsersJob::class);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_to_json_successfully(): void
     {
         // ACT: Request JSON export
@@ -133,7 +134,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertEquals(['id', 'email', 'name', 'created_at'], $job->options['fields']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_to_excel_successfully(): void
     {
         // ACT: Request Excel export
@@ -163,7 +164,7 @@ class BulkUserExportTest extends IntegrationTestCase
         Queue::assertPushed(ExportUsersJob::class);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_filtered_by_date_range(): void
     {
         // ARRANGE: Create users in specific date range
@@ -198,7 +199,7 @@ class BulkUserExportTest extends IntegrationTestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_filtered_by_organization(): void
     {
         // ARRANGE: Create another organization with users
@@ -222,7 +223,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertEquals($this->organization->id, $job->options['organization_id']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_with_role_filter(): void
     {
         // ARRANGE: Assign roles to some users
@@ -249,7 +250,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertEquals(['Manager'], $job->options['roles']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_with_active_only_filter(): void
     {
         // ACT: Export only active users
@@ -266,7 +267,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertTrue($job->options['active_only']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_with_email_verified_only_filter(): void
     {
         // ACT: Export only verified users
@@ -283,7 +284,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertTrue($job->options['email_verified_only']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_users_with_limit(): void
     {
         // ACT: Export with record limit
@@ -300,7 +301,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertEquals(100, $job->options['limit']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function track_export_job_status(): void
     {
         // ARRANGE: Create an export job with progress
@@ -349,7 +350,7 @@ class BulkUserExportTest extends IntegrationTestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function download_completed_export_file(): void
     {
         // ARRANGE: Create completed export job with file
@@ -384,7 +385,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertStringContainsString('text/csv', $response->headers->get('content-type'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function cannot_download_incomplete_export(): void
     {
         // ARRANGE: Create pending export job
@@ -408,7 +409,7 @@ class BulkUserExportTest extends IntegrationTestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function cannot_download_import_job_as_export(): void
     {
         // ARRANGE: Create import job (not export)
@@ -431,7 +432,7 @@ class BulkUserExportTest extends IntegrationTestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_validates_required_format(): void
     {
         // ACT: Attempt export without format
@@ -448,7 +449,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $this->assertDatabaseCount('bulk_import_jobs', 0);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_validates_invalid_format(): void
     {
         // ACT: Attempt export with invalid format
@@ -462,7 +463,7 @@ class BulkUserExportTest extends IntegrationTestCase
             ->assertJsonValidationErrors(['format']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_validates_date_range(): void
     {
         // ACT: Attempt export with invalid date range (end before start)
@@ -478,7 +479,7 @@ class BulkUserExportTest extends IntegrationTestCase
             ->assertJsonValidationErrors(['date_to']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_validates_limit_maximum(): void
     {
         // ACT: Attempt export with limit exceeding maximum
@@ -493,7 +494,7 @@ class BulkUserExportTest extends IntegrationTestCase
             ->assertJsonValidationErrors(['limit']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_requires_authentication(): void
     {
         // ACT: Attempt export without authentication
@@ -505,7 +506,7 @@ class BulkUserExportTest extends IntegrationTestCase
         $response->assertUnauthorized();
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_enforces_organization_boundary(): void
     {
         // ARRANGE: Create export job for another organization
@@ -536,7 +537,7 @@ class BulkUserExportTest extends IntegrationTestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function list_export_jobs_separate_from_imports(): void
     {
         // ARRANGE: Create both import and export jobs
@@ -564,7 +565,7 @@ class BulkUserExportTest extends IntegrationTestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_with_custom_field_selection(): void
     {
         // ACT: Export with specific fields
@@ -585,7 +586,7 @@ class BulkUserExportTest extends IntegrationTestCase
         );
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function export_validates_invalid_field_names(): void
     {
         // ACT: Attempt export with invalid field

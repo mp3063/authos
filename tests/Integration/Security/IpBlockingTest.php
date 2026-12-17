@@ -8,7 +8,9 @@ use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Services\Security\IntrusionDetectionService;
 use App\Services\Security\IpBlocklistService;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -27,9 +29,9 @@ use Tests\Integration\IntegrationTestCase;
  * - Security score calculation accuracy
  * - Block expiration handling
  */
-#[\PHPUnit\Framework\Attributes\Group('security')]
-#[\PHPUnit\Framework\Attributes\Group('critical')]
-#[\PHPUnit\Framework\Attributes\Group('integration')]
+#[Group('security')]
+#[Group('critical')]
+#[Group('integration')]
 class IpBlockingTest extends IntegrationTestCase
 {
     protected IpBlocklistService $blocklistService;
@@ -45,7 +47,7 @@ class IpBlockingTest extends IntegrationTestCase
         $this->intrusionService = app(IntrusionDetectionService::class);
 
         // Create Super Admin role to prevent notification errors
-        \Spatie\Permission\Models\Role::firstOrCreate([
+        Role::firstOrCreate([
             'name' => 'Super Admin',
             'guard_name' => 'web',
             'organization_id' => null,

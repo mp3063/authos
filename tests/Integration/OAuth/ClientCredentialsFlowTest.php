@@ -3,7 +3,9 @@
 namespace Tests\Integration\OAuth;
 
 use App\Models\Application;
+use App\Models\Organization;
 use Laravel\Passport\Client;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -28,7 +30,7 @@ class ClientCredentialsFlowTest extends TestCase
 
         // Passport is set up in TestCase - no need to install
 
-        $organization = \App\Models\Organization::factory()->create();
+        $organization = Organization::factory()->create();
 
         $this->application = Application::factory()->create([
             'name' => 'M2M Test App',
@@ -50,7 +52,7 @@ class ClientCredentialsFlowTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_basic_client_credentials_flow(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -71,7 +73,7 @@ class ClientCredentialsFlowTest extends TestCase
         $this->assertIsInt($tokenData['expires_in']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_with_specific_scopes(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -92,7 +94,7 @@ class ClientCredentialsFlowTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_without_scope(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -108,7 +110,7 @@ class ClientCredentialsFlowTest extends TestCase
         $this->assertIsString($tokenData['access_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_invalid_client_id(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -121,7 +123,7 @@ class ClientCredentialsFlowTest extends TestCase
         $response->assertJsonFragment(['error' => 'invalid_client']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_invalid_client_secret(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -134,7 +136,7 @@ class ClientCredentialsFlowTest extends TestCase
         $response->assertJsonFragment(['error' => 'invalid_client']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_missing_client_secret(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -145,7 +147,7 @@ class ClientCredentialsFlowTest extends TestCase
         $response->assertStatus(400);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_revoked_client(): void
     {
         // Revoke the client
@@ -160,7 +162,7 @@ class ClientCredentialsFlowTest extends TestCase
         $response->assertStatus(401);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_token_does_not_have_user_scopes(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -182,7 +184,7 @@ class ClientCredentialsFlowTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_multiple_concurrent_requests(): void
     {
         $responses = [];
@@ -209,7 +211,7 @@ class ClientCredentialsFlowTest extends TestCase
         $this->assertCount(5, $uniqueTokens);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_token_expiration(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -227,7 +229,7 @@ class ClientCredentialsFlowTest extends TestCase
         $this->assertGreaterThan(0, $tokenData['expires_in']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_with_basic_auth(): void
     {
         // Use HTTP Basic Authentication instead of body parameters
@@ -247,7 +249,7 @@ class ClientCredentialsFlowTest extends TestCase
         $this->assertIsString($tokenData['access_token']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_token_cannot_access_user_endpoints(): void
     {
         // Get client credentials token
@@ -269,7 +271,7 @@ class ClientCredentialsFlowTest extends TestCase
         $userinfoResponse->assertStatus(401);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_no_refresh_token(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -285,7 +287,7 @@ class ClientCredentialsFlowTest extends TestCase
         $this->assertArrayNotHasKey('refresh_token', $tokenData);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_rate_limiting(): void
     {
         // Make many requests in rapid succession
@@ -311,7 +313,7 @@ class ClientCredentialsFlowTest extends TestCase
         $this->assertGreaterThan(0, $successCount);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_token_includes_client_id(): void
     {
         $response = $this->postJson('/oauth/token', [
@@ -347,7 +349,7 @@ class ClientCredentialsFlowTest extends TestCase
         }
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function test_client_credentials_with_wildcard_scopes(): void
     {
         $response = $this->postJson('/oauth/token', [

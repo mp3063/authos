@@ -195,7 +195,7 @@
                                 "refresh"
                             ]
                         },
-                        "description": "Refresh access token using refresh token"
+                        "description": "Retired: returns 410. Refresh tokens are issued and refreshed only by POST /oauth/token with grant_type=refresh_token."
                     },
                     "response": []
                 },

@@ -8,6 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -50,7 +51,7 @@ class UserProfileTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_views_own_profile_with_all_details(): void
     {
         // ARRANGE
@@ -95,7 +96,7 @@ class UserProfileTest extends TestCase
         $this->assertEquals('Engineering', $response->json('data.profile.department'));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_profile_information_successfully(): void
     {
         // ARRANGE
@@ -138,7 +139,7 @@ class UserProfileTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_uploads_avatar_successfully(): void
     {
         // ARRANGE
@@ -172,7 +173,7 @@ class UserProfileTest extends TestCase
         $this->assertNotNull($this->user->avatar);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_removes_avatar_successfully(): void
     {
         // ARRANGE
@@ -201,7 +202,7 @@ class UserProfileTest extends TestCase
         $this->assertNull($this->user->avatar);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_user_preferences(): void
     {
         // ARRANGE
@@ -236,7 +237,7 @@ class UserProfileTest extends TestCase
         $this->assertEquals('America/New_York', $this->user->profile['preferences']['timezone']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_retrieves_user_preferences(): void
     {
         // ARRANGE
@@ -275,7 +276,7 @@ class UserProfileTest extends TestCase
         $this->assertArrayHasKey('date_format', $data);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_display_name(): void
     {
         // ARRANGE
@@ -309,7 +310,7 @@ class UserProfileTest extends TestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_validates_avatar_upload(): void
     {
         // ARRANGE
@@ -338,7 +339,7 @@ class UserProfileTest extends TestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_validates_avatar_size_limit(): void
     {
         // ARRANGE
@@ -367,7 +368,7 @@ class UserProfileTest extends TestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_validates_profile_update_data(): void
     {
         // ARRANGE
@@ -399,7 +400,7 @@ class UserProfileTest extends TestCase
             ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_prevents_email_change_to_existing_email(): void
     {
         // ARRANGE
@@ -434,7 +435,7 @@ class UserProfileTest extends TestCase
         $this->assertEquals('testuser@test.com', $this->user->email);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_merges_profile_data_without_overwriting(): void
     {
         // ARRANGE
@@ -466,7 +467,7 @@ class UserProfileTest extends TestCase
         $this->assertEquals('New bio', $this->user->profile['bio']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_returns_default_preferences_for_new_user(): void
     {
         // ARRANGE
@@ -496,7 +497,7 @@ class UserProfileTest extends TestCase
         $this->assertEquals('H:i', $data['time_format']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_large_profile_data(): void
     {
         // ARRANGE

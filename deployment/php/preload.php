@@ -1,5 +1,53 @@
 <?php
 
+use App\Http\Controllers\Api\ApplicationController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BaseApiController;
+use App\Http\Controllers\Api\OrganizationController;
+use App\Http\Controllers\Api\UserController;
+use App\Http\Middleware\ApiMonitoring;
+use App\Http\Middleware\ApiResponseCache;
+use App\Http\Middleware\CompressResponse;
+use App\Models\AuthenticationLog;
+use App\Models\CustomDomain;
+use App\Models\Invitation;
+use App\Models\LdapConfiguration;
+use App\Models\Organization;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Models\Webhook;
+use App\Models\WebhookDelivery;
+use App\Services\AuthenticationLogService;
+use App\Services\CacheInvalidationService;
+use App\Services\CacheWarmingService;
+use App\Services\OrganizationAnalyticsService;
+use App\Services\PerformanceMonitoringService;
+use App\Services\UserManagementService;
+use Illuminate\Auth\AuthManager;
+use Illuminate\Auth\SessionGuard;
+use Illuminate\Cache\CacheManager;
+use Illuminate\Cache\Repository;
+use Illuminate\Database\Connection;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Http\Kernel;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Routing\RouteCollection;
+use Illuminate\Routing\Router;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\Str;
+use Laravel\Passport\Client;
+use Laravel\Passport\Http\Controllers\AccessTokenController;
+use Laravel\Passport\Token;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
+
 /**
  * OPcache Preload Script for Laravel 12 AuthOS
  *
@@ -20,82 +68,82 @@ require_once __DIR__.'/../../vendor/autoload.php';
  */
 $laravelClasses = [
     // Core Laravel
-    \Illuminate\Foundation\Application::class,
-    \Illuminate\Foundation\Http\Kernel::class,
-    \Illuminate\Http\Request::class,
-    \Illuminate\Http\Response::class,
-    \Illuminate\Http\JsonResponse::class,
-    \Illuminate\Routing\Router::class,
-    \Illuminate\Routing\RouteCollection::class,
+    Application::class,
+    Kernel::class,
+    Request::class,
+    Response::class,
+    JsonResponse::class,
+    Router::class,
+    RouteCollection::class,
 
     // Database
-    \Illuminate\Database\Eloquent\Model::class,
-    \Illuminate\Database\Eloquent\Builder::class,
-    \Illuminate\Database\Eloquent\Collection::class,
-    \Illuminate\Database\Query\Builder::class,
-    \Illuminate\Database\Connection::class,
+    Model::class,
+    Builder::class,
+    Illuminate\Database\Eloquent\Collection::class,
+    Illuminate\Database\Query\Builder::class,
+    Connection::class,
 
     // Cache
-    \Illuminate\Cache\CacheManager::class,
-    \Illuminate\Cache\Repository::class,
+    CacheManager::class,
+    Repository::class,
 
     // Support
-    \Illuminate\Support\Facades\Facade::class,
-    \Illuminate\Support\Collection::class,
-    \Illuminate\Support\Str::class,
-    \Illuminate\Support\Arr::class,
+    Facade::class,
+    Collection::class,
+    Str::class,
+    Arr::class,
 
     // Auth
-    \Illuminate\Auth\AuthManager::class,
-    \Illuminate\Auth\SessionGuard::class,
+    AuthManager::class,
+    SessionGuard::class,
 ];
 
 /**
  * Preload application models
  */
 $appModels = [
-    \App\Models\User::class,
-    \App\Models\Organization::class,
-    \App\Models\Application::class,
-    \App\Models\AuthenticationLog::class,
-    \App\Models\Webhook::class,
-    \App\Models\WebhookDelivery::class,
-    \App\Models\Invitation::class,
-    \App\Models\SocialAccount::class,
-    \App\Models\CustomDomain::class,
-    \App\Models\LdapConfiguration::class,
+    User::class,
+    Organization::class,
+    App\Models\Application::class,
+    AuthenticationLog::class,
+    Webhook::class,
+    WebhookDelivery::class,
+    Invitation::class,
+    SocialAccount::class,
+    CustomDomain::class,
+    LdapConfiguration::class,
 ];
 
 /**
  * Preload application services
  */
 $appServices = [
-    \App\Services\UserManagementService::class,
-    \App\Services\OrganizationAnalyticsService::class,
-    \App\Services\AuthenticationLogService::class,
-    \App\Services\CacheInvalidationService::class,
-    \App\Services\CacheWarmingService::class,
-    \App\Services\PerformanceMonitoringService::class,
+    UserManagementService::class,
+    OrganizationAnalyticsService::class,
+    AuthenticationLogService::class,
+    CacheInvalidationService::class,
+    CacheWarmingService::class,
+    PerformanceMonitoringService::class,
 ];
 
 /**
  * Preload middleware
  */
 $middleware = [
-    \App\Http\Middleware\ApiResponseCache::class,
-    \App\Http\Middleware\CompressResponse::class,
-    \App\Http\Middleware\ApiMonitoring::class,
+    ApiResponseCache::class,
+    CompressResponse::class,
+    ApiMonitoring::class,
 ];
 
 /**
  * Preload controllers
  */
 $controllers = [
-    \App\Http\Controllers\Api\BaseApiController::class,
-    \App\Http\Controllers\Api\UserController::class,
-    \App\Http\Controllers\Api\ApplicationController::class,
-    \App\Http\Controllers\Api\AuthController::class,
-    \App\Http\Controllers\Api\OrganizationController::class,
+    BaseApiController::class,
+    UserController::class,
+    ApplicationController::class,
+    AuthController::class,
+    OrganizationController::class,
 ];
 
 /**
@@ -103,14 +151,14 @@ $controllers = [
  */
 $thirdParty = [
     // Laravel Passport
-    \Laravel\Passport\Token::class,
-    \Laravel\Passport\Client::class,
-    \Laravel\Passport\Http\Controllers\AccessTokenController::class,
+    Token::class,
+    Client::class,
+    AccessTokenController::class,
 
     // Spatie Permission
-    \Spatie\Permission\Models\Role::class,
-    \Spatie\Permission\Models\Permission::class,
-    \Spatie\Permission\PermissionRegistrar::class,
+    Role::class,
+    Permission::class,
+    PermissionRegistrar::class,
 ];
 
 // Combine all classes to preload

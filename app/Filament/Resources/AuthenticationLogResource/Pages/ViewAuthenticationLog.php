@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\AuthenticationLogResource\Pages;
 
 use App\Filament\Resources\AuthenticationLogResource;
+use Filament\Actions\Action;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Resources\Pages\ViewRecord;
@@ -62,7 +63,7 @@ class ViewAuthenticationLog extends ViewRecord
 
             Section::make('Event Details')
                 ->headerActions([
-                    \Filament\Actions\Action::make('copyJson')
+                    Action::make('copyJson')
                         ->label('Copy JSON')
                         ->icon('heroicon-o-clipboard')
                         ->color('gray')

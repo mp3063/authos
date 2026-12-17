@@ -6,6 +6,8 @@ use App\Models\AuthenticationLog;
 use App\Models\User;
 use App\Services\AuthenticationLogService;
 use Illuminate\Http\Request;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
 class AuthenticationLogServiceTest extends IntegrationTestCase
@@ -19,7 +21,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->service = new AuthenticationLogService;
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_logs_authentication_event(): void
     {
         $user = User::factory()->create();
@@ -39,7 +41,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_logs_event_with_metadata(): void
     {
         $user = User::factory()->create();
@@ -58,7 +60,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertEquals('test-client', $log->metadata['client_id']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_uses_current_request_when_not_provided(): void
     {
         $user = User::factory()->create();
@@ -77,8 +79,8 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
-    #[\PHPUnit\Framework\Attributes\DataProvider('successEventProvider')]
+    #[Test]
+    #[DataProvider('successEventProvider')]
     public function it_determines_success_from_event_name(string $event, bool $expectedSuccess): void
     {
         $user = User::factory()->create();
@@ -105,7 +107,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         ];
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_allows_explicit_success_override(): void
     {
         $user = User::factory()->create();
@@ -119,7 +121,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertFalse($log->success);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_uses_fallback_ip_address(): void
     {
         $user = User::factory()->create();
@@ -134,7 +136,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertEquals('127.0.0.1', $log->ip_address);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_uses_fallback_user_agent(): void
     {
         $user = User::factory()->create();
@@ -150,7 +152,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertEquals('Unknown', $log->user_agent);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_logs_authentication_event_with_details(): void
     {
         $user = User::factory()->create();
@@ -179,7 +181,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertEquals('test-client-123', $log->metadata['client_id']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_logs_failed_authentication_with_details(): void
     {
         $user = User::factory()->create();
@@ -200,7 +202,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertEquals('oauth_failed', $log->event);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_basic_user_info(): void
     {
         $user = User::factory()->create([
@@ -216,7 +218,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertArrayNotHasKey('email', $userInfo);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_user_info_with_profile_scope(): void
     {
         $user = User::factory()->create([
@@ -234,7 +236,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertArrayNotHasKey('email', $userInfo);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_user_info_with_email_scope(): void
     {
         $user = User::factory()->create([
@@ -252,7 +254,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertArrayNotHasKey('name', $userInfo);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_gets_user_info_with_multiple_scopes(): void
     {
         $user = User::factory()->create([
@@ -270,7 +272,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertTrue($userInfo['email_verified']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_indicates_unverified_email(): void
     {
         $user = User::factory()->create([
@@ -284,7 +286,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertFalse($userInfo['email_verified']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_includes_metadata_in_detailed_log(): void
     {
         $user = User::factory()->create();
@@ -308,7 +310,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertEquals('192.168.1.1', $log->metadata['ip_address']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_null_client_id_in_detailed_log(): void
     {
         $user = User::factory()->create();
@@ -326,7 +328,7 @@ class AuthenticationLogServiceTest extends IntegrationTestCase
         $this->assertNull($log->metadata['client_id']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_stores_timestamp_correctly(): void
     {
         $user = User::factory()->create();

@@ -15,6 +15,7 @@ use App\Models\User;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class AdminAuthorizationTest extends TestCase
@@ -53,7 +54,7 @@ class AdminAuthorizationTest extends TestCase
     {
         // Set as super admin (no team context restriction)
         $this->actingAs($this->superAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId(null);
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         $resources = [
             UserResource::class,
@@ -78,7 +79,7 @@ class AdminAuthorizationTest extends TestCase
     {
         // Set as organization admin with proper team context
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Resources that org admin should have access to
         $allowedResources = [
@@ -101,7 +102,7 @@ class AdminAuthorizationTest extends TestCase
     public function organization_admin_has_limited_organization_resource_access()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Organization admin should be able to view organizations
         $canViewAny = OrganizationResource::canViewAny();
@@ -117,7 +118,7 @@ class AdminAuthorizationTest extends TestCase
     public function organization_admin_cannot_access_permission_resource()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Check if org admin has limited permission access (depends on role definition)
         $canViewAny = PermissionResource::canViewAny();
@@ -131,7 +132,7 @@ class AdminAuthorizationTest extends TestCase
     public function regular_user_authorization_is_properly_configured()
     {
         $this->actingAs($this->regularUser);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         $adminResources = [
             UserResource::class,
@@ -156,7 +157,7 @@ class AdminAuthorizationTest extends TestCase
     public function super_admin_has_cross_organization_access()
     {
         $this->actingAs($this->superAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId(null);
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         // Create data in different organizations
         $user1 = User::factory()->forOrganization($this->organization)->create();
@@ -174,7 +175,7 @@ class AdminAuthorizationTest extends TestCase
     public function organization_admin_has_organization_scoped_access()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Create data in different organizations
         $user1 = User::factory()->forOrganization($this->organization)->create();
@@ -193,7 +194,7 @@ class AdminAuthorizationTest extends TestCase
     public function application_resource_supports_organization_scoping()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Create applications in different organizations
         $app1 = Application::factory()->forOrganization($this->organization)->create();
@@ -211,7 +212,7 @@ class AdminAuthorizationTest extends TestCase
     public function authentication_logs_support_organization_scoping()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Create users and logs in different organizations
         $user1 = User::factory()->forOrganization($this->organization)->create();
@@ -232,7 +233,7 @@ class AdminAuthorizationTest extends TestCase
     public function roles_support_organization_scoping()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Create roles for different organizations
         $role1 = Role::create([
@@ -259,7 +260,7 @@ class AdminAuthorizationTest extends TestCase
     public function permissions_support_organization_scoping()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Create permissions for different organizations
         $perm1 = Permission::create([
@@ -286,7 +287,7 @@ class AdminAuthorizationTest extends TestCase
     public function super_admin_can_access_all_organizations()
     {
         $this->actingAs($this->superAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId(null);
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         // Test that OrganizationResource has the expected methods
         $this->assertTrue(method_exists(OrganizationResource::class, 'getEloquentQuery'));
@@ -300,7 +301,7 @@ class AdminAuthorizationTest extends TestCase
     public function organization_admin_has_organization_access()
     {
         $this->actingAs($this->orgAdmin);
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
 
         // Test that OrganizationResource has scoping support
         $this->assertTrue(method_exists(OrganizationResource::class, 'getEloquentQuery'));
@@ -320,17 +321,17 @@ class AdminAuthorizationTest extends TestCase
         $user2 = User::factory()->forOrganization($this->otherOrganization)->create();
 
         // Test team context changes
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
-        $currentTeamId1 = app(\Spatie\Permission\PermissionRegistrar::class)->getPermissionsTeamId();
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->organization->id);
+        $currentTeamId1 = app(PermissionRegistrar::class)->getPermissionsTeamId();
         $this->assertEquals($this->organization->id, $currentTeamId1);
 
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId($this->otherOrganization->id);
-        $currentTeamId2 = app(\Spatie\Permission\PermissionRegistrar::class)->getPermissionsTeamId();
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->otherOrganization->id);
+        $currentTeamId2 = app(PermissionRegistrar::class)->getPermissionsTeamId();
         $this->assertEquals($this->otherOrganization->id, $currentTeamId2);
 
         // Clear team context
-        app(\Spatie\Permission\PermissionRegistrar::class)->setPermissionsTeamId(null);
-        $currentTeamId3 = app(\Spatie\Permission\PermissionRegistrar::class)->getPermissionsTeamId();
+        app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+        $currentTeamId3 = app(PermissionRegistrar::class)->getPermissionsTeamId();
         $this->assertNull($currentTeamId3);
     }
 

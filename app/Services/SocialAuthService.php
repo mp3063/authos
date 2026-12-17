@@ -168,6 +168,10 @@ class SocialAuthService
                 return [null, false, $blockedResponse];
             }
 
+            if ($resolution->user !== null && WebSignIn::isDeactivated($resolution->user)) {
+                return [$resolution->user, $resolution->linked, null];
+            }
+
             return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $resolution, $organizationSlug ?? $stateOrganizationSlug)), null];
         } catch (InvalidStateException $e) {
             throw $e;
@@ -194,13 +198,7 @@ class SocialAuthService
 
     public function findLinkedUser(string $provider): ?User
     {
-        [$socialUser] = $this->receiveProviderUser($provider);
-
-        return SocialAccount::query()
-            ->where('provider', $provider)
-            ->where('provider_id', (string) $socialUser->getId())
-            ->first()
-            ?->user;
+        return $this->identities->linkedUser($provider, $this->receiveProviderUser($provider)[0]);
     }
 
     public function connectProvider(User $user, string $provider, SocialiteUser $socialUser): User

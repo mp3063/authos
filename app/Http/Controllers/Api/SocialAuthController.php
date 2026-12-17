@@ -326,13 +326,13 @@ class SocialAuthController extends BaseController
                 );
             }
 
+            if ($user !== null && WebSignIn::isDeactivated($user)) {
+                return $this->refusePanelLogin(WebSignIn::DEACTIVATED_MESSAGE);
+            }
+
             // Check if user has admin access
             if (! $user?->canAccessPanel(Filament::getPanel('admin'))) {
                 return redirect('/admin/login?error=insufficient_privileges');
-            }
-
-            if (WebSignIn::isDeactivated($user)) {
-                return $this->refusePanelLogin(WebSignIn::DEACTIVATED_MESSAGE);
             }
 
             $this->socialAuthService->connectProvider($user, $provider, $socialUser);

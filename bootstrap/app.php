@@ -9,6 +9,7 @@ use App\Http\Middleware\EnforceOrganizationBoundary;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\OAuthSecurity;
+use App\Http\Middleware\RejectInactiveApiUsers;
 use App\Http\Middleware\RestrictMfaSetupTokens;
 use App\Http\Middleware\SanitizeApiResponse;
 use App\Http\Middleware\SecurityHeaders;
@@ -70,10 +71,12 @@ return Application::configure(basePath: dirname(__DIR__))
             SetPermissionContext::class,
             SanitizeApiResponse::class,
             RestrictMfaSetupTokens::class,
+            RejectInactiveApiUsers::class,
         ]);
 
         $middleware->appendToPriorityList(AuthenticatesRequests::class, SetPermissionContext::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RestrictMfaSetupTokens::class);
+        $middleware->appendToPriorityList(AuthenticatesRequests::class, RejectInactiveApiUsers::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, EnsureOrganizationMfaIsSetUp::class);
         $middleware->appendToPriorityList(EnsureOrganizationMfaIsSetUp::class, EnforceApplicationAuthorization::class);
         $middleware->appendToPriorityList(EnforceApplicationAuthorization::class, CaptureOidcNonce::class);

@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\Organization;
 use App\Models\SSOSession;
 use App\Models\User;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -43,7 +44,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_auto_generates_session_token_on_create(): void
     {
         // ARRANGE: Prepare session data without session_token
@@ -64,7 +65,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $session->session_token);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_auto_generates_refresh_token_on_create(): void
     {
         // ARRANGE: Prepare session data without refresh_token
@@ -85,7 +86,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertMatchesRegularExpression('/^[a-zA-Z0-9]+$/', $session->refresh_token);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_sets_last_activity_at_on_create(): void
     {
         // ACT: Create session without providing last_activity_at
@@ -103,7 +104,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertTrue($session->last_activity_at->diffInSeconds(now()) < 5);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_respects_provided_session_token_on_create(): void
     {
         // ARRANGE: Prepare session data with custom session_token
@@ -124,7 +125,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertEquals($customToken, $session->session_token);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_updates_last_activity_at_on_activity_update(): void
     {
         // ARRANGE: Create session with old activity timestamp
@@ -150,7 +151,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertTrue($session->last_activity_at->greaterThan($oldActivity));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_correctly_identifies_expired_sessions(): void
     {
         // ARRANGE: Create expired session
@@ -178,7 +179,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertTrue($activeSession->isActive());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_logout_correctly(): void
     {
         // ARRANGE: Create active session
@@ -203,7 +204,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertFalse($session->isActive());
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_tracks_external_session_id(): void
     {
         // ARRANGE: Create session with external session ID
@@ -227,7 +228,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         ]);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_handles_metadata_as_json(): void
     {
         // ARRANGE: Prepare metadata
@@ -259,7 +260,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertEquals('New York', $session->metadata['location']['city']);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_extends_session_expiry_and_updates_activity(): void
     {
         // ARRANGE: Create session
@@ -287,7 +288,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertTrue($session->last_activity_at->greaterThan($originalActivity));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_generates_new_session_token_on_regeneration(): void
     {
         // ARRANGE: Create session
@@ -311,7 +312,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertEquals(64, strlen($newToken));
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_generates_new_refresh_token_on_regeneration(): void
     {
         // ARRANGE: Create session
@@ -337,7 +338,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertEquals($newToken, $session->refresh_token);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_finds_session_by_session_token(): void
     {
         // ARRANGE: Create session
@@ -358,7 +359,7 @@ class SsoSessionLifecycleTest extends IntegrationTestCase
         $this->assertEquals($session->session_token, $foundSession->session_token);
     }
 
-    #[\PHPUnit\Framework\Attributes\Test]
+    #[Test]
     public function it_generates_unique_tokens_for_multiple_sessions(): void
     {
         // ARRANGE & ACT: Create multiple sessions

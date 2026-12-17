@@ -2,6 +2,7 @@
 
 namespace Tests\Security;
 
+use App\Models\AuthenticationLog;
 use App\Models\FailedLoginAttempt;
 use App\Models\IpBlocklist;
 use App\Models\Organization;
@@ -228,7 +229,7 @@ class IntrusionDetectionSystemTest extends TestCase
     public function it_detects_unusual_login_patterns()
     {
         // Create successful login
-        \App\Models\AuthenticationLog::create([
+        AuthenticationLog::create([
             'user_id' => $this->user->id,
             'event' => 'login_success',
             'ip_address' => '1.2.3.4',

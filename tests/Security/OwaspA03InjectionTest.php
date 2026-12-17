@@ -2,11 +2,14 @@
 
 namespace Tests\Security;
 
+use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Models\Webhook;
 use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -31,7 +34,7 @@ class OwaspA03InjectionTest extends TestCase
         parent::setUp();
 
         // Create roles if they don't exist
-        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']);
 
         $this->organization = Organization::factory()->create();
         $this->user = User::factory()->create([
@@ -333,7 +336,7 @@ class OwaspA03InjectionTest extends TestCase
 
             // Should validate URL format
             if ($response->status() === 201) {
-                $webhook = \App\Models\Webhook::find($response->json('data.id'));
+                $webhook = Webhook::find($response->json('data.id'));
                 $this->assertStringStartsWith('http', $webhook->url);
             } else {
                 // Should be rejected (422 validation error or 403 forbidden)
@@ -382,7 +385,7 @@ class OwaspA03InjectionTest extends TestCase
 
         if ($response->status() === 200) {
             // Check authentication log
-            $authLog = \App\Models\AuthenticationLog::where('user_id', $this->user->id)
+            $authLog = AuthenticationLog::where('user_id', $this->user->id)
                 ->latest()
                 ->first();
 

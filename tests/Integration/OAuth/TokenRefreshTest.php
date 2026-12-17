@@ -5,7 +5,9 @@ namespace Tests\Integration\OAuth;
 use App\Models\Application;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Laravel\Passport\Bridge\RefreshTokenRepository;
 use Laravel\Passport\Client;
 use Laravel\Passport\RefreshToken;
 use Laravel\Passport\Token;
@@ -357,6 +359,40 @@ class TokenRefreshTest extends IntegrationTestCase
 
         $response->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
         $this->assertSame($accessTokenCount, Token::count());
+    }
+
+    #[Test]
+    public function soft_deleted_user_cannot_refresh(): void
+    {
+        $tokens = $this->performOAuthFlow();
+        $accessTokenCount = Token::count();
+        $this->user->deleteQuietly();
+
+        $response = $this->postJson('/oauth/token', [
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $tokens['refresh_token'],
+            'client_id' => $this->oauthClient->id,
+            'client_secret' => 'test-secret-123',
+        ]);
+
+        $response->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->assertSame($accessTokenCount, Token::count());
+    }
+
+    #[Test]
+    public function refresh_revocation_is_decided_in_one_query(): void
+    {
+        $this->performOAuthFlow();
+        $refreshTokenId = RefreshToken::query()->where('revoked', false)->value('id');
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+
+        $revoked = app(RefreshTokenRepository::class)->isRefreshTokenRevoked($refreshTokenId);
+
+        $this->assertFalse($revoked);
+        $this->assertSame(1, $queries);
     }
 
     /**
