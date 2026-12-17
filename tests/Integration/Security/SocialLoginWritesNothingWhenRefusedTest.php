@@ -57,6 +57,20 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_writes_nothing_for_a_deactivated_user_matched_by_a_verified_email(): void
+    {
+        $user = User::factory()->forOrganization(Organization::factory()->create())->create(['is_active' => false]);
+        $this->signInThroughFakedSocialiteAs('google', 'google-verified', $user->email, ['email_verified' => true]);
+
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
+
+        $response->assertForbidden()->assertJsonPath('error', 'account_inactive');
+        $this->assertDatabaseCount('social_accounts', 0);
+        $this->assertNull($user->fresh()->provider_id);
+        $this->assertDatabaseCount('oauth_access_tokens', 0);
+    }
+
+    #[Test]
     public function it_still_signs_in_an_mfa_user_through_an_existing_link(): void
     {
         $user = User::factory()->withMfa()->forOrganization(Organization::factory()->create())->create([

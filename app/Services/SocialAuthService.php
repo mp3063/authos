@@ -168,6 +168,10 @@ class SocialAuthService
                 return [null, false, $blockedResponse];
             }
 
+            if ($resolution->user !== null && WebSignIn::isDeactivated($resolution->user)) {
+                return [$resolution->user, $resolution->linked, null];
+            }
+
             return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $resolution, $organizationSlug ?? $stateOrganizationSlug)), null];
         } catch (InvalidStateException $e) {
             throw $e;

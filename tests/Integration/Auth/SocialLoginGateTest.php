@@ -188,7 +188,7 @@ class SocialLoginGateTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_a_deactivated_linked_user_on_the_api_social_callback(): void
     {
-        $user = User::factory()->create(['is_active' => false]);
+        $user = User::factory()->create(['is_active' => false, 'name' => 'Original Name', 'avatar' => 'https://example.com/original.png']);
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-linked', 'email' => $user->email]);
         $state = $this->issueSocialState('github');
         $this->signInThroughFakedSocialiteAs('github', 'github-linked', $user->email);
@@ -202,6 +202,8 @@ class SocialLoginGateTest extends IntegrationTestCase
         ]);
         $this->assertDatabaseCount('oauth_access_tokens', 0);
         $this->assertDatabaseCount('social_accounts', 1);
+        $this->assertSame('Original Name', $user->fresh()->name);
+        $this->assertSame('https://example.com/original.png', $user->fresh()->avatar);
     }
 
     #[Test]
