@@ -168,6 +168,17 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $this->assertEmailTakenRefusal($response, $user, $usersBefore);
     }
 
+    #[Test]
+    public function it_links_a_verified_non_ascii_email_only_on_an_exact_match(): void
+    {
+        $user = User::factory()->create(['email' => 'MÜLLER@example.com']);
+        $this->signInThroughFakedSocialiteAs('google', 'google-umlaut', 'MÜLLER@example.com', ['email_verified' => true]);
+
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
+
+        $response->assertOk()->assertJsonPath('data.user.id', $user->id);
+    }
+
     private function assertEmailTakenRefusal(TestResponse $response, User $user, int $usersBefore): void
     {
         $response->assertStatus(409)
