@@ -94,4 +94,27 @@ XML;
 
         (new SamlSignatureValidator)->validate(base64_encode($wrapped), $this->samlIdpCertificate());
     }
+
+    #[Test]
+    public function it_rejects_a_signature_with_an_xpath_transform(): void
+    {
+        $signed = base64_decode($this->signSamlResponse(self::RESPONSE_XML));
+        $xpathTransform = '<ds:Transform Algorithm="http://www.w3.org/TR/1999/REC-xpath-19991116"><ds:XPath>1</ds:XPath></ds:Transform>';
+        $withXPath = str_replace('<ds:Transforms>', '<ds:Transforms>'.$xpathTransform, $signed);
+
+        $this->expectExceptionMessage('Unsupported SAML signature transform');
+
+        (new SamlSignatureValidator)->validate(base64_encode($withXPath), $this->samlIdpCertificate());
+    }
+
+    #[Test]
+    public function it_rejects_a_response_with_a_document_type_declaration(): void
+    {
+        $signed = base64_decode($this->signSamlResponse(self::RESPONSE_XML));
+        $withDoctype = preg_replace('/^(<\?xml[^>]*\?>)/', '$1<!DOCTYPE samlp:Response [<!ENTITY user "alice">]>', $signed, 1);
+
+        $this->expectExceptionMessage('Could not parse SAML response XML');
+
+        (new SamlSignatureValidator)->validate(base64_encode($withDoctype), $this->samlIdpCertificate());
+    }
 }
