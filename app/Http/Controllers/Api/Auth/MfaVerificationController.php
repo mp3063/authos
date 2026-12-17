@@ -328,7 +328,7 @@ class MfaVerificationController extends Controller
             'access_token' => $tokenResult->accessToken,
             'token_type' => 'Bearer',
             'expires_at' => $token->expires_at,
-            'refresh_token' => app()->environment('testing') ? 'test_refresh_token_'.$user->id.'_'.time() : null,
+            'refresh_token' => null,
             'scopes' => implode(' ', $scopes),
         ];
 

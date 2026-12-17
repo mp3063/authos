@@ -168,7 +168,7 @@ class GenerateOpenAPISpec extends Command
             'post /v1/auth/register' => 'Register a new user',
             'post /v1/auth/login' => 'Login with credentials',
             'post /v1/auth/logout' => 'Logout current user',
-            'post /v1/auth/refresh' => 'Refresh access token',
+            'post /v1/auth/refresh' => 'Retired: refresh through /oauth/token',
             'get /v1/auth/user' => 'Get authenticated user',
             'post /v1/auth/mfa/verify' => 'Verify MFA code',
             'get /v1/users' => 'List users',

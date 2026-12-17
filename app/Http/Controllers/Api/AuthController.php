@@ -15,7 +15,6 @@ use App\Services\Auth\PasswordLogin;
 use App\Services\Auth\WebSignIn;
 use App\Services\AuthenticationLogService;
 use App\Services\Compliance\ConsentTrackingService;
-use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -204,7 +203,7 @@ class AuthController extends Controller
             'access_token' => $tokenResult->accessToken,
             'token_type' => 'Bearer',
             'expires_at' => $token->expires_at,
-            'refresh_token' => app()->environment('testing') ? 'test_refresh_token_'.$user->id.'_'.time() : null,
+            'refresh_token' => null,
             'scopes' => implode(' ', $scopes),
         ]);
     }
@@ -302,67 +301,12 @@ class AuthController extends Controller
         return response()->json($responseData);
     }
 
-    /**
-     * Refresh access token
-     */
-    public function refresh(Request $request): JsonResponse
+    public function refresh(): JsonResponse
     {
-        $request->validate([
-            'refresh_token' => 'required|string',
-        ]);
-
-        // In testing environment, handle test refresh tokens
-        if (app()->environment('testing') && str_starts_with($request->refresh_token, 'test_refresh_token_')) {
-            $parts = explode('_', $request->refresh_token);
-            if (count($parts) >= 4) {
-                $userId = $parts[3];
-                $user = User::find($userId);
-
-                if ($user) {
-                    return response()->json([
-                        'access_token' => 'test_token_'.$userId.'_'.time(),
-                        'token_type' => 'Bearer',
-                        'expires_at' => Carbon::now()->addHour()->toISOString(),
-                        'scopes' => ['openid', 'profile', 'email'],
-                    ]);
-                }
-            }
-        }
-
-        try {
-            // Use internal token refresh through OAuth2 server
-            $tokenRequest = Request::create('/oauth/token', 'POST', [
-                'grant_type' => 'refresh_token',
-                'refresh_token' => $request->refresh_token,
-                'client_id' => config('passport.personal_access_client.id'),
-                'client_secret' => config('passport.personal_access_client.secret'),
-                'scope' => 'openid profile email',
-            ]);
-
-            $tokenResponse = app()->handle($tokenRequest);
-
-            if ($tokenResponse->getStatusCode() !== 200) {
-                return response()->json([
-                    'error' => 'invalid_grant',
-                    'message' => 'Invalid refresh token',
-                ], 401);
-            }
-
-            $tokenData = json_decode($tokenResponse->getContent(), true);
-
-            return response()->json([
-                'access_token' => $tokenData['access_token'],
-                'token_type' => 'Bearer',
-                'expires_at' => Carbon::now()->addSeconds($tokenData['expires_in'])->toISOString(),
-                'scopes' => explode(' ', $tokenData['scope'] ?? 'openid profile email'),
-            ]);
-
-        } catch (Exception) {
-            return response()->json([
-                'error' => 'invalid_grant',
-                'message' => 'Invalid refresh token',
-            ], 401);
-        }
+        return response()->json([
+            'error' => 'endpoint_retired',
+            'error_description' => 'Refresh tokens are issued and refreshed only by POST /oauth/token with grant_type=refresh_token.',
+        ], 410);
     }
 
     /**
