@@ -78,6 +78,20 @@ class AuditSocialLinksCommandTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_lists_an_unverified_legacy_google_column_on_a_user_with_a_password(): void
+    {
+        $this->userCreatedDaysAgo('legacy-google@example.com', 3, ['provider' => 'google', 'provider_id' => 'google-legacy', 'provider_data' => ['raw' => ['email_verified' => false]]]);
+        $this->userCreatedDaysAgo('legacy-google-verified@example.com', 3, ['provider' => 'google', 'provider_id' => 'google-verified', 'provider_data' => ['raw' => ['email_verified' => true]]]);
+
+        $this->artisan('auth:audit-social-links')
+            ->expectsOutputToContain('legacy-google@example.com')
+            ->expectsOutputToContain('google_unverified')
+            ->doesntExpectOutputToContain('legacy-google-verified@example.com')
+            ->expectsOutputToContain('Suspicious links: 1')
+            ->assertSuccessful();
+    }
+
+    #[Test]
     public function it_changes_nothing(): void
     {
         $user = $this->userCreatedDaysAgo('unchanged@example.com', 3, ['provider' => 'facebook', 'provider_id' => 'facebook-legacy']);

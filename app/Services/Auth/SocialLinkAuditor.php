@@ -39,15 +39,16 @@ class SocialLinkAuditor
 
         $legacyColumns = User::query()
             ->withTrashed()
-            ->whereIn('provider', self::UNVERIFIED_PROVIDERS)
+            ->whereIn('provider', [...self::UNVERIFIED_PROVIDERS, 'google'])
             ->whereNotNull('password')
             ->get()
+            ->filter(fn (User $user): bool => $user->provider !== 'google' || ($user->provider_data['raw']['email_verified'] ?? null) !== true)
             ->map(fn (User $user): array => [
                 'user_id' => $user->id,
                 'email' => $user->email,
                 'provider' => $user->provider,
                 'source' => 'users.provider',
-                'reason' => 'legacy_column',
+                'reason' => $user->provider === 'google' ? 'google_unverified' : 'legacy_column',
                 'linked_at' => null,
                 'user_created_at' => $user->created_at->toDateTimeString(),
                 'has_password' => true,
