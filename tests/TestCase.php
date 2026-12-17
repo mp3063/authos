@@ -5,6 +5,7 @@ namespace Tests;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\UserRoleService;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Collection;
@@ -386,5 +387,16 @@ abstract class TestCase extends BaseTestCase
     protected function totpCodeFor(User $user): string
     {
         return (new Google2FA)->getCurrentOtp(decrypt($user->two_factor_secret));
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    protected function sentFilamentNotifications(): array
+    {
+        $mailbox = app(NotificationMailbox::class);
+        $mailbox->flush();
+
+        return $mailbox->pull();
     }
 }

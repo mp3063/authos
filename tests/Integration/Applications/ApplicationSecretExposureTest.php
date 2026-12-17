@@ -106,7 +106,7 @@ class ApplicationSecretExposureTest extends IntegrationTestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $notification = collect(session('filament.notifications'))
+        $notification = collect($this->sentFilamentNotifications())
             ->first(fn (array $notification): bool => str_contains((string) $notification['body'], 'Copy this secret now. It will not be shown again.'));
         $this->assertNotNull($notification);
         $this->assertSame('persistent', $notification['duration']);
@@ -132,7 +132,7 @@ class ApplicationSecretExposureTest extends IntegrationTestCase
             ->assertHasNoFormErrors();
 
         $this->assertTrue(Application::where('name', 'Public Panel App')->firstOrFail()->isPublicClient());
-        $this->assertFalse(collect(session('filament.notifications'))
+        $this->assertFalse(collect($this->sentFilamentNotifications())
             ->contains(fn (array $notification): bool => str_contains((string) $notification['body'], 'Copy this secret now.')));
     }
 
