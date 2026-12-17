@@ -15,8 +15,6 @@ use App\Models\Organization;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Webhook;
-use Filament\Notifications\Livewire\Notifications;
-use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
@@ -52,13 +50,7 @@ class BulkActionNotificationTest extends IntegrationTestCase
      */
     private function notificationTitles(): array
     {
-        $notifications = new Notifications;
-        $notifications->mount();
-
-        return $notifications->notifications
-            ->map(fn (Notification $notification): ?string => $notification->getTitle())
-            ->values()
-            ->all();
+        return array_column($this->sentFilamentNotifications(), 'title');
     }
 
     #[Test]

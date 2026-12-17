@@ -18,6 +18,14 @@ class SamlSignatureValidator
         XMLSecurityKey::RSA_SHA512,
     ];
 
+    private const ALLOWED_TRANSFORMS = [
+        'http://www.w3.org/2000/09/xmldsig#enveloped-signature',
+        XMLSecurityDSig::EXC_C14N,
+        XMLSecurityDSig::EXC_C14N_COMMENTS,
+        XMLSecurityDSig::C14N,
+        XMLSecurityDSig::C14N_COMMENTS,
+    ];
+
     /**
      * Validate that the response's single assertion is covered by a valid signature from the IdP certificate.
      *
@@ -83,6 +91,7 @@ class SamlSignatureValidator
     private function verifySignature(DOMElement $signature, string $x509Certificate): void
     {
         $expectedNode = $signature->parentNode;
+        $this->assertAllowedTransforms($signature);
 
         $dsig = new XMLSecurityDSig;
         $dsig->sigNode = $signature;
@@ -103,6 +112,20 @@ class SamlSignatureValidator
 
         if ($dsig->verify($key) !== 1) {
             throw new Exception('SAML signature validation failed - signature does not match');
+        }
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function assertAllowedTransforms(DOMElement $signature): void
+    {
+        $xpath = SamlXml::xpath($signature->ownerDocument, ['ds' => SamlXml::DSIG_NS]);
+
+        foreach ($xpath->query('ds:SignedInfo/ds:Reference/ds:Transforms/ds:Transform', $signature) as $transform) {
+            if (! in_array($transform->getAttribute('Algorithm'), self::ALLOWED_TRANSFORMS, true)) {
+                throw new Exception('Unsupported SAML signature transform');
+            }
         }
     }
 

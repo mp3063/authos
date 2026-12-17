@@ -418,7 +418,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
 
     private function lastNotifiedSecret(): string
     {
-        $body = collect(session('filament.claimed_notifications') ?? session('filament.notifications'))
+        $body = collect($this->sentFilamentNotifications())
             ->last(fn (array $notification): bool => str_contains((string) $notification['body'], 'Copy this secret now. It will not be shown again.'))['body'];
         preg_match('/<code>([A-Za-z0-9]{64})<\/code>/', $body, $matches);
 

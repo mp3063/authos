@@ -23,7 +23,7 @@ final class SamlXml
         $loaded = $doc->loadXML($xml);
         libxml_clear_errors();
 
-        return $loaded ? $doc : null;
+        return $loaded && $doc->doctype === null ? $doc : null;
     }
 
     /**

@@ -229,7 +229,8 @@ class PanelMfaTest extends IntegrationTestCase
         $user->refresh();
         $login = $this->submitLogin($user);
         $this->assertGuest();
-        $login->set('data.multiFactor.app.code', $this->totpCodeFor($user))
+        $google2fa = new Google2FA;
+        $login->set('data.multiFactor.app.code', $google2fa->oathTotp(decrypt($user->two_factor_secret), $google2fa->getTimestamp() + 1))
             ->call('authenticate')
             ->assertRedirect($authorizeUrl);
         $this->assertAuthenticatedAs($user);

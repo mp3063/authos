@@ -10,8 +10,6 @@ use App\Jobs\DeliverWebhookJob;
 use App\Models\Organization;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
-use Filament\Notifications\Livewire\Notifications;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
@@ -102,9 +100,7 @@ class WebhookActionAuthorizationTest extends IntegrationTestCase
 
         Livewire::test(ListWebhooks::class)->callTableAction('rotate_secret', $webhook);
 
-        $notifications = new Notifications;
-        $notifications->mount();
-        $body = $notifications->notifications->map(fn (Notification $notification) => $notification->getBody())->implode(' ');
+        $body = implode(' ', array_column($this->sentFilamentNotifications(), 'body'));
         $this->assertSame('New secret: '.$webhook->fresh()->secret, $body);
         $this->assertStringNotContainsString('header-leak-1', $body);
     }
