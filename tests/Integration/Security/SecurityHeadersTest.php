@@ -205,6 +205,7 @@ class SecurityHeadersTest extends IntegrationTestCase
             'https://abs.twimg.com',
             'https://media.licdn.com',
             'https://secure.gravatar.com',
+            'https://s.gravatar.com',
             'https://cdn.auth0.com',
         ], $directives['img-src']);
         $this->assertNotContains('https:', $directives['img-src']);
