@@ -21,7 +21,7 @@ class SocialIdentityResolver
 
         $emailOwners = blank($socialUser->getEmail())
             ? collect()
-            : User::query()->whereRaw('lower(email) = ?', [strtolower($socialUser->getEmail())])->limit(2)->get();
+            : User::query()->whereRaw('lower(email) = lower(?)', [$socialUser->getEmail()])->limit(2)->get();
 
         if ($emailOwners->isEmpty()) {
             return new SocialResolution(null, false, $mayLinkByEmail, false);
