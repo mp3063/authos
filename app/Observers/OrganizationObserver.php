@@ -65,6 +65,8 @@ class OrganizationObserver
      */
     public function deleted(Organization $organization): void
     {
+        RevokeOrganizationMemberCredentialsJob::dispatch($organization)->afterCommit();
+
         $this->cacheInvalidationService->invalidateOrganizationCaches($organization->id);
         $this->cacheInvalidationService->invalidateEndpointCaches('/api/organizations');
     }

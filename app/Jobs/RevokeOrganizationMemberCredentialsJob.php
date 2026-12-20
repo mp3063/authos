@@ -17,8 +17,10 @@ class RevokeOrganizationMemberCredentialsJob implements ShouldQueue
 
     public function handle(MfaEnforcementRevoker $revoker): void
     {
-        if ($this->organization->fresh()?->is_active === false) {
-            $revoker->revokeAllForOrganizationMembers($this->organization);
+        $organization = Organization::withTrashed()->find($this->organization->getKey());
+
+        if ($organization !== null && ($organization->trashed() || ! $organization->is_active)) {
+            $revoker->revokeAllForOrganizationMembers($organization);
         }
     }
 }

@@ -278,7 +278,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return true;
         }
 
-        if ($this->organization_id === null || $this->organization?->is_active !== false) {
+        if ($this->organization_id === null || $this->organization?->is_active === true) {
             return false;
         }
 

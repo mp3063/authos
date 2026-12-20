@@ -123,6 +123,30 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_refuses_api_requests_of_a_deleted_organizations_member(): void
+    {
+        $user = $this->activeUser();
+        $bearer = $user->createToken('personal')->accessToken;
+
+        DB::table('organizations')->where('id', $user->organization_id)->update(['deleted_at' => now()]);
+
+        $this->withToken($bearer)->getJson('/api/v1/profile')
+            ->assertForbidden()
+            ->assertJson(['error' => 'account_inactive']);
+    }
+
+    #[Test]
+    public function it_revokes_member_tokens_when_an_organization_is_deleted(): void
+    {
+        $user = $this->activeUser();
+        $credentials = $this->credentialsFor($user);
+
+        $user->organization->delete();
+
+        $this->assertRevoked($user, $credentials);
+    }
+
+    #[Test]
     public function it_refuses_password_login_for_a_member_of_a_deactivated_organization(): void
     {
         $user = $this->activeUser();
