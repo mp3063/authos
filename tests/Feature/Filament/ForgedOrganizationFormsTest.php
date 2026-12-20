@@ -26,6 +26,7 @@ use App\Models\OrganizationBranding;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookEvent;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -103,6 +104,55 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
 
         $this->assertDatabaseMissing('ldap_configurations', ['organization_id' => $this->otherOrganization->id]);
         $this->assertSame($this->owner->organization_id, LdapConfiguration::where('name', 'Forged')->value('organization_id'));
+    }
+
+    #[Test]
+    public function it_refuses_a_global_role_in_the_ldap_group_mapping(): void
+    {
+        $undoRepeaterFake = Repeater::fake();
+
+        Livewire::test(CreateLdapConfiguration::class)
+            ->fillForm($this->ldapFormData('Escalation', 'Super Admin'))
+            ->call('create')
+            ->assertHasFormErrors();
+
+        $undoRepeaterFake();
+        $this->assertDatabaseMissing('ldap_configurations', ['name' => 'Escalation']);
+    }
+
+    #[Test]
+    public function it_stores_an_organization_role_in_the_ldap_group_mapping(): void
+    {
+        $undoRepeaterFake = Repeater::fake();
+
+        Livewire::test(CreateLdapConfiguration::class)
+            ->fillForm($this->ldapFormData('Mapped', 'Organization Admin'))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $undoRepeaterFake();
+        $this->assertSame(
+            ['cn=admins,dc=example,dc=com' => 'Organization Admin'],
+            LdapConfiguration::where('name', 'Mapped')->first()->sync_settings['group_role_mapping'],
+        );
+    }
+
+    private function ldapFormData(string $name, string $role): array
+    {
+        return [
+            'name' => $name,
+            'host' => 'ldap.example.com',
+            'port' => 389,
+            'base_dn' => 'dc=example,dc=com',
+            'username' => 'cn=admin',
+            'password' => 'secret',
+            'user_attribute' => 'uid',
+            'sync_settings' => [
+                'group_role_mapping' => [
+                    ['group_dn' => 'cn=admins,dc=example,dc=com', 'role' => $role],
+                ],
+            ],
+        ];
     }
 
     #[Test]
