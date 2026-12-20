@@ -9,6 +9,11 @@ use Laravel\Passport\Passport;
 
 class RefreshTokenRepository extends PassportRefreshTokenRepository
 {
+    public function getNewRefreshToken(): RefreshToken
+    {
+        return new RefreshToken;
+    }
+
     public function isRefreshTokenRevoked(string $tokenId): bool
     {
         return Passport::refreshToken()->newQuery()
