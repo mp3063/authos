@@ -37,7 +37,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
 Route::middleware('auth')->group(function () {
     Route::get('/account/confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
-    Route::post('/account/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:hosted-login')->name('password.confirm.store');
+    Route::post('/account/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:confirm-password')->name('password.confirm.store');
 
     Route::prefix('account/connections')->name('account.connections')->group(function () {
         Route::get('/', [ConnectionsController::class, 'index']);

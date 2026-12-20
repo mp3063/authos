@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Auth;
 
+use App\Models\AccountLockout;
 use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
@@ -140,6 +141,41 @@ class SocialAccountConnectionsTest extends IntegrationTestCase
             ->assertSessionHasErrors('password');
         $this->assertNull(session('auth.password_confirmed_at'));
         $this->assertDatabaseHas('failed_login_attempts', ['email' => $user->email]);
+    }
+
+    #[Test]
+    public function it_limits_password_confirmation_per_user(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret-password')]);
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->actingAs($user, 'web')->from(route('password.confirm'))->post(route('password.confirm.store'), ['password' => 'wrong-'.$attempt]);
+        }
+
+        $this->actingAs($user, 'web')->from(route('password.confirm'))->post(route('password.confirm.store'), ['password' => 'secret-password'])
+            ->assertRedirect(route('password.confirm'));
+        $this->assertStringStartsWith('Too many attempts', session('errors')->first('password'));
+        $this->assertNull(session('auth.password_confirmed_at'));
+    }
+
+    #[Test]
+    public function it_refuses_password_confirmation_for_a_locked_account(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret-password')]);
+        AccountLockout::create([
+            'user_id' => $user->id,
+            'email' => $user->email,
+            'ip_address' => '127.0.0.1',
+            'lockout_type' => 'progressive',
+            'attempt_count' => 5,
+            'locked_at' => now(),
+            'unlock_at' => now()->addMinutes(30),
+            'reason' => 'Too many failed attempts',
+        ]);
+
+        $this->actingAs($user, 'web')->from(route('password.confirm'))->post(route('password.confirm.store'), ['password' => 'secret-password'])
+            ->assertSessionHasErrors('password');
+        $this->assertNull(session('auth.password_confirmed_at'));
     }
 
     #[Test]
