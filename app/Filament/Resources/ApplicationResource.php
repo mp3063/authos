@@ -196,7 +196,7 @@ class ApplicationResource extends Resource
                     ->color('warning')
                     ->requiresConfirmation()
                     ->modalHeading('Regenerate Client Secret')
-                    ->modalDescription('This will generate a new client secret. The old secret will stop working immediately; existing tokens stay valid.')
+                    ->modalDescription('This will generate a new client secret. The old secret stops working immediately and every token issued to this application is revoked.')
                     ->visible(fn (Application $record): bool => ! $record->isPublicClient())
                     ->action(fn (Application $record) => static::notifySecretOnce('Client secret regenerated', $record->regenerateSecret())),
                 DeleteAction::make()

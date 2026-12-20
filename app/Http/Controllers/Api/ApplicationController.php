@@ -256,8 +256,6 @@ class ApplicationController extends BaseController
 
         $application->regenerateSecret();
 
-        Token::where('client_id', $application->passport_client_id)->delete();
-
         return response()->json([
             'data' => [
                 'client_id' => $application->client_id,

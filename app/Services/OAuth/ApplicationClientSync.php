@@ -48,6 +48,7 @@ class ApplicationClientSync
 
         $application->plainSecret = $plainSecret;
         $this->sync($application);
+        $this->deleteTokens($application);
         $application->touch();
 
         return $plainSecret;
@@ -61,12 +62,23 @@ class ApplicationClientSync
             return;
         }
 
+        $this->deleteTokens($application);
+        $client->authCodes()->delete();
+        $client->delete();
+    }
+
+    private function deleteTokens(Application $application): void
+    {
+        $client = $this->find($application);
+
+        if ($client === null) {
+            return;
+        }
+
         Passport::refreshTokenModel()::query()
             ->whereIn('access_token_id', $client->tokens()->select('id'))
             ->delete();
         $client->tokens()->delete();
-        $client->authCodes()->delete();
-        $client->delete();
     }
 
     /**

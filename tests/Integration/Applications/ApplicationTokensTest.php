@@ -386,6 +386,20 @@ class ApplicationTokensTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_revokes_refresh_tokens_when_the_api_regenerates_the_secret(): void
+    {
+        $user = $this->createApiUser(['organization_id' => $this->organization->id]);
+        $tokenId = $this->createAccessToken($user, ['*'], $this->passportClient->id);
+        RefreshToken::create(['id' => Str::random(80), 'access_token_id' => $tokenId, 'revoked' => false, 'expires_at' => Carbon::now()->addDay()]);
+
+        $this->actingAsApiUserWithToken($this->user)
+            ->postJson("/api/v1/applications/{$this->application->id}/credentials/regenerate")
+            ->assertOk();
+
+        $this->assertDatabaseMissing('oauth_refresh_tokens', ['access_token_id' => $tokenId]);
+    }
+
+    #[Test]
     public function it_rotates_credentials_without_breaking_active_flows(): void
     {
         // ARRANGE: Setup application with specific settings
