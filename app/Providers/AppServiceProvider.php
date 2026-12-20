@@ -120,7 +120,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('hosted-login', fn (Request $request) => [
-            Limit::perMinute(5)->by('hosted-login:'.strtolower((string) $request->input('email')).'|'.$request->ip())->response($this->hostedTooManyAttempts('email')),
+            Limit::perMinute(5)->by('hosted-login:'.strtolower(is_string($request->input('email')) ? $request->input('email') : '').'|'.$request->ip())->response($this->hostedTooManyAttempts('email')),
             Limit::perMinute(20)->by('hosted-login-ip:'.$request->ip())->response($this->hostedTooManyAttempts('email')),
         ]);
 

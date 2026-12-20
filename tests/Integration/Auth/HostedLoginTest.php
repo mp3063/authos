@@ -132,6 +132,14 @@ class HostedLoginTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_answers_an_array_email_with_a_validation_error(): void
+    {
+        $this->from('/login')->post('/login', ['email' => ['someone@example.com'], 'password' => 'wrong-password'])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+    }
+
+    #[Test]
     public function it_does_not_share_the_hosted_limit_with_api_login(): void
     {
         $user = $this->loginUser();
