@@ -2,6 +2,7 @@
 
 namespace Authos\Socialite\Tests;
 
+use Authos\Socialite\AuthosDiscoveryException;
 use Authos\Socialite\AuthosProvider;
 use Authos\Socialite\AuthosServiceProvider;
 use GuzzleHttp\Client;
@@ -159,5 +160,56 @@ class AuthosProviderTest extends TestCase
         $this->provider()->logoutUrl('b');
 
         Http::assertSentCount(1);
+    }
+
+    #[Test]
+    public function stateless_works_without_a_session(): void
+    {
+        $this->fakeDiscovery();
+        $this->app->instance('request', Request::create('/login', 'GET'));
+
+        $url = Socialite::driver('authos')->stateless()->redirect()->getTargetUrl();
+
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->assertSame('client-123', $query['client_id']);
+        $this->assertArrayNotHasKey('code_challenge', $query);
+    }
+
+    #[Test]
+    public function missing_end_session_endpoint_throws_a_clear_exception(): void
+    {
+        Http::fake([self::ISSUER.'/.well-known/openid-configuration' => Http::response([
+            'issuer' => self::ISSUER,
+            'authorization_endpoint' => self::ISSUER.'/oauth/authorize',
+            'token_endpoint' => self::ISSUER.'/oauth/token',
+            'userinfo_endpoint' => self::ISSUER.'/api/v1/oauth/userinfo',
+        ])]);
+
+        $this->expectException(AuthosDiscoveryException::class);
+        $this->expectExceptionMessage('end_session_endpoint');
+
+        $this->provider()->logoutUrl('id-token');
+    }
+
+    #[Test]
+    public function malformed_discovery_is_not_cached(): void
+    {
+        Http::fake([self::ISSUER.'/.well-known/openid-configuration' => Http::sequence()
+            ->push(['error' => 'maintenance'])
+            ->push([
+                'issuer' => self::ISSUER,
+                'authorization_endpoint' => self::ISSUER.'/oauth/authorize',
+                'token_endpoint' => self::ISSUER.'/oauth/token',
+                'userinfo_endpoint' => self::ISSUER.'/api/v1/oauth/userinfo',
+                'end_session_endpoint' => self::ISSUER.'/oauth/logout',
+            ])]);
+
+        try {
+            $this->provider()->logoutUrl('id-token');
+            $this->fail('A malformed discovery document was accepted.');
+        } catch (AuthosDiscoveryException) {
+        }
+
+        $this->assertStringStartsWith(self::ISSUER.'/oauth/logout?', $this->provider()->logoutUrl('id-token'));
     }
 }

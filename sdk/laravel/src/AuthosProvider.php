@@ -26,6 +26,13 @@ class AuthosProvider extends AbstractProvider implements ProviderInterface
         $this->issuer = rtrim($issuer, '/');
     }
 
+    public function stateless()
+    {
+        $this->usesPKCE = false;
+
+        return parent::stateless();
+    }
+
     public function logoutUrl(string $idToken, ?string $postLogoutRedirectUri = null): string
     {
         $query = ['id_token_hint' => $idToken, 'client_id' => $this->clientId];
@@ -75,15 +82,38 @@ class AuthosProvider extends AbstractProvider implements ProviderInterface
 
     private function endpoint(string $name): string
     {
-        $discovery = Cache::remember(
-            'authos.discovery.'.sha1($this->issuer),
-            3600,
-            fn (): array => Http::acceptJson()
-                ->get($this->issuer.'/.well-known/openid-configuration')
-                ->throw()
-                ->json(),
-        );
+        $key = 'authos.discovery.'.sha1($this->issuer);
+        $discovery = Cache::get($key);
+
+        if (! is_array($discovery)) {
+            $discovery = $this->fetchDiscovery();
+            Cache::put($key, $discovery, 3600);
+        }
+
+        if (! is_string($discovery[$name] ?? null)) {
+            throw new AuthosDiscoveryException("The AuthOS discovery document at {$this->issuer} has no {$name}.");
+        }
 
         return $discovery[$name];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function fetchDiscovery(): array
+    {
+        $discovery = Http::acceptJson()->get($this->issuer.'/.well-known/openid-configuration')->throw()->json();
+
+        if (! is_array($discovery) || rtrim((string) ($discovery['issuer'] ?? ''), '/') !== $this->issuer) {
+            throw new AuthosDiscoveryException("The AuthOS discovery document at {$this->issuer} does not name this issuer.");
+        }
+
+        foreach (['authorization_endpoint', 'token_endpoint', 'userinfo_endpoint'] as $required) {
+            if (! is_string($discovery[$required] ?? null)) {
+                throw new AuthosDiscoveryException("The AuthOS discovery document at {$this->issuer} has no {$required}.");
+            }
+        }
+
+        return $discovery;
     }
 }
