@@ -292,6 +292,55 @@ describe('createAuthosClient', () => {
     expect(storage.get()).toBeNull()
   })
 
+  it('a refresh another tab already rotated returns the stored session', async () => {
+    const storage = memoryStorage()
+    storage.set(await existingSession({ expiresAt: Date.now() - 1 }))
+    const authos = client(storage)
+    let release: () => void = () => {}
+    routes[discovery.token_endpoint] = () =>
+      new Promise<Response>((resolve) => {
+        release = () => resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }))
+      })
+
+    const pending = authos.getAccessToken()
+    await vi.waitFor(() => expect(tokenRequests()).toHaveLength(1))
+    const rotated = await existingSession({ accessToken: 'access-other-tab', refreshToken: 'refresh-other-tab' })
+    storage.set(rotated)
+    release()
+
+    expect(await pending).toBe('access-other-tab')
+    expect(storage.get()).toEqual(rotated)
+  })
+
+  it('a refresh from before logout leaves a newer session alone', async () => {
+    stubBrowser()
+    const storage = memoryStorage()
+    storage.set(await existingSession({ expiresAt: Date.now() - 1 }))
+    const authos = client(storage)
+    const releases: Array<() => void> = []
+    routes[discovery.token_endpoint] = () =>
+      new Promise<Response>((resolve) => {
+        releases.push(() => resolve(Response.json({ error: 'invalid_grant' }, { status: 400 })))
+      })
+
+    const stale = authos.getAccessToken()
+    await vi.waitFor(() => expect(tokenRequests()).toHaveLength(1))
+    await authos.logout()
+    const newer = await existingSession({ accessToken: 'access-new', refreshToken: 'refresh-new', expiresAt: Date.now() - 1 })
+    storage.set(newer)
+    const current = authos.getAccessToken()
+    await vi.waitFor(() => expect(tokenRequests()).toHaveLength(2))
+    releases[0]?.()
+    await stale
+
+    expect(storage.get()).toEqual(newer)
+    void authos.getAccessToken()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(tokenRequests()).toHaveLength(2)
+    releases[1]?.()
+    expect(await current).toBeNull()
+  })
+
   it('fetch refuses a foreign origin', async () => {
     const storage = memoryStorage()
     storage.set(await existingSession())

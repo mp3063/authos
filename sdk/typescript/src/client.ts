@@ -138,6 +138,14 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
       tokens = await processTokens(as, response, () => oauth.processRefreshTokenResponse(as, client, response))
     } catch (error) {
       if (error instanceof oauth.ResponseBodyError && error.error === 'invalid_grant') {
+        if (generation !== startedIn) {
+          return null
+        }
+
+        if (storage.get()?.refreshToken !== current.refreshToken) {
+          return storage.get()
+        }
+
         storage.clear()
 
         return null
@@ -146,8 +154,12 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
       throw error
     }
 
-    if (generation !== startedIn || storage.get()?.refreshToken !== current.refreshToken) {
+    if (generation !== startedIn) {
       return null
+    }
+
+    if (storage.get()?.refreshToken !== current.refreshToken) {
+      return storage.get()
     }
 
     const session = toSession(tokens, current)
@@ -164,9 +176,14 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
   }
 
   function refresh(): Promise<Session | null> {
-    refreshing ??= refreshSession().finally(() => {
-      refreshing = null
-    })
+    if (refreshing === null) {
+      const started: Promise<Session | null> = refreshSession().finally(() => {
+        if (refreshing === started) {
+          refreshing = null
+        }
+      })
+      refreshing = started
+    }
 
     return refreshing
   }
