@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Services\Saml\SamlMessageBuilder;
 use App\Services\Saml\SamlSignatureValidator;
 use App\Services\SSO\SsoAccessPolicy;
 use App\Services\SSO\SsoSessionIssuer;
@@ -23,6 +24,7 @@ class SSOService
         protected SsoSessionManager $sessions,
         protected SsoAccessPolicy $accessPolicy,
         protected SsoSessionIssuer $sessionIssuer,
+        protected SamlMessageBuilder $messageBuilder,
     ) {}
 
     /**
@@ -68,21 +70,23 @@ class SSOService
         // Generate state parameter for CSRF protection
         $state = Str::random(32);
 
-        // Get authorization endpoint from configuration
-        $configuration = $ssoConfig->configuration ?? $ssoConfig->settings ?? [];
-        $authEndpoint = $configuration['authorization_endpoint'] ?? $ssoConfig->callback_url;
-
-        // Determine allowed scopes based on application configuration
         $allowedScopes = $this->accessPolicy->getAllowedScopes($application, $ssoConfig);
+        $samlRequestId = null;
 
-        // Generate redirect URL with filtered scopes
-        $redirectUrl = $authEndpoint.'?'.http_build_query([
-            'client_id' => $application->client_id ?? $application->id,
-            'response_type' => 'code',
-            'scope' => implode(' ', $allowedScopes),
-            'redirect_uri' => $redirectUri ?? $ssoConfig->callback_url,
-            'state' => $state,
-        ]);
+        if (in_array($ssoConfig->provider, ['saml', 'saml2'], true)) {
+            [$redirectUrl, $samlRequestId] = $this->samlRedirect($ssoConfig, $state);
+        } else {
+            $configuration = $ssoConfig->configuration ?? $ssoConfig->settings ?? [];
+            $authEndpoint = $configuration['authorization_endpoint'] ?? $ssoConfig->callback_url;
+
+            $redirectUrl = $authEndpoint.'?'.http_build_query([
+                'client_id' => $application->client_id ?? $application->id,
+                'response_type' => 'code',
+                'scope' => implode(' ', $allowedScopes),
+                'redirect_uri' => $redirectUri ?? $ssoConfig->callback_url,
+                'state' => $state,
+            ]);
+        }
 
         $session = SSOSession::create([
             'user_id' => $user->id,
@@ -96,6 +100,7 @@ class SSOService
                 'state' => $state,
                 'redirect_uri' => $redirectUri ?? $ssoConfig->callback_url,
                 'scopes' => $allowedScopes,
+                ...($samlRequestId !== null ? ['saml_request_id' => $samlRequestId] : []),
             ],
         ]);
 
@@ -104,6 +109,33 @@ class SSOService
             'state' => $state,
             'expires_at' => $session->expires_at->toISOString(),
         ];
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     *
+     * @throws Exception
+     */
+    private function samlRedirect(SSOConfiguration $ssoConfig, string $relayState): array
+    {
+        $idpSsoUrl = $ssoConfig->configuration['idp_sso_url'] ?? $ssoConfig->configuration['sso_url'] ?? $ssoConfig->settings['saml_sso_url'] ?? null;
+
+        if (! is_string($idpSsoUrl) || $idpSsoUrl === '') {
+            throw new Exception('SAML configuration has no IdP SSO URL');
+        }
+
+        $authnRequest = $this->messageBuilder->generateAuthnRequest(
+            $this->messageBuilder->spEntityId($ssoConfig, config('app.url', url('/'))),
+            url('/api/v1/sso/saml/callback'),
+            $idpSsoUrl,
+        );
+
+        $query = http_build_query([
+            'SAMLRequest' => base64_encode((string) gzdeflate($authnRequest['xml'])),
+            'RelayState' => $relayState,
+        ]);
+
+        return [$idpSsoUrl.(str_contains($idpSsoUrl, '?') ? '&' : '?').$query, $authnRequest['id']];
     }
 
     /**
@@ -304,6 +336,10 @@ class SSOService
             $session = $this->findPendingSamlSession($requestId);
             $application = $session->application;
             $expectedInResponseTo = $session->metadata['saml_request_id'] ?? null;
+
+            if (! is_string($expectedInResponseTo) || $expectedInResponseTo === '') {
+                throw new Exception('Pending SAML session has no request ID');
+            }
         } else {
             $application = Application::findOrFail($requestId);
         }
@@ -345,7 +381,7 @@ class SSOService
         $pendingSession = $this->findPendingSamlSession($relayState ?? 'default-request');
 
         try {
-            return $this->completeSamlCallback($samlResponse, $relayState ?? 'default-request', $acsUrl);
+            return $this->completeSamlCallback($samlResponse, $pendingSession, $acsUrl);
         } finally {
             $pendingSession->delete();
         }
@@ -356,8 +392,11 @@ class SSOService
      */
     private function findPendingSamlSession(string $requestId): SSOSession
     {
-        $session = SSOSession::pending()->whereJsonContains('metadata->saml_request_id', $requestId)->first()
-            ?? SSOSession::pending()->where('external_session_id', $requestId)->first();
+        $session = SSOSession::pending()
+            ->where(fn ($match) => $match->where('external_session_id', $requestId)->orWhereJsonContains('metadata->saml_request_id', $requestId))
+            ->where('expires_at', '>', now())
+            ->whereHas('application.ssoConfiguration', fn ($config) => $config->whereIn('provider', ['saml', 'saml2']))
+            ->first();
 
         if (! $session) {
             throw new Exception('SSO session not found');
@@ -369,9 +408,9 @@ class SSOService
     /**
      * @throws Exception
      */
-    private function completeSamlCallback(string $samlResponse, string $requestId, string $acsUrl): array
+    private function completeSamlCallback(string $samlResponse, SSOSession $pendingSession, string $acsUrl): array
     {
-        $validationResult = $this->validateSAMLResponse($samlResponse, $requestId, $acsUrl);
+        $validationResult = $this->validateSAMLResponse($samlResponse, (string) $pendingSession->external_session_id, $acsUrl);
 
         // Create or find user based on SAML response
         $userInfo = $validationResult['user_info'];
@@ -389,6 +428,10 @@ class SSOService
 
         if (! $user) {
             throw new Exception('User not found: '.$userInfo['email']);
+        }
+
+        if ($user->id !== $pendingSession->user_id) {
+            throw new Exception('SAML assertion names another user than the pending request');
         }
 
         $attributes = [

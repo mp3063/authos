@@ -258,7 +258,7 @@ describe('createAuthosClient', () => {
   it('fetch retries once after a 401', async () => {
     const storage = memoryStorage()
     storage.set(await existingSession())
-    const authos = client(storage)
+    const authos = client(storage, { apiOrigins: ['https://api.example.com'] })
     routes[discovery.token_endpoint] = () => tokenResponse({}, { access_token: 'access-2' })
     routes[API_URL] = ({ headers }) =>
       headers.get('authorization') === 'Bearer access-2' ? Response.json({ ok: true }) : new Response(null, { status: 401 })
@@ -270,6 +270,104 @@ describe('createAuthosClient', () => {
     expect(apiCalls.map((call) => call.headers.get('authorization'))).toEqual(['Bearer access-old', 'Bearer access-2'])
     expect(apiCalls.map((call) => call.text)).toEqual(['payload', 'payload'])
     expect(tokenRequests()).toHaveLength(1)
+  })
+
+  it('logout during a refresh does not restore the session', async () => {
+    stubBrowser()
+    const storage = memoryStorage()
+    storage.set(await existingSession({ expiresAt: Date.now() - 1 }))
+    const authos = client(storage)
+    let release: () => void = () => {}
+    routes[discovery.token_endpoint] = () =>
+      new Promise<Response>((resolve) => {
+        release = () => void tokenResponse({}, { access_token: 'access-2' }).then(resolve)
+      })
+
+    const pending = authos.getAccessToken()
+    await vi.waitFor(() => expect(tokenRequests()).toHaveLength(1))
+    await authos.logout()
+    release()
+
+    expect(await pending).toBeNull()
+    expect(storage.get()).toBeNull()
+  })
+
+  it('a refresh another tab already rotated returns the stored session', async () => {
+    const storage = memoryStorage()
+    storage.set(await existingSession({ expiresAt: Date.now() - 1 }))
+    const authos = client(storage)
+    let release: () => void = () => {}
+    routes[discovery.token_endpoint] = () =>
+      new Promise<Response>((resolve) => {
+        release = () => resolve(Response.json({ error: 'invalid_grant' }, { status: 400 }))
+      })
+
+    const pending = authos.getAccessToken()
+    await vi.waitFor(() => expect(tokenRequests()).toHaveLength(1))
+    const rotated = await existingSession({ accessToken: 'access-other-tab', refreshToken: 'refresh-other-tab' })
+    storage.set(rotated)
+    release()
+
+    expect(await pending).toBe('access-other-tab')
+    expect(storage.get()).toEqual(rotated)
+  })
+
+  it('a refresh from before logout leaves a newer session alone', async () => {
+    stubBrowser()
+    const storage = memoryStorage()
+    storage.set(await existingSession({ expiresAt: Date.now() - 1 }))
+    const authos = client(storage)
+    const releases: Array<() => void> = []
+    routes[discovery.token_endpoint] = () =>
+      new Promise<Response>((resolve) => {
+        releases.push(() => resolve(Response.json({ error: 'invalid_grant' }, { status: 400 })))
+      })
+
+    const stale = authos.getAccessToken()
+    await vi.waitFor(() => expect(tokenRequests()).toHaveLength(1))
+    await authos.logout()
+    const newer = await existingSession({ accessToken: 'access-new', refreshToken: 'refresh-new', expiresAt: Date.now() - 1 })
+    storage.set(newer)
+    const current = authos.getAccessToken()
+    await vi.waitFor(() => expect(tokenRequests()).toHaveLength(2))
+    releases[0]?.()
+    await stale
+
+    expect(storage.get()).toEqual(newer)
+    void authos.getAccessToken()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(tokenRequests()).toHaveLength(2)
+    releases[1]?.()
+    expect(await current).toBeNull()
+  })
+
+  it('fetch refuses a foreign origin', async () => {
+    const storage = memoryStorage()
+    storage.set(await existingSession())
+
+    await expect(client(storage).fetch('https://evil.example.com/steal')).rejects.toMatchObject({ code: 'origin_not_allowed' })
+
+    expect(requests.some((request) => request.url.startsWith('https://evil.example.com'))).toBe(false)
+  })
+
+  it('fetch attaches the token to the issuer origin', async () => {
+    const storage = memoryStorage()
+    storage.set(await existingSession())
+    routes[`${ISSUER}/api/v1/profile`] = ({ headers }) => Response.json({ authorization: headers.get('authorization') })
+
+    const response = await client(storage).fetch(`${ISSUER}/api/v1/profile`)
+
+    expect(await response.json()).toEqual({ authorization: 'Bearer access-old' })
+  })
+
+  it('fetch attaches the token to a configured api origin', async () => {
+    const storage = memoryStorage()
+    storage.set(await existingSession())
+    routes[API_URL] = ({ headers }) => Response.json({ authorization: headers.get('authorization') })
+
+    const response = await client(storage, { apiOrigins: ['https://api.example.com'] }).fetch(API_URL)
+
+    expect(await response.json()).toEqual({ authorization: 'Bearer access-old' })
   })
 
   it('logout navigates to end_session_endpoint with id_token_hint', async () => {

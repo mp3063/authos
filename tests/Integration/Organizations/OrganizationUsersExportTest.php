@@ -137,6 +137,7 @@ class OrganizationUsersExportTest extends IntegrationTestCase
                 ]);
             }
 
+            $this->owner->unsetRelations();
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->exportedUsers();

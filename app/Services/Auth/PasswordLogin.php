@@ -7,6 +7,7 @@ use App\Events\Auth\LoginSuccessful;
 use App\Events\AuthLoginEvent;
 use App\Models\User;
 use App\Services\AuthenticationLogService;
+use App\Services\Ldap\LdapPasswordVerifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -16,6 +17,7 @@ class PasswordLogin
         protected AuthenticationLogService $authLogService,
         protected LoginGate $gate,
         protected LoginFailureRecorder $failures,
+        protected LdapPasswordVerifier $ldapPasswords,
     ) {}
 
     /**
@@ -31,13 +33,13 @@ class PasswordLogin
 
         $user = User::where('email', $email)->first();
 
-        if (! $user || ! Hash::check($password, $user->password)) {
+        if (! $user || (! Hash::check($password, $user->password) && ! $this->ldapPasswords->verifies($user, $password))) {
             $this->failures->record($request, $email, $user, $clientId, 'invalid_credentials', 'login_failed');
 
             return new LoginOutcome(LoginResult::InvalidCredentials, $user);
         }
 
-        if (isset($user->is_active) && ! $user->is_active) {
+        if ($user->isDeactivated()) {
             $this->failures->record($request, $email, $user, $clientId, 'account_inactive', 'login_blocked');
 
             return new LoginOutcome(LoginResult::Inactive, $user);

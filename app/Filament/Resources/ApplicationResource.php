@@ -58,7 +58,7 @@ class ApplicationResource extends Resource
     {
         return $schema->schema([
             // Row 1: OAuth Configuration - Full Width
-            Section::make('OAuth Configuration')->schema([
+            Section::make('OAuth Configuration')->description('Users of this organization can sign in only after they are granted access on the Users tab of this application.')->schema([
                 TextInput::make('client_id')
                     ->label('Client ID')
                     ->copyable(copyMessage: 'Copied Client ID!', copyMessageDuration: 3000)
@@ -98,6 +98,7 @@ class ApplicationResource extends Resource
 
                 CheckboxList::make('allowed_grant_types')
                     ->label('Allowed Grant Types')
+                    ->required()
                     ->options([
                         'authorization_code' => 'Authorization Code',
                         'client_credentials' => 'Client Credentials',
@@ -196,7 +197,7 @@ class ApplicationResource extends Resource
                     ->color('warning')
                     ->requiresConfirmation()
                     ->modalHeading('Regenerate Client Secret')
-                    ->modalDescription('This will generate a new client secret. The old secret will stop working immediately; existing tokens stay valid.')
+                    ->modalDescription('This will generate a new client secret. The old secret stops working immediately and every token issued to this application is revoked.')
                     ->visible(fn (Application $record): bool => ! $record->isPublicClient())
                     ->action(fn (Application $record) => static::notifySecretOnce('Client secret regenerated', $record->regenerateSecret())),
                 DeleteAction::make()

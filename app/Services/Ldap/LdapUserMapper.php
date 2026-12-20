@@ -3,9 +3,11 @@
 namespace App\Services\Ldap;
 
 use App\Models\Organization;
+use App\Models\Role;
 use App\Models\User;
 use Exception;
 use Illuminate\Support\Facades\Log;
+use Spatie\Permission\PermissionRegistrar;
 
 class LdapUserMapper
 {
@@ -23,7 +25,7 @@ class LdapUserMapper
      *
      * @throws Exception
      */
-    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null): User
+    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null, ?int $ldapConfigurationId = null): User
     {
         $mapping = $attributeMapping ?? self::DEFAULT_ATTRIBUTE_MAPPING;
 
@@ -46,17 +48,18 @@ class LdapUserMapper
             $name = explode('@', $email)[0];
         }
 
-        return User::updateOrCreate(
-            [
-                'email' => $email,
-                'organization_id' => $organization->id,
-            ],
-            [
-                'name' => $name,
-                'password' => bcrypt(bin2hex(random_bytes(16))), // Random password since LDAP handles auth
-                'email_verified_at' => now(), // Auto-verify LDAP users
-            ]
-        );
+        $user = User::firstOrNew(['email' => $email, 'organization_id' => $organization->id]);
+        $user->name = $name;
+
+        if (! $user->exists) {
+            $user->password = bcrypt(bin2hex(random_bytes(16)));
+            $user->email_verified_at = now();
+            $user->ldap_configuration_id = $ldapConfigurationId;
+        }
+
+        $user->save();
+
+        return $user;
     }
 
     /**
@@ -73,14 +76,34 @@ class LdapUserMapper
             unset($userGroups['count']);
         }
 
-        foreach ($groupRoleMapping as $ldapGroupDn => $roleName) {
-            if (in_array($ldapGroupDn, $userGroups, true)) {
-                try {
-                    $user->assignRole($roleName);
-                } catch (Exception $e) {
-                    Log::warning("Failed to assign role '{$roleName}' to user {$user->email}: {$e->getMessage()}");
+        $registrar = app(PermissionRegistrar::class);
+        $previousTeamId = $registrar->getPermissionsTeamId();
+
+        try {
+            $registrar->setPermissionsTeamId($user->organization_id);
+            $user->setPermissionsTeamId($user->organization_id);
+
+            foreach ($groupRoleMapping as $ldapGroupDn => $roleName) {
+                if (! in_array($ldapGroupDn, $userGroups, true)) {
+                    continue;
                 }
+
+                $role = $user->organization_id === null ? null : Role::where('name', $roleName)
+                    ->where('organization_id', $user->organization_id)
+                    ->first();
+
+                if (! $role) {
+                    Log::warning('LDAP group mapping names a role outside the organization', ['role' => $roleName, 'user_id' => $user->id]);
+
+                    continue;
+                }
+
+                $user->assignRole($role);
             }
+        } finally {
+            $registrar->setPermissionsTeamId($previousTeamId);
+            $user->setPermissionsTeamId($previousTeamId);
+            $user->unsetRelation('roles');
         }
     }
 

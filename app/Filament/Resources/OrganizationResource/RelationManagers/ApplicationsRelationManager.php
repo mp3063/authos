@@ -44,6 +44,7 @@ class ApplicationsRelationManager extends RelationManager
 
                 Forms\Components\Select::make('allowed_grant_types')
                     ->multiple()
+                    ->required()
                     ->options([
                         'authorization_code' => 'Authorization Code',
                         'client_credentials' => 'Client Credentials',

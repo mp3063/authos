@@ -8,6 +8,7 @@ use App\Services\Auth\SocialIdentityResolver;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Testing\TestResponse;
+use Laravel\Socialite\Two\User as SocialiteUser;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Integration\FakesSocialiteUsers;
@@ -39,6 +40,20 @@ class SocialAccountLinkingTest extends IntegrationTestCase
             ->assertJsonPath('data.user.id', $user->id)
             ->assertJsonStructure(['data' => ['access_token']]);
         $this->assertSame(1, SocialAccount::where('user_id', $user->id)->count());
+    }
+
+    #[Test]
+    public function it_cannot_sign_in_with_a_provider_after_api_unlink(): void
+    {
+        $user = User::factory()->create(['provider' => 'facebook', 'provider_id' => 'facebook-linked']);
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'facebook', 'provider_id' => 'facebook-linked', 'email' => $user->email]);
+
+        $this->actingAs($user, 'api')->deleteJson('/api/v1/auth/social/unlink')->assertOk();
+        $this->app['auth']->forgetGuards();
+
+        $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id, 'provider' => 'facebook']);
+        $this->assertNull($user->fresh()->provider_id);
+        $this->assertNull(app(SocialIdentityResolver::class)->linkedUser('facebook', (new SocialiteUser)->map(['id' => 'facebook-linked'])));
     }
 
     #[Test]

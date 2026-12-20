@@ -214,6 +214,10 @@ class SamlController extends Controller
                 ], 400);
             }
 
+            if (($ssoConfig->settings['allow_idp_initiated'] ?? false) !== true) {
+                throw new Exception('IdP-initiated SAML is not enabled for this configuration');
+            }
+
             $this->samlService->validateAssertion($userInfo, $ssoConfig, $request->url());
 
             // Apply attribute mapping

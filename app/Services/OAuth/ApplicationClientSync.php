@@ -48,6 +48,7 @@ class ApplicationClientSync
 
         $application->plainSecret = $plainSecret;
         $this->sync($application);
+        $this->deleteTokens($application);
         $application->touch();
 
         return $plainSecret;
@@ -61,20 +62,62 @@ class ApplicationClientSync
             return;
         }
 
-        Passport::refreshTokenModel()::query()
-            ->whereIn('access_token_id', $client->tokens()->select('id'))
-            ->delete();
-        $client->tokens()->delete();
+        $this->deleteTokens($application);
         $client->authCodes()->delete();
         $client->delete();
     }
 
+    private function deleteTokens(Application $application): void
+    {
+        $client = $this->find($application);
+
+        if ($client === null) {
+            return;
+        }
+
+        Passport::refreshTokenModel()::query()
+            ->whereIn('access_token_id', $client->tokens()->select('id'))
+            ->delete();
+        $client->tokens()->delete();
+    }
+
     /**
-     * @return array{name: string, redirect: string, password_client: bool, revoked: bool}
+     * @param  array<int, string>  $allowedGrantTypes
+     * @return array<int, string>
+     */
+    public static function clientGrantTypes(array $allowedGrantTypes, bool $isPublicClient = false): array
+    {
+        $supported = $isPublicClient ? ['authorization_code', 'refresh_token'] : ['authorization_code', 'client_credentials', 'password', 'refresh_token'];
+        $grantTypes = array_values(array_intersect($allowedGrantTypes, $supported));
+
+        if ($grantTypes === []) {
+            return ['authorization_code', 'refresh_token'];
+        }
+
+        if (array_intersect($grantTypes, ['authorization_code', 'password']) !== []) {
+            $grantTypes[] = 'refresh_token';
+        }
+
+        return array_values(array_unique($grantTypes));
+    }
+
+    /**
+     * @param  ?array<int, string>  $scopes
+     * @return ?array<int, string>
+     */
+    public static function clientScopes(?array $scopes): ?array
+    {
+        return $scopes === null || $scopes === [] ? null : array_values($scopes);
+    }
+
+    /**
+     * @return array{name: string, redirect: string, password_client: bool, revoked: bool, grant_types: array<int, string>, scopes: ?array<int, string>}
      */
     private function attributes(Application $application): array
     {
         return [
+            'grant_types' => self::clientGrantTypes($application->allowed_grant_types ?? [], $application->isPublicClient()),
+            'scopes' => self::clientScopes($application->scopes),
             'name' => $application->name,
             'redirect' => implode(',', $application->redirect_uris ?? []),
             'password_client' => ! $application->isPublicClient() && in_array('password', $application->allowed_grant_types ?? [], true),

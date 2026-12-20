@@ -6,9 +6,11 @@ namespace App\Services\Auth0\Migration\Importers;
 
 use App\Models\Application;
 use App\Models\Organization;
+use App\Rules\RedirectUri;
 use App\Services\Auth0\DTOs\Auth0ClientDTO;
 use App\Services\Auth0\Migration\ImportResult;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class ApplicationImporter
@@ -49,7 +51,7 @@ class ApplicationImporter
                 }
 
                 // Import application
-                $application = $this->importApplication($auth0Client);
+                $application = $this->importApplication($auth0Client, $result);
 
                 $result->addSuccess($auth0Client, $application->id);
             } catch (\Throwable $e) {
@@ -63,19 +65,21 @@ class ApplicationImporter
     /**
      * Import a single application
      */
-    private function importApplication(Auth0ClientDTO $auth0Client): Application
+    private function importApplication(Auth0ClientDTO $auth0Client, ImportResult $result): Application
     {
-        return DB::transaction(function () use ($auth0Client) {
-            // Create application with required settings
+        return DB::transaction(function () use ($auth0Client, $result) {
+            $isPublicClient = $auth0Client->isSPA() || $auth0Client->isNative();
             $settings = [
                 'description' => $auth0Client->settings->description ?? "Migrated from Auth0: {$auth0Client->name}",
+                'client_type' => $isPublicClient ? 'public' : 'confidential',
             ];
 
             // Create application
             $application = Application::create([
                 'name' => $auth0Client->name,
                 'organization_id' => $this->getOrganizationId(),
-                'redirect_uris' => $this->mapRedirectUris($auth0Client),
+                'redirect_uris' => $this->validRedirectUris($auth0Client->callbacks, $isPublicClient, $auth0Client, $result),
+                'post_logout_redirect_uris' => $this->validRedirectUris($auth0Client->allowedLogoutUrls, $isPublicClient, $auth0Client, $result),
                 'allowed_origins' => $auth0Client->allowedOrigins,
                 'allowed_grant_types' => $this->mapGrantTypes($auth0Client),
                 'settings' => $settings,
@@ -104,17 +108,26 @@ class ApplicationImporter
     }
 
     /**
-     * Map redirect URIs from Auth0 format
-     *
+     * @param  array<int, string>  $uris
      * @return array<int, string>
      */
-    private function mapRedirectUris(Auth0ClientDTO $auth0Client): array
+    private function validRedirectUris(array $uris, bool $isPublicClient, Auth0ClientDTO $auth0Client, ImportResult $result): array
     {
-        // Combine callbacks and logout URLs
-        return array_unique(array_merge(
-            $auth0Client->callbacks,
-            $auth0Client->allowedLogoutUrls
-        ));
+        $valid = [];
+
+        foreach (array_unique($uris) as $uri) {
+            $validator = Validator::make(['uri' => $uri], ['uri' => [new RedirectUri($isPublicClient)]]);
+
+            if ($validator->fails()) {
+                $result->addSkipped("Skipped redirect URI {$uri} of {$auth0Client->name}: {$validator->errors()->first('uri')}");
+
+                continue;
+            }
+
+            $valid[] = $uri;
+        }
+
+        return $valid;
     }
 
     /**

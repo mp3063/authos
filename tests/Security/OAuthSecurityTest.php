@@ -41,6 +41,7 @@ class OAuthSecurityTest extends TestCase
         $this->application = Application::factory()->create([
             'organization_id' => $this->organization->id,
             'redirect_uris' => ['https://app.example.com/callback'],
+            'allowed_grant_types' => ['authorization_code', 'refresh_token', 'client_credentials'],
         ]);
         $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
     }
@@ -187,6 +188,7 @@ class OAuthSecurityTest extends TestCase
     {
         $app2 = Application::factory()->create([
             'organization_id' => $this->organization->id,
+            'allowed_grant_types' => ['client_credentials'],
         ]);
 
         $secret1 = $this->application->plainSecret;

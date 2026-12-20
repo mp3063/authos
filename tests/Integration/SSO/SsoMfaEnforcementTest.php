@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
@@ -68,7 +69,7 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
     {
         $user = User::factory()->withMfa()->create();
         $application = $this->createSamlApplication($user);
-        $this->createPendingSamlRequest($application);
+        $this->createPendingSamlRequest($application, $user);
 
         $response = $this->postSamlCallback($user);
 
@@ -81,11 +82,26 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_refuses_the_sso_session_after_mfa_when_the_organization_was_deactivated(): void
+    {
+        $user = User::factory()->withMfa()->create();
+        $application = $this->createSamlApplication($user);
+        $this->createPendingSamlRequest($application, $user);
+        $challengeToken = $this->postSamlCallback($user)->json('challenge_token');
+        DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
+
+        $this->verifyChallenge($challengeToken, $user)
+            ->assertForbidden()
+            ->assertJson(['error' => 'account_inactive']);
+        $this->assertDatabaseCount('sso_sessions', 0);
+    }
+
+    #[Test]
     public function it_issues_the_sso_session_after_mfa_verification_on_saml_callback(): void
     {
         $user = User::factory()->withMfa()->create();
         $application = $this->createSamlApplication($user);
-        $this->createPendingSamlRequest($application);
+        $this->createPendingSamlRequest($application, $user);
         $challengeToken = $this->postSamlCallback($user)->json('challenge_token');
 
         $response = $this->verifyChallenge($challengeToken, $user);
@@ -314,6 +330,7 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
             'allowed_domains' => ['example.com'],
             'session_lifetime' => 3600,
             'is_active' => true,
+            'settings' => ['allow_idp_initiated' => true],
             'configuration' => [
                 'idp_entity_id' => self::IDP_ENTITY_ID,
                 'sp_entity_id' => self::SP_ENTITY_ID,
@@ -324,10 +341,8 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
         return $application;
     }
 
-    private function createPendingSamlRequest(Application $application): void
+    private function createPendingSamlRequest(Application $application, User $initiator): void
     {
-        $initiator = User::factory()->create(['organization_id' => $application->organization_id]);
-
         SSOSession::factory()->forUser($initiator)->create([
             'application_id' => $application->id,
             'metadata' => ['pending' => true, 'saml_request_id' => 'request-1'],

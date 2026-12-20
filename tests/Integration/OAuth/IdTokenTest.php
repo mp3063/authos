@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\TransientToken;
@@ -263,6 +264,31 @@ class IdTokenTest extends IntegrationTestCase
         $response->assertStatus(400);
         $response->assertJsonMissingPath('access_token');
         $response->assertJsonMissingPath('id_token');
+    }
+
+    #[Test]
+    public function it_refuses_to_exchange_a_code_of_a_user_deactivated_after_issue(): void
+    {
+        $application = $this->createApp();
+        $authorization = $this->authorize($application, [], $this->user);
+
+        DB::table('users')->where('id', $this->user->id)->update(['is_active' => false]);
+
+        $response = $this->exchange($application, $authorization);
+
+        $response->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $response->assertJsonMissingPath('id_token');
+    }
+
+    #[Test]
+    public function it_revokes_outstanding_codes_on_deactivation(): void
+    {
+        $application = $this->createApp();
+        $this->authorize($application, [], $this->user);
+
+        $this->user->update(['is_active' => false]);
+
+        $this->assertSame(0, DB::table('oauth_auth_codes')->where('user_id', $this->user->id)->where('revoked', false)->count());
     }
 
     #[Test]

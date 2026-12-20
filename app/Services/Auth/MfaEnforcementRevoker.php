@@ -72,6 +72,24 @@ class MfaEnforcementRevoker
     }
 
     /**
+     * @return array{access: int, refresh: int, sso: int}
+     */
+    public function revokeAllForOrganizationMembers(Organization $organization): array
+    {
+        $totals = self::NONE;
+
+        $organization->organizationUsers()->withTrashed()->chunkById($this->chunkSize, function (Collection $users) use (&$totals) {
+            $userIds = $users->reject(fn (User $user) => $user->isSuperAdmin())->modelKeys();
+
+            if ($userIds !== []) {
+                $totals = $this->sum($totals, $this->revoke($userIds, false));
+            }
+        });
+
+        return $totals;
+    }
+
+    /**
      * @param  array<int, int|string>  $userIds
      * @return array{access: int, refresh: int, sso: int}
      */
@@ -94,6 +112,7 @@ class MfaEnforcementRevoker
         if (! $dryRun) {
             $refreshTokens->update(['revoked' => true]);
             $accessTokens->update(['revoked' => true]);
+            DB::table('oauth_auth_codes')->whereIn('user_id', $userIds)->where('revoked', false)->update(['revoked' => true]);
             $sessions->get()->each->logout();
             SSOSession::query()->whereIn('user_id', $userIds)->pending()->delete();
         }

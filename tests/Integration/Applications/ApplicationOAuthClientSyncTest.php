@@ -12,7 +12,9 @@ use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Models\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Client;
 use Laravel\Passport\Token;
@@ -307,6 +309,23 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
 
         $this->requestClientCredentialsToken($application->client_id, $listSecret)->assertUnauthorized();
         $this->requestClientCredentialsToken($application->client_id, $viewSecret)->assertOk();
+    }
+
+    #[Test]
+    public function it_revokes_access_and_refresh_tokens_when_the_panel_regenerates_the_secret(): void
+    {
+        $application = Application::factory()->withGrantTypes(['client_credentials'])->create([
+            'organization_id' => $this->admin->organization_id,
+        ]);
+        $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)->assertOk();
+        $tokenId = Token::where('client_id', $application->client_id)->value('id');
+        DB::table('oauth_refresh_tokens')->insert(['id' => Str::random(80), 'access_token_id' => $tokenId, 'revoked' => false, 'expires_at' => now()->addDay()]);
+        $this->actingAs($this->admin, 'web');
+
+        Livewire::test(ViewApplication::class, ['record' => $application->getRouteKey()])->callAction('regenerate_secret');
+
+        $this->assertSame(0, Token::where('client_id', $application->client_id)->count());
+        $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('access_token_id', $tokenId)->count());
     }
 
     #[Test]

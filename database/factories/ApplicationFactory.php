@@ -31,7 +31,7 @@ class ApplicationFactory extends Factory
                 'http://localhost:8000',
                 fake()->url(),
             ],
-            'allowed_grant_types' => fake()->randomElements(['authorization_code', 'refresh_token', 'client_credentials', 'password'], fake()->numberBetween(1, 3)),
+            'allowed_grant_types' => ['authorization_code', 'refresh_token'],
             'webhook_url' => fake()->optional()->url().'/webhook',
             'settings' => [
                 'description' => fake()->sentence(),

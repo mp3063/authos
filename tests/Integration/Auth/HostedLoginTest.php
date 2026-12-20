@@ -114,6 +114,47 @@ class HostedLoginTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_limits_hosted_login_per_email_and_ip_with_a_message(): void
+    {
+        $user = $this->loginUser();
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->from('/login')->post('/login', ['email' => $user->email, 'password' => 'wrong-password']);
+        }
+
+        $limited = $this->from('/login')->post('/login', ['email' => $user->email, 'password' => 'wrong-password']);
+        $limited->assertRedirect('/login');
+        $this->assertStringStartsWith('Too many attempts. Try again in', session('errors')->first('email'));
+
+        $this->from('/login')->post('/login', ['email' => 'someone-else@example.com', 'password' => 'wrong-password'])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['email' => 'These credentials do not match our records.']);
+    }
+
+    #[Test]
+    public function it_answers_an_array_email_with_a_validation_error(): void
+    {
+        $this->from('/login')->post('/login', ['email' => ['someone@example.com'], 'password' => 'wrong-password'])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors('email');
+    }
+
+    #[Test]
+    public function it_does_not_share_the_hosted_limit_with_api_login(): void
+    {
+        $user = $this->loginUser();
+        $apiUser = $this->loginUser();
+
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            $this->postJson('/api/v1/auth/login', ['email' => $apiUser->email, 'password' => $this->password]);
+        }
+        $this->postJson('/api/v1/auth/login', ['email' => $apiUser->email, 'password' => $this->password])->assertStatus(429);
+
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password])->assertRedirect();
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    #[Test]
     public function it_refuses_a_blocked_ip(): void
     {
         IpBlocklist::create([

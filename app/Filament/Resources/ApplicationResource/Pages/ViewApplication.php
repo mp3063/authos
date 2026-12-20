@@ -22,7 +22,7 @@ class ViewApplication extends ViewRecord
                 ->icon('heroicon-o-arrow-path')
                 ->color('warning')
                 ->requiresConfirmation()
-                ->modalDescription('This will generate a new client secret. The old secret will stop working immediately; existing tokens stay valid.')
+                ->modalDescription('This will generate a new client secret. The old secret stops working immediately and every token issued to this application is revoked.')
                 ->visible(fn ($record): bool => ! $record->isPublicClient())
                 ->action(fn ($record) => ApplicationResource::notifySecretOnce('Client secret regenerated', $record->regenerateSecret())),
         ];

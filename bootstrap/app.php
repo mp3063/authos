@@ -3,6 +3,7 @@
 use App\Http\Middleware\ApiMonitoring;
 use App\Http\Middleware\ApiResponseCache;
 use App\Http\Middleware\ApiVersioning;
+use App\Http\Middleware\ApplicationCorsOrigins;
 use App\Http\Middleware\CaptureOidcNonce;
 use App\Http\Middleware\EnforceApplicationAuthorization;
 use App\Http\Middleware\EnforceOrganizationBoundary;
@@ -60,6 +61,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['oauth/logout']);
 
         // API middleware setup for Passport OAuth
+
+        $middleware->prepend(ApplicationCorsOrigins::class);
 
         $middleware->web(append: [
             HandleCors::class,

@@ -7,9 +7,9 @@ use App\Models\User;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Laravel\Socialite\Contracts\User as SocialiteUser;
+use Illuminate\Testing\TestResponse;
+use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Facades\Socialite;
-use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use PragmaRX\Google2FA\Google2FA;
 use Spatie\Permission\PermissionRegistrar;
@@ -326,7 +326,6 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
      */
     public function test_link_social_account_to_existing_user(): void
     {
-        // Create existing user with password
         $existingUser = $this->createUser([
             'name' => 'Existing User',
             'email' => 'existing@example.com',
@@ -334,31 +333,17 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
             'organization_id' => $this->defaultOrganization->id,
         ], 'User');
 
-        // Step 1: User logs in with password
-        $this->actingAsApiUser($existingUser);
+        $this->linkThroughConnectionsPage($existingUser, 'google', 'google_link_123', 'social@example.com')
+            ->assertRedirect(route('account.connections'));
 
-        // Step 2: User initiates social account linking
-        $this->signInThroughFakedSocialiteAs('google', 'google_link_123', 'social@example.com');
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $existingUser->id, 'provider' => 'google', 'provider_id' => 'google_link_123']);
 
-        $linkResponse = $this->postJson('/api/v1/auth/social/link', [
-            'provider' => 'google',
-            'provider_code' => 'auth_code_from_google',
-        ]);
-
-        $this->assertUnifiedApiResponse($linkResponse, 200);
-
-        // Step 3: Verify social account is linked
-        $existingUser->refresh();
-        $this->assertEquals('google', $existingUser->provider);
-        $this->assertEquals('google_link_123', $existingUser->provider_id);
-
-        // Step 4: User can now login via social auth
         $socialLoginResponse = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
         $this->assertUnifiedApiResponse($socialLoginResponse, 200);
 
         $socialLoginData = $socialLoginResponse->json('data');
         $this->assertEquals($existingUser->email, $socialLoginData['user']['email']);
-        $this->assertTrue($socialLoginData['user']['has_password']); // Still has password
+        $this->assertTrue($socialLoginData['user']['has_password']);
     }
 
     /**
@@ -372,58 +357,15 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
             'organization_id' => $this->defaultOrganization->id,
         ], 'User');
 
+        $this->linkThroughConnectionsPage($user, 'google', 'google_multi_123', 'multi@example.com');
+        $this->linkThroughConnectionsPage($user, 'github', 'github_multi_456', 'multi@example.com');
+
         $this->actingAsApiUser($user);
-
-        // Link Google account
-        $this->mockSocialAuthService
-            ->shouldReceive('isProviderSupported')
-            ->with('google')
-            ->andReturn(true);
-
-        $this->mockSocialAuthService
-            ->shouldReceive('isProviderEnabled')
-            ->with('google')
-            ->andReturn(true);
-
-        $mockGoogleUser = Mockery::mock(SocialiteUser::class);
-        $mockGoogleUser->shouldReceive('getId')->andReturn('google_multi_123');
-
-        Socialite::shouldReceive('driver')
-            ->with('google')
-            ->andReturnSelf();
-        Socialite::shouldReceive('user')
-            ->andReturn($mockGoogleUser);
-
-        $this->mockSocialAuthService
-            ->shouldReceive('linkSocialAccount')
-            ->with($user, 'google', Mockery::type('Laravel\Socialite\Contracts\User'))
-            ->andReturnUsing(function ($u, $provider, $socialUser) {
-                $u->update([
-                    'provider' => $provider,
-                    'provider_id' => $socialUser->getId(),
-                ]);
-
-                return $u;
-            });
-
-        $linkGoogleResponse = $this->postJson('/api/v1/auth/social/link', [
-            'provider' => 'google',
-            'provider_code' => 'google_auth_code',
-        ]);
-
-        $this->assertUnifiedApiResponse($linkGoogleResponse, 200);
-
-        // Note: In this implementation, we're storing the latest provider
-        // A more advanced implementation would store multiple providers in a separate table
-        $user->refresh();
-        $this->assertEquals('google', $user->provider);
-
-        // Verify user can access social providers list
         $socialAccountsResponse = $this->getJson('/api/v1/profile/social-accounts');
         $this->assertUnifiedApiResponse($socialAccountsResponse, 200);
 
-        $socialAccounts = $socialAccountsResponse->json('data');
-        $this->assertArrayHasKey('linked_providers', $socialAccounts);
+        $this->assertEqualsCanonicalizing(['google', 'github'], $user->socialAccounts()->pluck('provider')->all());
+        $this->assertArrayHasKey('linked_providers', $socialAccountsResponse->json('data'));
     }
 
     /**
@@ -545,5 +487,22 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
             'success' => false,
             'message' => 'Social provider is not configured',
         ]);
+    }
+
+    private function linkThroughConnectionsPage(User $user, string $provider, string $providerId, string $email): TestResponse
+    {
+        config(["services.{$provider}" => ['client_id' => "{$provider}-client", 'client_secret' => 'secret', 'redirect' => "http://localhost/auth/social/{$provider}/callback"]]);
+        $this->app->forgetInstance(SocialiteFactory::class);
+        Socialite::clearResolvedInstance(SocialiteFactory::class);
+        $this->useRealSocialAuthService();
+
+        $redirect = $this->actingAs($user, 'web')
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->post("/account/connections/{$provider}");
+        parse_str((string) parse_url((string) $redirect->headers->get('Location'), PHP_URL_QUERY), $query);
+
+        $this->signInThroughFakedSocialiteAs($provider, $providerId, $email);
+
+        return $this->get("/auth/social/{$provider}/callback?state=".$query['state']);
     }
 }

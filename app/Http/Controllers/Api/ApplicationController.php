@@ -124,7 +124,7 @@ class ApplicationController extends BaseController
             'post_logout_redirect_uris.*' => ['required', new RedirectUri($request->input('settings.client_type') === 'public')],
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
-            'allowed_grant_types' => ['required', 'array', $this->publicClientGrantRule($request->input('settings.client_type') === 'public')],
+            'allowed_grant_types' => ['required', 'array', 'min:1', $this->publicClientGrantRule($request->input('settings.client_type') === 'public')],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
             'scopes.*' => 'in:openid,profile,email,read,write,admin',
@@ -194,7 +194,7 @@ class ApplicationController extends BaseController
             'post_logout_redirect_uris.*' => ['required', new RedirectUri($application->isPublicClient())],
             'allowed_origins' => 'sometimes|array|max:10',
             'allowed_origins.*' => 'url',
-            'allowed_grant_types' => ['sometimes', 'array', $this->publicClientGrantRule($application->isPublicClient())],
+            'allowed_grant_types' => ['sometimes', 'array', 'min:1', $this->publicClientGrantRule($application->isPublicClient())],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
             'scopes.*' => 'in:openid,profile,email,read,write,admin',
@@ -255,8 +255,6 @@ class ApplicationController extends BaseController
         }
 
         $application->regenerateSecret();
-
-        Token::where('client_id', $application->passport_client_id)->delete();
 
         return response()->json([
             'data' => [

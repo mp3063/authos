@@ -35,7 +35,7 @@ The client ID is shown on the application. For a confidential client the **clien
 A user may sign in to an application only if both are true:
 
 - the user belongs to the same organization as the application;
-- the user has been granted access to the application (application page, **Users** tab, or `POST /api/v1/applications/{id}/users` with `user_id`).
+- the user has been granted access to the application (application page, **Users** tab, **Grant access**; the user's **Applications** tab; or `POST /api/v1/applications/{id}/users` with `user_id`).
 
 There is no super-admin bypass. Other users see an "Access denied" page and no authorization code is issued.
 

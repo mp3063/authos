@@ -8,16 +8,17 @@ use App\Events\ApplicationUpdatedEvent;
 use App\Models\Application;
 use App\Services\CacheInvalidationService;
 use App\Services\OAuth\ApplicationClientSync;
+use App\Services\OAuth\ApplicationOrigins;
 use Illuminate\Support\Str;
 use LogicException;
 
 class ApplicationObserver
 {
-    private const array CLIENT_ATTRIBUTES = ['name', 'redirect_uris', 'is_active', 'allowed_grant_types', 'settings'];
+    private const array CLIENT_ATTRIBUTES = ['name', 'redirect_uris', 'is_active', 'allowed_grant_types', 'scopes', 'settings'];
 
     protected CacheInvalidationService $cacheInvalidationService;
 
-    public function __construct(CacheInvalidationService $cacheInvalidationService, private ApplicationClientSync $clientSync)
+    public function __construct(CacheInvalidationService $cacheInvalidationService, private ApplicationClientSync $clientSync, private ApplicationOrigins $origins)
     {
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
@@ -59,6 +60,8 @@ class ApplicationObserver
      */
     public function created(Application $application): void
     {
+        $this->origins->forget();
+
         $this->cacheInvalidationService->invalidateEndpointCaches('/api/applications');
 
         if ($application->organization_id) {
@@ -73,6 +76,8 @@ class ApplicationObserver
      */
     public function updated(Application $application): void
     {
+        $this->origins->forget();
+
         if ($application->wasChanged(self::CLIENT_ATTRIBUTES)) {
             $this->clientSync->sync($application);
         }
@@ -105,6 +110,8 @@ class ApplicationObserver
      */
     public function deleted(Application $application): void
     {
+        $this->origins->forget();
+
         $this->cacheInvalidationService->invalidateApplicationCaches(
             $application->id,
             $application->organization_id

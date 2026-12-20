@@ -3,13 +3,17 @@
 namespace App\Filament\Resources\LdapConfigurations\Schemas;
 
 use App\Filament\Concerns\ScopesToOrganization;
+use App\Models\LdapConfiguration;
+use App\Models\Role;
 use Filament\Forms\Components\KeyValue;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -173,12 +177,30 @@ class LdapConfigurationForm
         return Section::make('Group-to-Role Mapping')
             ->description('Map LDAP groups to application roles. Users in these LDAP groups will automatically receive the corresponding role.')
             ->schema([
-                KeyValue::make('sync_settings.group_role_mapping')
-                    ->label('LDAP Group DN → Application Role')
-                    ->keyLabel('LDAP Group DN')
-                    ->valueLabel('Role Name')
+                Repeater::make('sync_settings.group_role_mapping')
+                    ->label('LDAP Group DN → Organization Role')
+                    ->schema([
+                        TextInput::make('group_dn')
+                            ->label('LDAP Group DN')
+                            ->required()
+                            ->maxLength(500),
+                        Select::make('role')
+                            ->label('Role')
+                            ->options(fn (Get $get, ?LdapConfiguration $record) => self::organizationRoleOptions(
+                                $record?->organization_id ?? $get('../../../organization_id') ?? auth()->user()?->organization_id
+                            ))
+                            ->required(),
+                    ])
+                    ->columns(2)
                     ->default([])
-                    ->helperText('Example: cn=admins,ou=groups,dc=example,dc=com → Organization Admin')
+                    ->formatStateUsing(fn (?array $state) => collect($state ?? [])
+                        ->map(fn (string $role, string $groupDn) => ['group_dn' => $groupDn, 'role' => $role])
+                        ->values()
+                        ->all())
+                    ->mutateDehydratedStateUsing(fn (?array $state) => collect($state ?? [])
+                        ->mapWithKeys(fn (array $item) => [$item['group_dn'] => $item['role']])
+                        ->all())
+                    ->helperText('Users in a mapped LDAP group receive that role in this organization.')
                     ->columnSpanFull(),
                 TextInput::make('sync_settings.group_attribute')
                     ->label('Group Membership Attribute')
@@ -216,5 +238,17 @@ class LdapConfigurationForm
             ])
             ->collapsible()
             ->collapsed();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function organizationRoleOptions(?int $organizationId): array
+    {
+        if ($organizationId === null) {
+            return [];
+        }
+
+        return Role::where('organization_id', $organizationId)->orderBy('name')->pluck('name', 'name')->all();
     }
 }

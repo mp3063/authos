@@ -2,12 +2,17 @@
 
 namespace App\Filament\Resources\ApplicationResource\RelationManagers;
 
+use App\Models\User;
+use App\Models\UserApplication;
+use Filament\Actions\AttachAction;
+use Filament\Actions\DetachAction;
 use Filament\Forms;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class UsersRelationManager extends RelationManager
 {
@@ -86,6 +91,24 @@ class UsersRelationManager extends RelationManager
                     )
                     ->label('MFA Enabled'),
             ])
+            ->headerActions([
+                AttachAction::make()
+                    ->label('Grant access')
+                    ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()) && Gate::allows('create', UserApplication::class))
+                    ->preloadRecordSelect()
+                    ->recordSelectOptionsQuery(fn (Builder $query): Builder => $query->where('users.organization_id', $this->getOwnerRecord()->organization_id)),
+            ])
+            ->recordActions([
+                DetachAction::make()
+                    ->label('Revoke access')
+                    ->authorize(fn (User $record): bool => Gate::allows('update', $this->getOwnerRecord()) && Gate::allows('delete', $this->userApplicationFor($record)))
+                    ->requiresConfirmation(),
+            ])
             ->defaultSort('user_applications.created_at', 'desc');
+    }
+
+    private function userApplicationFor(User $user): UserApplication
+    {
+        return (new UserApplication)->forceFill(['user_id' => $user->getKey(), 'application_id' => $this->getOwnerRecord()->getKey()]);
     }
 }

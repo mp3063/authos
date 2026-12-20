@@ -4,6 +4,8 @@ namespace Tests\Feature\Filament;
 
 use App\Filament\Resources\ApplicationGroupResource\Pages\CreateApplicationGroup;
 use App\Filament\Resources\ApplicationResource\Pages\CreateApplication;
+use App\Filament\Resources\ApplicationResource\Pages\ViewApplication;
+use App\Filament\Resources\ApplicationResource\RelationManagers\UsersRelationManager as ApplicationUsersRelationManager;
 use App\Filament\Resources\CustomDomains\Pages\CreateCustomDomain;
 use App\Filament\Resources\Invitations\Pages\CreateInvitation;
 use App\Filament\Resources\LdapConfigurations\Pages\CreateLdapConfiguration;
@@ -12,6 +14,7 @@ use App\Filament\Resources\OrganizationBrandingResource\Pages\CreateOrganization
 use App\Filament\Resources\PermissionResource\Pages\CreatePermission;
 use App\Filament\Resources\SocialAccounts\Pages\CreateSocialAccount;
 use App\Filament\Resources\SSOConfigurationResource\Pages\CreateSSOConfiguration;
+use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\RelationManagers\ApplicationsRelationManager;
 use App\Filament\Resources\WebhookResource\Pages\CreateWebhook;
@@ -26,6 +29,7 @@ use App\Models\OrganizationBranding;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookEvent;
+use Filament\Forms\Components\Repeater;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -103,6 +107,90 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
 
         $this->assertDatabaseMissing('ldap_configurations', ['organization_id' => $this->otherOrganization->id]);
         $this->assertSame($this->owner->organization_id, LdapConfiguration::where('name', 'Forged')->value('organization_id'));
+    }
+
+    #[Test]
+    public function it_refuses_a_global_role_in_the_ldap_group_mapping(): void
+    {
+        $undoRepeaterFake = Repeater::fake();
+
+        Livewire::test(CreateLdapConfiguration::class)
+            ->fillForm($this->ldapFormData('Escalation', 'Super Admin'))
+            ->call('create')
+            ->assertHasFormErrors();
+
+        $undoRepeaterFake();
+        $this->assertDatabaseMissing('ldap_configurations', ['name' => 'Escalation']);
+    }
+
+    #[Test]
+    public function it_stores_an_organization_role_in_the_ldap_group_mapping(): void
+    {
+        $undoRepeaterFake = Repeater::fake();
+
+        Livewire::test(CreateLdapConfiguration::class)
+            ->fillForm($this->ldapFormData('Mapped', 'Organization Admin'))
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $undoRepeaterFake();
+        $this->assertSame(
+            ['cn=admins,dc=example,dc=com' => 'Organization Admin'],
+            LdapConfiguration::where('name', 'Mapped')->first()->sync_settings['group_role_mapping'],
+        );
+    }
+
+    private function ldapFormData(string $name, string $role): array
+    {
+        return [
+            'name' => $name,
+            'host' => 'ldap.example.com',
+            'port' => 389,
+            'base_dn' => 'dc=example,dc=com',
+            'username' => 'cn=admin',
+            'password' => 'secret',
+            'user_attribute' => 'uid',
+            'sync_settings' => [
+                'group_role_mapping' => [
+                    ['group_dn' => 'cn=admins,dc=example,dc=com', 'role' => $role],
+                ],
+            ],
+        ];
+    }
+
+    #[Test]
+    public function organization_admin_cannot_choose_a_new_users_organization(): void
+    {
+        Livewire::test(CreateUser::class)
+            ->assertFormFieldIsHidden('organization_id')
+            ->fillForm([
+                'organization_id' => $this->otherOrganization->id,
+                'name' => 'Forged Member',
+                'email' => 'forged-member@example.com',
+                'password' => 'password-123',
+            ])
+            ->call('create');
+
+        $this->assertSame($this->owner->organization_id, User::where('email', 'forged-member@example.com')->value('organization_id'));
+    }
+
+    #[Test]
+    public function super_admin_creates_a_user_in_a_chosen_organization(): void
+    {
+        $this->actingAs($this->createSuperAdmin(), 'web');
+
+        Livewire::test(CreateUser::class)
+            ->assertFormFieldIsVisible('organization_id')
+            ->fillForm([
+                'organization_id' => $this->otherOrganization->id,
+                'name' => 'Placed Member',
+                'email' => 'placed-member@example.com',
+                'password' => 'password-123',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($this->otherOrganization->id, User::where('email', 'placed-member@example.com')->value('organization_id'));
     }
 
     #[Test]
@@ -222,6 +310,32 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
             ->assertHasTableActionErrors(['recordId']);
 
         $this->assertDatabaseMissing('user_applications', ['application_id' => $foreignApplication->id]);
+    }
+
+    #[Test]
+    public function admin_attaches_an_organization_user_to_an_application(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $member = User::factory()->create(['organization_id' => $this->owner->organization_id]);
+
+        Livewire::test(ApplicationUsersRelationManager::class, ['ownerRecord' => $application, 'pageClass' => ViewApplication::class])
+            ->callTableAction('attach', data: ['recordId' => $member->id])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertDatabaseHas('user_applications', ['application_id' => $application->id, 'user_id' => $member->id]);
+    }
+
+    #[Test]
+    public function admin_cannot_attach_a_user_of_another_organization_to_an_application(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $foreignUser = User::factory()->create(['organization_id' => $this->otherOrganization->id]);
+
+        Livewire::test(ApplicationUsersRelationManager::class, ['ownerRecord' => $application, 'pageClass' => ViewApplication::class])
+            ->callTableAction('attach', data: ['recordId' => $foreignUser->id])
+            ->assertHasTableActionErrors(['recordId']);
+
+        $this->assertDatabaseMissing('user_applications', ['user_id' => $foreignUser->id]);
     }
 
     #[Test]

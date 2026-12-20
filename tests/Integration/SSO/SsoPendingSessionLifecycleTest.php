@@ -41,9 +41,10 @@ class SsoPendingSessionLifecycleTest extends IntegrationTestCase
         $user = User::factory()->create();
         $configuration = $this->createSamlConfiguration($user);
         $state = $this->initiate($user, $configuration, self::SAML_CALLBACK_URL)->json('state');
+        $requestId = SSOSession::where('external_session_id', $state)->sole()->metadata['saml_request_id'];
 
         $response = $this->postJson('/api/v1/sso/saml/callback', [
-            'SAMLResponse' => $this->signSamlResponse($this->samlResponseXml($user->email)),
+            'SAMLResponse' => $this->signSamlResponse($this->samlResponseXml($user->email, $requestId)),
             'RelayState' => $state,
         ]);
 
@@ -263,11 +264,12 @@ class SsoPendingSessionLifecycleTest extends IntegrationTestCase
                 'idp_entity_id' => self::IDP_ENTITY_ID,
                 'sp_entity_id' => self::SP_ENTITY_ID,
                 'x509_cert' => $this->samlIdpCertificate(),
+                'sso_url' => 'https://idp.example.com/sso',
             ],
         ]);
     }
 
-    private function samlResponseXml(string $email): string
+    private function samlResponseXml(string $email, string $inResponseTo): string
     {
         $notOnOrAfter = gmdate('Y-m-d\TH:i:s\Z', time() + 300);
 
@@ -277,7 +279,7 @@ class SsoPendingSessionLifecycleTest extends IntegrationTestCase
             .'<saml:Issuer>'.self::IDP_ENTITY_ID.'</saml:Issuer>'
             .'<saml:Subject><saml:NameID>'.$email.'</saml:NameID>'
             .'<saml:SubjectConfirmation Method="urn:oasis:names:tc:SAML:2.0:cm:bearer">'
-            .'<saml:SubjectConfirmationData Recipient="'.url('/api/v1/sso/saml/callback').'" NotOnOrAfter="'.$notOnOrAfter.'"/>'
+            .'<saml:SubjectConfirmationData Recipient="'.url('/api/v1/sso/saml/callback').'" NotOnOrAfter="'.$notOnOrAfter.'" InResponseTo="'.$inResponseTo.'"/>'
             .'</saml:SubjectConfirmation></saml:Subject>'
             .'<saml:Conditions NotOnOrAfter="'.$notOnOrAfter.'"><saml:AudienceRestriction><saml:Audience>'.self::SP_ENTITY_ID.'</saml:Audience></saml:AudienceRestriction></saml:Conditions>'
             .'</saml:Assertion>'

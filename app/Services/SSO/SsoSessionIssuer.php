@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\AuthenticationLogService;
+use Exception;
 use Illuminate\Http\JsonResponse;
 
 class SsoSessionIssuer
@@ -24,6 +25,8 @@ class SsoSessionIssuer
      */
     public function issue(User $user, SSOConfiguration $configuration, array $attributes): array
     {
+        $this->refuseDeactivated($user);
+
         $application = $configuration->application->setRelation('ssoConfiguration', $configuration);
         $expiresAt = now()->addSeconds($configuration->getSessionLifetimeInSeconds());
         $session = ($attributes['new_session'] ?? false)
@@ -68,6 +71,8 @@ class SsoSessionIssuer
      */
     public function challenge(User $user, SSOConfiguration $configuration, array $attributes): array
     {
+        $this->refuseDeactivated($user);
+
         if ($user->mustSetUpMfa()) {
             $this->authLogService->logAuthenticationEvent($user, 'mfa_setup_required', ['sso_configuration_id' => $configuration->id]);
 
@@ -110,5 +115,15 @@ class SsoSessionIssuer
         }
 
         return null;
+    }
+
+    /**
+     * @throws Exception
+     */
+    private function refuseDeactivated(User $user): void
+    {
+        if ($user->isDeactivated()) {
+            throw new Exception('User is deactivated');
+        }
     }
 }

@@ -31,6 +31,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
@@ -66,6 +67,15 @@ class UserResource extends Resource
                 TextInput::make('name')->required()->maxLength(255),
 
                 TextInput::make('email')->email()->required()->maxLength(255)->unique(ignoreRecord: true),
+
+                Select::make('organization_id')
+                    ->label('Organization')
+                    ->relationship('organization', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->live()
+                    ->visible(fn (string $context): bool => $context === 'create' && static::canChooseOrganization())
+                    ->helperText('The organization this user belongs to. Leave empty only for platform staff.'),
 
                 TextInput::make('password')
                     ->password()
@@ -113,16 +123,24 @@ class UserResource extends Resource
                 Select::make('roles')
                     ->multiple()
                     ->searchable()
-                    ->options(fn (?User $record): array => static::roleOptions($record))
+                    ->options(fn (?User $record, Get $get): array => static::roleOptions($record, self::targetOrganizationId($record, $get)))
                     ->afterStateHydrated(fn (Select $component, ?User $record) => $component->state(
                         $record ? app(UserRoleService::class)->assignedRoleIdsInOrganization($record, $record->organization_id)->all() : []
                     ))
                     ->disabled(fn (?User $record): bool => $record !== null && ! auth()->user()->isSuperAdmin() && auth()->user()->is($record))
-                    ->rule(fn (?User $record) => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                    ->rule(fn (?User $record, Get $get) => function (string $attribute, mixed $value, Closure $fail) use ($record, $get): void {
+                        $organizationId = self::targetOrganizationId($record, $get);
+
+                        if (auth()->user()->isSuperAdmin() && Role::whereKey(collect($value))->whereNotNull('organization_id')->where('organization_id', '!=', $organizationId)->exists()) {
+                            $fail('These roles belong to another organization.');
+
+                            return;
+                        }
+
                         $denial = app(UserRoleService::class)->roleSyncDenial(
                             auth()->user(),
                             $record,
-                            $record?->organization_id ?? auth()->user()->organization_id,
+                            $organizationId,
                             static::withRolesFromOtherOrganizations($record, $value)
                         );
 
@@ -276,21 +294,30 @@ class UserResource extends Resource
     /**
      * @return array<int, string>
      */
-    private static function roleOptions(?User $record): array
+    private static function roleOptions(?User $record, ?int $organizationId): array
     {
         $editor = auth()->user();
         $roleService = app(UserRoleService::class);
 
         $grantable = $editor->isSuperAdmin()
             ? Role::query()
-                ->when($record !== null, fn (Builder $query) => $query->where(fn (Builder $scoped) => $scoped
+                ->where(fn (Builder $scoped) => $scoped
                     ->whereNull('organization_id')
-                    ->orWhere('organization_id', $record->organization_id)))
+                    ->when($organizationId !== null, fn (Builder $query) => $query->orWhere('organization_id', $organizationId)))
                 ->get()
-            : $roleService->manageableRoles($editor, $record?->organization_id ?? $editor->organization_id);
+            : $roleService->manageableRoles($editor, $organizationId);
         $assigned = $record ? Role::whereKey($roleService->assignedRoleIdsInOrganization($record, $record->organization_id))->get() : new Collection;
 
         return $grantable->merge($assigned)->pluck('name', 'id')->all();
+    }
+
+    private static function targetOrganizationId(?User $record, Get $get): ?int
+    {
+        if ($record !== null) {
+            return $record->organization_id;
+        }
+
+        return static::canChooseOrganization() ? (filled($get('organization_id')) ? (int) $get('organization_id') : null) : auth()->user()->organization_id;
     }
 
     /**

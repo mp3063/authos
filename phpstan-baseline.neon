@@ -1,0 +1,5120 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#1 \$organization of job class App\\Jobs\\GenerateComplianceReportJob constructor expects App\\Models\\Organization in App\\Jobs\\GenerateComplianceReportJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Console/Commands/DispatchScheduledComplianceReports.php
+
+		-
+			message: '#^Parameter \#3 \$emailRecipients of job class App\\Jobs\\GenerateComplianceReportJob constructor expects array in App\\Jobs\\GenerateComplianceReportJob\:\:dispatch\(\), string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Console/Commands/DispatchScheduledComplianceReports.php
+
+		-
+			message: '#^Anonymous function has an unused use \$dryRun\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Anonymous function has an unused use \$orgsProcessed\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Anonymous function has an unused use \$totalIncidentsDeleted\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Anonymous function has an unused use \$totalLogsDeleted\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Offset ''auto_pruning_enabled'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Offset ''security'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Console/Commands/EnforceRetentionPolicy.php
+
+		-
+			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Console/Commands/GenerateOpenAPISpec.php
+
+		-
+			message: '#^Call to method generate\(\) on an unknown class Tests\\Performance\\PerformanceReportGenerator\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Console/Commands/RunPerformanceTests.php
+
+		-
+			message: '#^Instantiated class Tests\\Performance\\PerformanceReportGenerator not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Console/Commands/RunPerformanceTests.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Application\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Events/ApplicationCreatedEvent.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Application\:\:\$type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Events/ApplicationUpdatedEvent.php
+
+		-
+			message: '#^Instanceof between string\|null and DateTimeInterface will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: app/Events/DomainVerifiedEvent.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:requiresMfa\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Filament/Auth/ExistingTotpAuthentication.php
+
+		-
+			message: '#^Offset ''allow_registration'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Filament/Pages/Auth/Register.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Filament/Pages/Auth/Register.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isActive\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/AccountLockoutResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\AccountLockoutResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/AccountLockoutResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasChildren\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\ApplicationGroup\)\: bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\ApplicationGroupResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\ApplicationResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/ApplicationResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\ApplicationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$plainSecret\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/ApplicationResource/Pages/CreateApplication.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/ApplicationResource/RelationManagers/UsersRelationManager.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\AuditExportResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/AuditExportResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\AuthenticationLogResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\BulkImportJobResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/BulkImportJobResource.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 3
+			path: app/Filament/Resources/BulkImportJobResource/Pages/ViewBulkImportJob.php
+
+		-
+			message: '#^Variable \$state in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 3
+			path: app/Filament/Resources/BulkImportJobResource/Pages/ViewBulkImportJob.php
+
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Filament/Resources/ComplianceReportResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\ComplianceReportResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/ComplianceReportResource.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Filament/Resources/ComplianceReportResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\CustomDomains\\CustomDomainResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/CustomDomains/CustomDomainResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\CustomDomains\\Schemas\\CustomDomainForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/CustomDomains/Schemas/CustomDomainForm.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\CustomRole\)\: bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/CustomRoleResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\CustomRoleResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/CustomRoleResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:pending\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/Invitations/InvitationResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\Invitations\\InvitationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/Invitations/InvitationResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\Invitations\\Schemas\\InvitationForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/Invitations/Schemas/InvitationForm.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:accepted\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/Invitations/Tables/InvitationsTable.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:expired\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/Invitations/Tables/InvitationsTable.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:pending\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/Invitations/Tables/InvitationsTable.php
+
+		-
+			message: '#^Match expression does not handle remaining value\: string$#'
+			identifier: match.unhandled
+			count: 1
+			path: app/Filament/Resources/Invitations/Tables/InvitationsTable.php
+
+		-
+			message: '#^Call to an undefined static method Illuminate\\Database\\Eloquent\\Model\:\:active\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 2
+			path: app/Filament/Resources/IpBlocklistResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\LdapConfigurations\\LdapConfigurationResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/LdapConfigurations/LdapConfigurationResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\LdapConfigurations\\LdapConfigurationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/LdapConfigurations/LdapConfigurationResource.php
+
+		-
+			message: '#^Cannot access property \$is_active on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/LdapConfigurations/Pages/ViewLdapConfiguration.php
+
+		-
+			message: '#^Parameter \#1 \$config of method App\\Services\\LdapAuthService\:\:testConnection\(\) expects App\\Models\\LdapConfiguration, Illuminate\\Database\\Eloquent\\Model\|int\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Resources/LdapConfigurations/Pages/ViewLdapConfiguration.php
+
+		-
+			message: '#^Parameter \#1 \$ldapConfig of job class App\\Jobs\\SyncLdapUsersJob constructor expects App\\Models\\LdapConfiguration in App\\Jobs\\SyncLdapUsersJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|int\|string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Resources/LdapConfigurations/Pages/ViewLdapConfiguration.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\LdapConfigurations\\Schemas\\LdapConfigurationForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/LdapConfigurations/Schemas/LdapConfigurationForm.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>organization_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Filament/Resources/LdapConfigurations/Schemas/LdapConfigurationForm.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\MigrationJobResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/MigrationJobResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\MigrationJobResource\\Pages\\ListMigrationJobs\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/MigrationJobResource/Pages/ListMigrationJobs.php
+
+		-
+			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 3
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Cannot access property \$status on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Cannot call method canRollback\(\) on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Cannot call method diffInSeconds\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Cannot call method rollback\(\) on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 3
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Offset ''applications'' on string\|null in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Offset ''applications'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Offset ''applications''\|''roles''\|''users'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Offset ''roles'' on string\|null in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Offset ''roles'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Offset ''users'' on string\|null in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Offset ''users'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 3
+			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\OrganizationBrandingResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/OrganizationBrandingResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\OrganizationResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/OrganizationResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\OrganizationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Filament/Resources/PermissionResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\PermissionResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Filament/Resources/PermissionResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>guard_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Filament/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$guard_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/RoleResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\RoleResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 2
+			path: app/Filament/Resources/RoleResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>guard_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Filament/Resources/RoleResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\RoleResource\\RelationManagers\\UsersRelationManager\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/RoleResource/RelationManagers/UsersRelationManager.php
+
+		-
+			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Filament/Resources/SSOConfigurationResource.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Resources/SSOConfigurationResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\SSOConfigurationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/SSOConfigurationResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/SSOSessionResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/SSOSessionResource.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\SSOSession\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Resources/SSOSessionResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\SSOSessionResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/SSOSessionResource.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Resources/SSOSessionResource/Pages/ListSSOSessions.php
+
+		-
+			message: '#^Cannot call method getDeviceInfo\(\) on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Filament/Resources/SSOSessionResource/Pages/ViewSSOSession.php
+
+		-
+			message: '#^Cannot call method getLocationInfo\(\) on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: app/Filament/Resources/SSOSessionResource/Pages/ViewSSOSession.php
+
+		-
+			message: '#^Cannot call method isActive\(\) on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: app/Filament/Resources/SSOSessionResource/Pages/ViewSSOSession.php
+
+		-
+			message: '#^Call to function is_array\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Filament/Resources/ScheduledComplianceReportResource.php
+
+		-
+			message: '#^Parameter \#1 \$organization of job class App\\Jobs\\GenerateComplianceReportJob constructor expects App\\Models\\Organization in App\\Jobs\\GenerateComplianceReportJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Resources/ScheduledComplianceReportResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\ScheduledComplianceReportResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/ScheduledComplianceReportResource.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\SecurityIncident\)\: void given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Resources/SecurityIncidentResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\SecurityIncidentResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/SecurityIncidentResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\SocialAccounts\\Schemas\\SocialAccountForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/SocialAccounts/Schemas/SocialAccountForm.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\SocialAccounts\\SocialAccountResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/SocialAccounts/SocialAccountResource.php
+
+		-
+			message: '#^Method App\\Filament\\Resources\\UserResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Filament/Resources/UserResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\UserResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/UserResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\UserResource\:\:roleOptions\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 1
+			path: app/Filament/Resources/UserResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\UserResource\:\:withRolesFromOtherOrganizations\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 2
+			path: app/Filament/Resources/UserResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>mfa_backup_codes" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Filament/Resources/UserResource.php
+
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Resources/UserResource/RelationManagers/ApplicationsRelationManager.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\UserResource\\RelationManagers\\ApplicationsRelationManager\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/UserResource/RelationManagers/ApplicationsRelationManager.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\WebhookDeliveryResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\WebhookDeliveryStatus\:\:RETRYING will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Filament/Resources/WebhookDeliveryResource/Pages/ViewWebhookDelivery.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\WebhookDeliveryStatus\:\:SUCCESS will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: app/Filament/Resources/WebhookDeliveryResource/Pages/ViewWebhookDelivery.php
+
+		-
+			message: '#^Cannot call method diffForHumans\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Filament/Resources/WebhookResource.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Resources\\WebhookResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Filament/Widgets/ApplicationAccessMatrix.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>login_count" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Filament/Widgets/ApplicationAccessMatrix.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Widgets\\LoginActivityChart\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Widgets/LoginActivityChart.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Widgets/OrganizationOverviewWidget.php
+
+		-
+			message: '#^Parameter \#1 \$chart of method Filament\\Widgets\\StatsOverviewWidget\\Stat\:\:chart\(\) expects array\<float\>\|Illuminate\\Contracts\\Support\\Arrayable\|null, list\<int\<0, max\>\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Filament/Widgets/OrganizationOverviewWidget.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Filament/Widgets/PendingInvitationsWidget.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:extend\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Filament/Widgets/PendingInvitationsWidget.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isPending\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Filament/Widgets/PendingInvitationsWidget.php
+
+		-
+			message: '#^Offset ''reminder_count'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Filament/Widgets/PendingInvitationsWidget.php
+
+		-
+			message: '#^Parameter \#1 \$invitation of method App\\Filament\\Widgets\\PendingInvitationsWidget\:\:resendInvitation\(\) expects App\\Models\\Invitation, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Filament/Widgets/PendingInvitationsWidget.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Widgets\\RecentAuthenticationLogs\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Widgets/RecentAuthenticationLogs.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Widgets\\UserActivityWidget\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Widgets/UserActivityWidget.php
+
+		-
+			message: '#^Unsafe call to private method App\\Filament\\Widgets\\WebhookActivityChart\:\:organizationIdToScope\(\) through static\:\:\.$#'
+			identifier: staticClassAccess.privateMethod
+			count: 4
+			path: app/Filament/Widgets/WebhookActivityChart.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationController\:\:findUserWithOrgScope\(\) should return App\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Offset ''description'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationTokenController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationTokenController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationTokenController\:\:findUserWithOrgScope\(\) should return App\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationTokenController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationTokenController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationTokenController.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Services\\AuthenticationLogService\:\:logAuthenticationEvent\(\) expects App\\Models\\User, Illuminate\\Foundation\\Auth\\User given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationTokenController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationUserController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationUserController\:\:findUserWithOrgScope\(\) should return App\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\ApplicationUserController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/ApplicationUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Auth/MfaVerificationController.php
+
+		-
+			message: '#^Access to protected property Laravel\\Passport\\PersonalAccessTokenResult\:\:\$token\.$#'
+			identifier: property.protected
+			count: 1
+			path: app/Http/Controllers/Api/Auth/MfaVerificationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Passport\\Contracts\\ScopeAuthorizable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to protected property Laravel\\Passport\\PersonalAccessTokenResult\:\:\$token\.$#'
+			identifier: property.protected
+			count: 2
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Call to an undefined method Laravel\\Passport\\Contracts\\ScopeAuthorizable\:\:revoke\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\BaseApiController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/BaseApiController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Bulk\\BulkAccessController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Bulk/BulkAccessController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Bulk\\BulkDataController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Bulk/BulkDataController.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Http/Controllers/Api/Bulk/BulkUserOperationsController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Bulk\\BulkUserOperationsController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Bulk/BulkUserOperationsController.php
+
+		-
+			message: '#^Parameter \#2 \$target of method App\\Services\\UserRoleService\:\:exceedsPermissionsOf\(\) expects App\\Models\\User\|Illuminate\\Support\\Collection\<int, string\>, Illuminate\\Support\\Collection\<0, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Bulk/BulkUserOperationsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BulkUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BulkUserController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BulkUserController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/BulkUserController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\CacheManagementController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/CacheManagementController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Parameter \#1 \$value of function count expects array\|Countable, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Parameter \#2 \$target of method App\\Services\\UserRoleService\:\:exceedsPermissionsOf\(\) expects App\\Models\\User\|Illuminate\\Support\\Collection\<int, string\>, Illuminate\\Support\\Collection\<0, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/CustomRoleController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Enterprise\\AuditController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/AuditController.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/AuditController.php
+
+		-
+			message: '#^Offset ''enterprise_features'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/AuditController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Enterprise\\BrandingController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/BrandingController.php
+
+		-
+			message: '#^Negated boolean expression is always false\.$#'
+			identifier: booleanNot.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/BrandingController.php
+
+		-
+			message: '#^Offset ''enterprise_features'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/BrandingController.php
+
+		-
+			message: '#^Cannot call method toDateString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/Enterprise/ComplianceController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: app/Http/Controllers/Api/Enterprise/ComplianceController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Enterprise\\ComplianceController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/ComplianceController.php
+
+		-
+			message: '#^Parameter \#1 \$organization of job class App\\Jobs\\GenerateComplianceReportJob constructor expects App\\Models\\Organization in App\\Jobs\\GenerateComplianceReportJob\:\:dispatch\(\), Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/ComplianceController.php
+
+		-
+			message: '#^Parameter \#1 \$organization of method App\\Services\\ComplianceReportService\:\:createSchedule\(\) expects App\\Models\\Organization, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/ComplianceController.php
+
+		-
+			message: '#^Parameter \#3 \$emailRecipients of job class App\\Jobs\\GenerateComplianceReportJob constructor expects array in App\\Jobs\\GenerateComplianceReportJob\:\:dispatch\(\), string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/ComplianceController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Http/Controllers/Api/Enterprise/ComplianceController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/DomainController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Enterprise\\DomainController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/DomainController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Enterprise\\LdapController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/LdapController.php
+
+		-
+			message: '#^Parameter \#2 \$organization of method App\\Services\\LdapAuthService\:\:syncUsers\(\) expects App\\Models\\Organization, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/LdapController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Enterprise/LdapController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/InvitationController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/InvitationController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/InvitationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\InvitationController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/InvitationController.php
+
+		-
+			message: '#^Parameter \#1 \$invitationId of method App\\Services\\InvitationService\:\:cancelInvitation\(\) expects int, \(object\|string\|null\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/InvitationController.php
+
+		-
+			message: '#^Parameter \#1 \$invitationId of method App\\Services\\InvitationService\:\:resendInvitation\(\) expects int, \(object\|string\|null\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/InvitationController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:requiresMfa\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/Api/MfaController.php
+
+		-
+			message: '#^Parameter \#1 \$organizationId of method App\\Services\\OrganizationReportingService\:\:generateApplicationUsageReport\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/OrganizationReportController.php
+
+		-
+			message: '#^Parameter \#1 \$organizationId of method App\\Services\\OrganizationReportingService\:\:generateSecurityAuditReport\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/OrganizationReportController.php
+
+		-
+			message: '#^Parameter \#1 \$organizationId of method App\\Services\\OrganizationReportingService\:\:generateUserActivityReport\(\) expects int, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/OrganizationReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$mfa_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Organizations/OrganizationAnalyticsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/Organizations/OrganizationAnalyticsController.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 3
+			path: app/Http/Controllers/Api/Organizations/OrganizationAnalyticsController.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: app/Http/Controllers/Api/Organizations/OrganizationAnalyticsController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Organizations\\OrganizationAnalyticsController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Organizations/OrganizationAnalyticsController.php
+
+		-
+			message: '#^Offset ''data_type'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/Api/Organizations/OrganizationAnalyticsController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),mixed\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Organizations/OrganizationAnalyticsController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Organizations\\OrganizationCrudController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Organizations/OrganizationCrudController.php
+
+		-
+			message: '#^Offset ''lockout_policy''\|''notifications''\|''oauth''\|''password_policy'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/Organizations/OrganizationCrudController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Organizations\\OrganizationUsersController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Organizations/OrganizationUsersController.php
+
+		-
+			message: '#^Access to protected property Laravel\\Passport\\PersonalAccessTokenResult\:\:\$token\.$#'
+			identifier: property.protected
+			count: 1
+			path: app/Http/Controllers/Api/PasswordResetController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/Profile/ConsentController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\Profile\\ConsentController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/Profile/ConsentController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\UserConsent\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/Profile/ConsentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ProfileController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/ProfileController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ProfileController.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Passport\\Contracts\\ScopeAuthorizable\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ProfileController.php
+
+		-
+			message: '#^Offset ''preferences'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/ProfileController.php
+
+		-
+			message: '#^Offset ''preferences'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/ProfileController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/ProfileController.php
+
+		-
+			message: '#^Offset ''sp_x509_cert''\|''x509_cert'' does not exist on array\{\}\|string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlCertificateController.php
+
+		-
+			message: '#^Offset ''sp_x509_cert''\|''x509_cert'' on array\{\}\|string in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlCertificateController.php
+
+		-
+			message: '#^Offset ''sp_x509_cert''\|''x509_cert'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlCertificateController.php
+
+		-
+			message: '#^Offset ''sp_x509_cert…''\|''x509_cert_uploaded…'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlCertificateController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Offset ''allow_idp_initiated'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Offset ''idp_entity_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Offset ''idp_slo_url'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Offset ''saml_entity_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Offset ''saml_sls_url'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Offset ''sp_entity_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Offset ''x509_cert'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between false and true will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and non\-falsy\-string will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SamlController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SsoSessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/SSO/SsoSessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/SSO/SsoSessionController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: app/Http/Controllers/Api/SSO/SsoSessionController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\SSOSession\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/SSO/SsoSessionController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SSOController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/SSOController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/SSOController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/SSOController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Http/Controllers/Api/SSOController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$avatar\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$provider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$provider_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getProviderDisplayName\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isTokenExpired\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,string\>\:\:mapWithKeys\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:push\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/SocialAccountController.php
+
+		-
+			message: '#^Call to function method_exists\(\) with App\\Models\\User and ''setPermissionsTeamId'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Http/Controllers/Api/Traits/ApiControllerHelpers.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>settings" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/Traits/CacheableResponse.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserApplicationController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserApplicationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserApplicationController\:\:findUserWithOrgScope\(\) should return App\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserApplicationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserApplicationController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserApplicationController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserController\:\:findUserWithOrgScope\(\) should return App\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserRoleController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserRoleController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserRoleController\:\:findUserWithOrgScope\(\) should return App\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserRoleController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserRoleController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserRoleController.php
+
+		-
+			message: '#^Parameter \#1 \$items of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Role\>\:\:merge\(\) expects iterable\<\(int\|string\), App\\Models\\Role\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/UserRoleController.php
+
+		-
+			message: '#^Call to function is_string\(\) with array\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Http/Controllers/Api/UserSessionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserSessionController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserSessionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserSessionController\:\:findUserWithOrgScope\(\) should return App\\Models\\User but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserSessionController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\UserSessionController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/UserSessionController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\WebhookDelivery\:\:\$response_time_ms\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\WebhookController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/WebhookController.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Http/Controllers/Api/WebhookDeliveryController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\WebhookDeliveryController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/WebhookDeliveryController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/WebhookDeliveryController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Api\\WebhookEventController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Api/WebhookEventController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Web\\OAuth\\EndSessionController\:\:application\(\) should return App\\Models\\Application\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Web/OAuth/EndSessionController.php
+
+		-
+			message: '#^Parameter \#1 \$string of function str_pad expects string, float given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/ApiMonitoring.php
+
+		-
+			message: '#^Parameter \#2 \$values of method Illuminate\\Http\\JsonResponse\:\:header\(\) expects array\|string, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/ApiResponseCache.php
+
+		-
+			message: '#^Offset string on array\{\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Http/Middleware/ApiVersioning.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Http/Middleware/ApiVersioning.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/EnforceApplicationAuthorization.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:requiresPkce\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Middleware/EnforceApplicationAuthorization.php
+
+		-
+			message: '#^Parameter \#2 \$application of method App\\Services\\SSO\\SsoAccessPolicy\:\:userCanAccessApplication\(\) expects App\\Models\\Application, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/EnforceApplicationAuthorization.php
+
+		-
+			message: '#^Parameter \#3 \$application of method App\\Http\\Middleware\\EnforceApplicationAuthorization\:\:denyAccess\(\) expects App\\Models\\Application, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Middleware/EnforceApplicationAuthorization.php
+
+		-
+			message: '#^Method App\\Http\\Middleware\\EnforceOrganizationBoundary\:\:handle\(\) should return Illuminate\\Http\\RedirectResponse\|Illuminate\\Http\\Response but returns Illuminate\\Http\\JsonResponse\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Middleware/EnforceOrganizationBoundary.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Passport\\Contracts\\ScopeAuthorizable\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/RestrictMfaSetupTokens.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$applications_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$parent_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$settings\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationGroupResource\:\:getDepth\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationGroupResource\:\:getFullPath\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationGroupResource\:\:hasChildren\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationGroupResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$active_sessions_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$allowed_scopes\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$client_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$homepage_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$last_used_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$logo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$privacy_policy_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$redirect_uris\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$terms_of_service_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$users\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationResource\:\:relationLoaded\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationResource\:\:users\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/ApplicationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$application_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$details\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$event\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$ip_address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$location\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$risk_level\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$user_agent\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/AuthenticationLogResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$accepted_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$accepted_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$invited_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$token\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:canBeAccepted\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:daysUntilExpiry\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:isExpired\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:isPending\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/InvitationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$domain\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$logo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$settings\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$website\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/OrganizationResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$guard_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$roles_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/PermissionResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$guard_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$permissions_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$users_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/RoleResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$applications_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$avatar_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$email_verified_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$last_activity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$last_login_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$locale\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$mfa_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$roles\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$social_providers\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$timezone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Call to an undefined method App\\Http\\Resources\\UserResource\:\:relationLoaded\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Resources/UserResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$attempt_number\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$completed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$error_message\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$event_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$http_status_code\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 9
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$max_attempts\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$next_retry_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$payload\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$request_duration_ms\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$response_body\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$response_headers\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$sent_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$signature\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$webhook_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>value" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Resources/WebhookDeliveryResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$category\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$payload_schema\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookEventResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$average_delivery_time_ms\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$deleted_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$description\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$events\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$failure_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$headers\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$ip_whitelist\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$last_delivered_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$last_failed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$metadata\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$secret\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$success_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$timeout_seconds\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$total_deliveries\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$updated_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Resources/WebhookResource.php
+
+		-
+			message: '#^Trait App\\Http\\Traits\\ApiErrorResponse is used zero times and is not analysed\.$#'
+			identifier: trait.unused
+			count: 1
+			path: app/Http/Traits/ApiErrorResponse.php
+
+		-
+			message: '#^Parameter \#2 \$target of method App\\Services\\UserRoleService\:\:exceedsPermissionsOf\(\) expects App\\Models\\User\|Illuminate\\Support\\Collection\<int, string\>, Illuminate\\Support\\Collection\<0, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Imports/UsersImport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/ExportUsersJob.php
+
+		-
+			message: '#^Cannot call method toDateTimeString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Jobs/ExportUsersJob.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method App\\Services\\BulkImport\\DTOs\\ExportOptions\:\:fromArray\(\) expects array, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ExportUsersJob.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Jobs/ExportUsersJob.php
+
+		-
+			message: '#^Method App\\Jobs\\ProcessAuth0MigrationJob\:\:createdIds\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Jobs/ProcessAuth0MigrationJob.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 2
+			path: app/Jobs/ProcessAuth0MigrationJob.php
+
+		-
+			message: '#^Offset ''api_token'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/ProcessAuth0MigrationJob.php
+
+		-
+			message: '#^Offset ''tenant_domain'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/ProcessAuth0MigrationJob.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Jobs/ProcessAuth0MigrationJob.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Jobs/ProcessAuth0MigrationJob.php
+
+		-
+			message: '#^Parameter \#1 \$caller of method App\\Services\\UserRoleService\:\:grantableRole\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ProcessBulkImportJob.php
+
+		-
+			message: '#^Parameter \#1 \$editor of method App\\Services\\UserRoleService\:\:syncRolesAs\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ProcessBulkImportJob.php
+
+		-
+			message: '#^Parameter \#1 \$records of method App\\Jobs\\ProcessBulkImportJob\:\:processDirectRecords\(\) expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ProcessBulkImportJob.php
+
+		-
+			message: '#^Parameter \#3 \$roleIds of method App\\Services\\UserRoleService\:\:syncRolesAs\(\) expects Illuminate\\Support\\Collection\<int, int\>, Illuminate\\Support\\Collection\<int, int\|string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ProcessBulkImportJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$failure_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/ProcessDeadLetterWebhookJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Jobs/ProcessDeadLetterWebhookJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/ProcessDeadLetterWebhookJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Jobs/ProcessDeadLetterWebhookJob.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:incrementFailureCount\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Jobs/ProcessDeadLetterWebhookJob.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:shouldAutoDisable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Jobs/ProcessDeadLetterWebhookJob.php
+
+		-
+			message: '#^Parameter \#1 \$webhook of class App\\Notifications\\WebhookAutoDisabledNotification constructor expects App\\Models\\Webhook, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/ProcessDeadLetterWebhookJob.php
+
+		-
+			message: '#^Method App\\Jobs\\ProcessOktaMigrationJob\:\:recordCreatedIds\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Jobs/ProcessOktaMigrationJob.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 2
+			path: app/Jobs/ProcessOktaMigrationJob.php
+
+		-
+			message: '#^Offset ''okta_api_token'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/ProcessOktaMigrationJob.php
+
+		-
+			message: '#^Offset ''okta_domain'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Jobs/ProcessOktaMigrationJob.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Jobs/ProcessOktaMigrationJob.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Jobs/ProcessOktaMigrationJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Jobs/RetryWebhookDeliveryJob.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Jobs/RetryWebhookDeliveryJob.php
+
+		-
+			message: '#^Right side of && is always false\.$#'
+			identifier: booleanAnd.rightAlwaysFalse
+			count: 1
+			path: app/Jobs/RetryWebhookDeliveryJob.php
+
+		-
+			message: '#^Parameter \#2 \$organization of method App\\Services\\LdapAuthService\:\:syncUsers\(\) expects App\\Models\\Organization, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Jobs/SyncLdapUsersJob.php
+
+		-
+			message: '#^Cannot call method toIso8601String\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Listeners/Auth/CheckAccountLockout.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>reason" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Listeners/Auth/CheckAccountLockout.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Listeners/ResourceWebhookEventSubscriber.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Listeners/WebhookEventSubscriber.php
+
+		-
+			message: '#^Call to an undefined method Monolog\\Handler\\HandlerInterface\:\:setFormatter\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Logging/JsonFormatter.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Mail/InvitationAccepted.php
+
+		-
+			message: '#^Cannot call method format\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Mail/InvitationAccepted.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Mail/OrganizationInvitation.php
+
+		-
+			message: '#^Cannot call method format\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Mail/OrganizationInvitation.php
+
+		-
+			message: '#^Cannot call method isFuture\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/AccountLockout.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/AccountLockout.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isActive\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Method App\\Models\\Application\:\:booleanSetting\(\) never returns bool so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Offset ''client_type'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Offset string on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''confidential'' and ''public'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between null and null will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: app/Models/Application.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getDescendants\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/ApplicationGroup.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getTotalApplicationCount\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/ApplicationGroup.php
+
+		-
+			message: '#^Offset ''auto_assign_users'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/ApplicationGroup.php
+
+		-
+			message: '#^Offset ''default_permissions'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/ApplicationGroup.php
+
+		-
+			message: '#^Offset ''inheritance_enabled'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/ApplicationGroup.php
+
+		-
+			message: '#^Match arm comparison between ''cancelled'' and ''cancelled'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Models/BulkImportJob.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/ComplianceReport.php
+
+		-
+			message: '#^Call to function in_array\(\) with string and array\{App\\Enums\\WebhookDeliveryStatus\:\:FAILED, App\\Enums\\WebhookDeliveryStatus\:\:RETRYING\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Models/Concerns/HasDeliveryRetries.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Concerns/HasPermissionList.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between \*NEVER\* and string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Models/Concerns/HasPermissionList.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Models/CustomRole.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\) to function array_values is empty, call has no effect\.$#'
+			identifier: arrayValues.empty
+			count: 2
+			path: app/Models/CustomRole.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/IpBlocklist.php
+
+		-
+			message: '#^Call to function is_array\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Cannot call method diffInSeconds\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Offset ''created_ids'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Offset ''created_ids'' on string\|null in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Offset ''message'' on \*NEVER\* on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Parameter \#1 \$stats of method App\\Models\\MigrationJob\:\:summarizeStats\(\) expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Parameter \#1 \$value of method Illuminate\\Support\\Collection\<\*NEVER\*,mixed\>\:\:implode\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Models/MigrationJob.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:autoApproves\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/OAuthClient.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withPivot\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Organization.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Models/Organization.php
+
+		-
+			message: '#^Method App\\Models\\Organization\:\:createPermission\(\) should return Spatie\\Permission\\Models\\Permission but returns Spatie\\Permission\\Contracts\\Permission\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/Organization.php
+
+		-
+			message: '#^Offset ''allow_registration'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Organization.php
+
+		-
+			message: '#^Offset ''require_mfa'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Organization.php
+
+		-
+			message: '#^Offset ''accent_color'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/OrganizationBranding.php
+
+		-
+			message: '#^Offset ''custom_html'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/OrganizationBranding.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/SSOConfiguration.php
+
+		-
+			message: '#^Argument of an invalid type string supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Models/SSOConfiguration.php
+
+		-
+			message: '#^Offset string on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOConfiguration.php
+
+		-
+			message: '#^Parameter \#2 \$haystack of function in_array expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/SSOConfiguration.php
+
+		-
+			message: '#^Cannot call method copy\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''browser'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''city'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''city'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''country'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''country'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''device'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''device_type'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''ip_history'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''location'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''os'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''pending'' on string\|null in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''platform'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''region'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''region'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''risk_factors'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''risk_score'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''suspicious_flags'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''timezone'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Offset ''timezone'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 4
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Return type \(string\) of method App\\Models\\SSOSession\:\:refresh\(\) should be compatible with return type \(\$this\(Illuminate\\Database\\Eloquent\\Model\)\) of method Illuminate\\Database\\Eloquent\\Model\:\:refresh\(\)$#'
+			identifier: method.childReturnType
+			count: 1
+			path: app/Models/SSOSession.php
+
+		-
+			message: '#^Cannot call method isPast\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Models/SocialAccount.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:requiresMfa\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Models/User.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Method App\\Models\\User\:\:getAppAuthenticationRecoveryCodes\(\) should return array\<string\>\|null but returns string\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:contains\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model\|int\|string, Closure\(App\\Models\\CustomRole\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Trait Laravel\\Passport\\HasApiTokens requires using class to implement Laravel\\Passport\\Contracts\\OAuthenticatable, but App\\Models\\User does not\.$#'
+			identifier: class.missingImplements
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Models/User.php
+
+		-
+			message: '#^Offset ''average_response…'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Webhook.php
+
+		-
+			message: '#^Offset ''failed_deliveries'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Webhook.php
+
+		-
+			message: '#^Offset ''successful…'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Webhook.php
+
+		-
+			message: '#^Offset ''total_deliveries'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Models/Webhook.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\WebhookDeliveryStatus\:\:FAILED will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/WebhookDelivery.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\WebhookDeliveryStatus\:\:SUCCESS will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/WebhookDelivery.php
+
+		-
+			message: '#^Cannot call method format\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Notifications/AccountLockedNotification.php
+
+		-
+			message: '#^Cannot call method format\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Notifications/AccountUnlockedNotification.php
+
+		-
+			message: '#^Cannot call method format\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Notifications/IpBlockedNotification.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: app/Notifications/IpBlockedNotification.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Notifications/IpBlockedNotification.php
+
+		-
+			message: '#^Cannot call method format\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Notifications/SecurityIncidentAlert.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Notifications/SecurityIncidentAlert.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Notifications/SecurityIncidentAlert.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$settings\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/OAuth/ClientTokenLifetime.php
+
+		-
+			message: '#^Offset string on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/OAuth/ClientTokenLifetime.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/OAuth/IdTokenClaims.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/OAuth/IdTokenClaims.php
+
+		-
+			message: '#^Call to function is_array\(\) with string\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/OAuth/IdTokenClaims.php
+
+		-
+			message: '#^Offset ''client_type'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Observers/ApplicationObserver.php
+
+		-
+			message: '#^Property App\\Models\\Application\:\:\$settings \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Observers/ApplicationObserver.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed, Closure\(App\\Models\\Application\)\: \(bool\|null\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Observers/OrganizationObserver.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed, Closure\(App\\Models\\Application\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Observers/OrganizationObserver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Policies/AccountLockoutPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/AuthenticationLogPolicy.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Permission\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Policies/PermissionPolicy.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Role\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Policies/RolePolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Policies/SSOConfigurationPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Policies/SSOSessionPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/SecurityIncidentPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Policies/SocialAccountPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Policies/WebhookDeliveryPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Anonymous function should return App\\Services\\Auth\\Socialite\\StatelessPkceTwitterProvider but returns Laravel\\Socialite\\Two\\AbstractProvider\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Anonymous function should return Laravel\\Socialite\\Two\\LinkedInOpenIdProvider but returns Laravel\\Socialite\\Two\\AbstractProvider\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Property App\\Providers\\EventServiceProvider\:\:\$listen \(array\<class\-string, array\<int, class\-string\>\>\) does not accept default value of type array\<string, list\<string\>\>\.$#'
+			identifier: property.defaultValue
+			count: 1
+			path: app/Providers/EventServiceProvider.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Repositories/ApplicationRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\ApplicationRepository\:\:findByClientId\(\) should return App\\Models\\Application\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/ApplicationRepository.php
+
+		-
+			message: '#^Method App\\Repositories\\OrganizationRepository\:\:findBySlug\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Repositories/OrganizationRepository.php
+
+		-
+			message: '#^Property App\\Models\\Organization\:\:\$settings \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Repositories/OrganizationRepository.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Repositories/UserRepository.php
+
+		-
+			message: '#^Offset ''date_from'' on non\-falsy\-string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/AuditExportService.php
+
+		-
+			message: '#^Offset ''date_to'' on non\-falsy\-string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/AuditExportService.php
+
+		-
+			message: '#^Offset ''event'' on non\-falsy\-string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/AuditExportService.php
+
+		-
+			message: '#^Offset ''success'' on non\-falsy\-string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/AuditExportService.php
+
+		-
+			message: '#^Offset ''user_id'' on non\-falsy\-string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/AuditExportService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''excel'' and ''excel'' will always evaluate to true\.$#'
+			identifier: identical.alwaysTrue
+			count: 1
+			path: app/Services/AuditExportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Auth/LoginBrandingResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Auth/LoginBrandingResolver.php
+
+		-
+			message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Auth/MfaCodeVerifier.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/Auth/MfaEnforcementRevoker.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\:\:modelKeys\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/Auth/MfaEnforcementRevoker.php
+
+		-
+			message: '#^Call to an undefined method Laravel\\Socialite\\Contracts\\User\:\:getRaw\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Auth/SocialIdentityResolver.php
+
+		-
+			message: '#^Method App\\Services\\Auth\\SocialIdentityResolver\:\:linkedUser\(\) should return App\\Models\\User\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth/SocialIdentityResolver.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>user" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Auth/SocialIdentityResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$password\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Method App\\Services\\Auth\\SocialLinkAuditor\:\:suspiciousLinks\(\) should return Illuminate\\Support\\Collection\<int, array\{user_id\: int, email\: string, provider\: string, source\: ''social_accounts''\|''users\.provider'', reason\: ''google_unverified''\|''legacy_column''\|''unverified_provider'', linked_at\: string\|null, user_created_at\: string, has_password\: bool\}\> but returns Illuminate\\Support\\Collection\<int, array\{user_id\: int, email\: string, provider\: string\|null, source\: string, reason\: string, linked_at\: null, user_created_at\: string, has_password\: bool\}\|array\{user_id\: mixed, email\: mixed, provider\: string, source\: string, reason\: string, linked_at\: string, user_created_at\: mixed, has_password\: bool\}\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Offset ''raw'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\SocialAccount\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and true will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Services/Auth/SocialLinkAuditor.php
+
+		-
+			message: '#^Method App\\Services\\Auth0\\Api\\ClientsApi\:\:getGrants\(\) should return array\<int, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth0/Api/ClientsApi.php
+
+		-
+			message: '#^Method App\\Services\\Auth0\\Api\\ConnectionsApi\:\:getByStrategy\(\) should return array\<int, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth0/Api/ConnectionsApi.php
+
+		-
+			message: '#^Method App\\Services\\Auth0\\Api\\OrganizationsApi\:\:getConnections\(\) should return array\<int, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth0/Api/OrganizationsApi.php
+
+		-
+			message: '#^Method App\\Services\\Auth0\\Api\\UsersApi\:\:getOrganizations\(\) should return array\<int, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth0/Api/UsersApi.php
+
+		-
+			message: '#^Method App\\Services\\Auth0\\Api\\UsersApi\:\:getPermissions\(\) should return array\<int, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth0/Api/UsersApi.php
+
+		-
+			message: '#^Method App\\Services\\Auth0\\Api\\UsersApi\:\:getRoles\(\) should return array\<int, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth0/Api/UsersApi.php
+
+		-
+			message: '#^Method App\\Services\\Auth0\\Api\\UsersApi\:\:search\(\) should return array\<int, array\<string, mixed\>\> but returns array\<string, mixed\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Auth0/Api/UsersApi.php
+
+		-
+			message: '#^PHPDoc tag @param for parameter \$query with type array\<string, mixed\> is incompatible with native type string\.$#'
+			identifier: parameter.phpDocType
+			count: 1
+			path: app/Services/Auth0/Api/UsersApi.php
+
+		-
+			message: '#^Offset ''permission_name'' on array\{permission_name\: string, resource_server_identifier\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Auth0/DTOs/Auth0RoleDTO.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\CustomRole\:\:permissions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Auth0/Migration/Importers/RoleImporter.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$login_background_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/BrandingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$logo_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/BrandingService.php
+
+		-
+			message: '#^Dead catch \- ErrorException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: app/Services/BrandingService.php
+
+		-
+			message: '#^Method App\\Services\\BrandingService\:\:getBranding\(\) should return App\\Models\\OrganizationBranding\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/BrandingService.php
+
+		-
+			message: '#^Method App\\Services\\BrandingService\:\:getOrCreateBranding\(\) should return App\\Models\\OrganizationBranding but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/BrandingService.php
+
+		-
+			message: '#^Argument of an invalid type string supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Services/BulkImport/BulkImportService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between non\-empty\-array\<string, string\|null\> and false will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/BulkImport/Parsers/CsvParser.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/ComplianceReportService.php
+
+		-
+			message: '#^Cannot call method diffInSeconds\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/ComplianceReportService.php
+
+		-
+			message: '#^Offset ''auto_pruning_enabled'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/ComplianceReportService.php
+
+		-
+			message: '#^Offset ''last_pruned_at'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/ComplianceReportService.php
+
+		-
+			message: '#^Offset ''retention_period…'' on array\{\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/ComplianceReportService.php
+
+		-
+			message: '#^Offset ''retention_period…'' on array\{\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/ComplianceReportService.php
+
+		-
+			message: '#^Offset ''security'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/ComplianceReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/InvitationAcceptanceService.php
+
+		-
+			message: '#^Parameter \#1 \$caller of method App\\Services\\UserRoleService\:\:findAssignableRole\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/InvitationAcceptanceService.php
+
+		-
+			message: '#^Parameter \#1 \$caller of method App\\Services\\UserRoleService\:\:roleChangeDenial\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/InvitationAcceptanceService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:accepted\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/InvitationService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:expired\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/InvitationService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:pending\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/InvitationService.php
+
+		-
+			message: '#^Offset ''group_attribute'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Ldap/LdapConnector.php
+
+		-
+			message: '#^Call to function is_string\(\) with ''mail'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Ldap/LdapPasswordVerifier.php
+
+		-
+			message: '#^Offset ''attribute_mapping'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Ldap/LdapPasswordVerifier.php
+
+		-
+			message: '#^Offset ''attribute_mapping'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/LdapAuthService.php
+
+		-
+			message: '#^Offset ''group_attribute'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/LdapAuthService.php
+
+		-
+			message: '#^Offset ''group_role_mapping'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/LdapAuthService.php
+
+		-
+			message: '#^Parameter \#2 \$organization of method App\\Services\\Ldap\\LdapUserMapper\:\:map\(\) expects App\\Models\\Organization, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/LdapAuthService.php
+
+		-
+			message: '#^Variable \$groupRoleMapping in empty\(\) always exists and is always falsy\.$#'
+			identifier: empty.variable
+			count: 2
+			path: app/Services/LdapAuthService.php
+
+		-
+			message: '#^Called ''count'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Services/Monitoring/MetricsCollectionService.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 2
+			path: app/Services/Monitoring/MetricsCollectionService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/OAuth/ApplicationClientSync.php
+
+		-
+			message: '#^Parameter \#1 \$scopes of static method App\\Services\\OAuth\\ApplicationClientSync\:\:clientScopes\(\) expects array\<int, string\>\|null, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/OAuth/ApplicationClientSync.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AuthenticationLog\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\AuthenticationLog\:\:\$date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$login_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$users\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Call to an undefined method App\\Repositories\\Contracts\\OrganizationRepositoryInterface\:\:getFilteredOrganizations\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withPivot\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AuthenticationLog\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\User\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Services/OrganizationAnalyticsService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$users\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:users\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withPivot\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Expression in empty\(\) is always falsy\.$#'
+			identifier: empty.expr
+			count: 2
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Offset ''allowed_domains'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Offset ''password_policy'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Offset ''require_mfa'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Offset ''session_timeout'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AuthenticationLog\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\CustomRole\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:avg\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:sortByDesc\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/OrganizationReportingService.php
+
+		-
+			message: '#^Invalid array key type float\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 4
+			path: app/Services/PerformanceBenchmarkService.php
+
+		-
+			message: '#^Offset float on list on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/PerformanceBenchmarkService.php
+
+		-
+			message: '#^Offset float\<\-1\.0, max\> does not exist on list\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/PerformanceBenchmarkService.php
+
+		-
+			message: '#^Offset float\<0\.0, max\> does not exist on list\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: app/Services/PerformanceBenchmarkService.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Services/PerformanceMonitoringService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Services/PerformanceMonitoringService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 7
+			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
+
+		-
+			message: '#^Call to an undefined method App\\Models\\ApplicationGroup\:\:childApplications\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ApplicationGroup\:\:\$parent_application_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
+
+		-
+			message: '#^Offset ''inheritance_enabled'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
+
+		-
+			message: '#^Property App\\Models\\ApplicationGroup\:\:\$settings \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$applications\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$permissions\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
+
+		-
+			message: '#^Offset ''inheritance_enabled'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PermissionInheritanceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$permissions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PermissionInheritanceService.php
+
+		-
+			message: '#^Parameter \#1 \$parentGroup of method App\\Services\\PermissionInheritanceService\:\:getAllDescendantGroups\(\) expects App\\Models\\ApplicationGroup, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/PermissionInheritanceService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ssoConfiguration\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:requiresMfa\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Cannot access property \$timestamp on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Offset ''client_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Offset ''client_secret'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Offset ''refresh_token'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Offset ''state'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Offset ''token_endpoint'' does not exist on string\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Offset ''userinfo_endpoint'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Services\\SSO\\SsoSessionIssuer\:\:challenge\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Services\\SSO\\SsoSessionIssuer\:\:issue\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Property App\\Models\\SSOSession\:\:\$metadata \(string\|null\) does not accept array\<string, string\|true\|null\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and string will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Services/SSO/OidcFlowService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$redirect_uris\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SSO/SsoAccessPolicy.php
+
+		-
+			message: '#^Call to function is_array\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 2
+			path: app/Services/SSO/SsoAccessPolicy.php
+
+		-
+			message: '#^Left side of && is always false\.$#'
+			identifier: booleanAnd.leftAlwaysFalse
+			count: 2
+			path: app/Services/SSO/SsoAccessPolicy.php
+
+		-
+			message: '#^Offset ''allowed_scopes'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 3
+			path: app/Services/SSO/SsoAccessPolicy.php
+
+		-
+			message: '#^Parameter \#2 \$domains of method App\\Services\\SSO\\SsoAccessPolicy\:\:hostMatchesAny\(\) expects array, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSO/SsoAccessPolicy.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>redirect_uris" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/SSO/SsoAccessPolicy.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/SSO/SsoSessionIssuer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SSO/SsoSessionIssuer.php
+
+		-
+			message: '#^Cannot access property \$timestamp on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/SSO/SsoSessionIssuer.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/SSO/SsoSessionIssuer.php
+
+		-
+			message: '#^Parameter \#2 \$application of method App\\Services\\SSO\\SsoSessionManager\:\:createOrUpdateSession\(\) expects App\\Models\\Application, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSO/SsoSessionIssuer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ssoConfiguration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SSO/SsoSessionManager.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:getSessionLifetimeInSeconds\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/SSO/SsoSessionManager.php
+
+		-
+			message: '#^Cannot access property \$timestamp on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/SSO/SsoSessionManager.php
+
+		-
+			message: '#^Property App\\Models\\SSOSession\:\:\$metadata \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Services/SSO/SsoSessionManager.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Call to function is_string\(\) with null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 2
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Method App\\Services\\SSOService\:\:getConfiguration\(\) should return App\\Models\\SSOConfiguration but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Method App\\Services\\SSOService\:\:updateConfiguration\(\) should return App\\Models\\SSOConfiguration but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Offset ''auth_code_expires'' on array\{\}\|string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Offset ''authorization…'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Offset ''idp_sso_url'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Offset ''provider'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Offset ''saml_request_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Offset ''saml_sso_url'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Offset ''sso_url'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Parameter \#2 \$config of method App\\Services\\SSO\\SsoAccessPolicy\:\:isValidRedirectUri\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Parameter \#2 \$config of method App\\Services\\SamlService\:\:applyAttributeMapping\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Parameter \#2 \$config of method App\\Services\\SamlService\:\:validateAssertion\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Parameter \#2 \$configuration of method App\\Services\\SSO\\SsoSessionIssuer\:\:challenge\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Parameter \#2 \$configuration of method App\\Services\\SSO\\SsoSessionIssuer\:\:issue\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 3
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between \*NEVER\* and '''' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 2
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Call to an undefined method DOMNameSpaceNode\|DOMNode\:\:getAttribute\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Saml/SamlAssertionDecryptor.php
+
+		-
+			message: '#^Offset ''name_id_format'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Saml/SamlMessageBuilder.php
+
+		-
+			message: '#^Offset ''saml_entity_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Saml/SamlMessageBuilder.php
+
+		-
+			message: '#^Offset ''sp_entity_id'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Saml/SamlMessageBuilder.php
+
+		-
+			message: '#^Offset ''sp_x509_cert'' on array\{\}\|string on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Saml/SamlMessageBuilder.php
+
+		-
+			message: '#^Call to an undefined method DOMNameSpaceNode\|DOMNode\:\:getAttribute\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Saml/SamlSignatureValidator.php
+
+		-
+			message: '#^Expression on left side of \?\? is not nullable\.$#'
+			identifier: nullCoalesce.expr
+			count: 1
+			path: app/Services/Saml/SamlSignatureValidator.php
+
+		-
+			message: '#^Method App\\Services\\Saml\\SamlSignatureValidator\:\:locateSignature\(\) should return DOMElement but returns DOMNameSpaceNode\|DOMNode\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Saml/SamlSignatureValidator.php
+
+		-
+			message: '#^Parameter \#1 \$signature of method App\\Services\\Saml\\SamlSignatureValidator\:\:verifySignature\(\) expects DOMElement, DOMNameSpaceNode\|DOMNode\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Saml/SamlSignatureValidator.php
+
+		-
+			message: '#^Parameter \#2 \$assertion of method App\\Services\\Saml\\SamlSignatureValidator\:\:locateSignature\(\) expects DOMElement, DOMNameSpaceNode\|DOMNode\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Saml/SamlSignatureValidator.php
+
+		-
+			message: '#^Call to an undefined method DOMNameSpaceNode\|DOMNode\:\:getAttribute\(\)\.$#'
+			identifier: method.notFound
+			count: 9
+			path: app/Services/SamlService.php
+
+		-
+			message: '#^Call to function is_array\(\) with \*NEVER\* will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/SamlService.php
+
+		-
+			message: '#^Negated boolean expression is always true\.$#'
+			identifier: booleanNot.alwaysTrue
+			count: 1
+			path: app/Services/SamlService.php
+
+		-
+			message: '#^Offset ''attribute_mapping'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/SamlService.php
+
+		-
+			message: '#^Result of \|\| is always true\.$#'
+			identifier: booleanOr.alwaysTrue
+			count: 1
+			path: app/Services/SamlService.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Services/SamlService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:notify\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/Security/AccountLockoutService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Security/IntrusionDetectionService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ip_address\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/Security/IntrusionDetectionService.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Socialite\\Contracts\\User\:\:\$expiresIn\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Socialite\\Contracts\\User\:\:\$refreshToken\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Access to an undefined property Laravel\\Socialite\\Contracts\\User\:\:\$token\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Access to protected property Laravel\\Passport\\PersonalAccessTokenResult\:\:\$token\.$#'
+			identifier: property.protected
+			count: 1
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Call to an undefined method Laravel\\Socialite\\Contracts\\Provider\:\:stateless\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Call to an undefined method Laravel\\Socialite\\Contracts\\User\:\:getRaw\(\)\.$#'
+			identifier: method.notFound
+			count: 6
+			path: app/Services/SocialAuthService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$permissions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 3
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Services\\UserManagementService\:\:deleteUser\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Parameter \#2 \$organization of method App\\Repositories\\Contracts\\UserRepositoryInterface\:\:findByIdsInOrganization\(\) expects App\\Models\\Organization, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Parameter \#2 \$target of method App\\Services\\UserRoleService\:\:exceedsPermissionsOf\(\) expects App\\Models\\User\|Illuminate\\Support\\Collection\<int, string\>, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/UserManagementService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Role\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/UserRoleService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Role\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/UserRoleService.php
+
+		-
+			message: '#^If condition is always true\.$#'
+			identifier: if.alwaysTrue
+			count: 2
+			path: app/Services/UserSessionService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$decrypted_secret\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$failure_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$timeout_seconds\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:incrementFailureCount\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:resetFailureCount\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:shouldAutoDisable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:updateDeliveryStats\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Parameter \#1 \$webhook of class App\\Notifications\\WebhookAutoDisabledNotification constructor expects App\\Models\\Webhook, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Parameter \#2 \$data of method Illuminate\\Http\\Client\\PendingRequest\<false\>\:\:post\(\) expects array\<int\<0, max\>\|string, mixed\>\|object\|null, string given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/WebhookDeliveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookEventDispatcher.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookEventDispatcher.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Illuminate\\Database\\Eloquent\\Model and ''toArray'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/WebhookEventDispatcher.php
+
+		-
+			message: '#^Empty array passed to foreach\.$#'
+			identifier: foreach.emptyArray
+			count: 1
+			path: app/Services/WebhookEventDispatcher.php
+
+		-
+			message: '#^Offset ''total_deliveries'' on non\-falsy\-string in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/WebhookService.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Services/WebhookService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$headers\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/WebhookSignatureService.php
+
+		-
+			message: '#^Undefined variable\: \$scopes$#'
+			identifier: variable.undefined
+			count: 1
+			path: database/factories/ApplicationFactory.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: database/factories/IpBlocklistFactory.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Role\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: database/migrations/2026_10_07_173604_grant_roles_assign_to_organization_owners.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Role\:\:\$organization_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: database/migrations/2026_10_12_213618_grant_admin_access_to_organization_owners_and_admins.php
+
+		-
+			message: '#^Call to function is_array\(\) with string will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: database/seeders/WebhookSeeder.php
+
+		-
+			message: '#^Comparison operation "\>" between 0 and 0 is always false\.$#'
+			identifier: greater.alwaysFalse
+			count: 2
+			path: database/seeders/WebhookSeeder.php
+
+		-
+			message: '#^Offset ''failed_deliveries'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: database/seeders/WebhookSeeder.php
+
+		-
+			message: '#^Offset ''total_deliveries'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: database/seeders/WebhookSeeder.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: database/seeders/WebhookSeeder.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between ''user\.created'' and ''\*'' will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: database/seeders/WebhookSeeder.php

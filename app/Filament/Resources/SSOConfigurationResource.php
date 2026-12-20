@@ -157,6 +157,12 @@ class SSOConfigurationResource extends Resource
                     ->url()
                     ->maxLength(2048)
                     ->helperText('The Single Logout URL of the Identity Provider (optional)'),
+
+                Toggle::make('settings.allow_idp_initiated')
+                    ->label('Allow IdP-initiated sign-in')
+                    ->default(false)
+                    ->helperText('Accept SAML responses that this service did not request. They cannot be tied to a sign-in started here, so leave this off unless the IdP portal needs it.')
+                    ->columnSpanFull(),
             ])
             ->columns(2)
             ->visible(fn ($get) => in_array($get('provider'), ['saml', 'saml2']))

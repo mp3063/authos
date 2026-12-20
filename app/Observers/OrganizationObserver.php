@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Events\OrganizationUpdatedEvent;
 use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
+use App\Jobs\RevokeOrganizationMemberCredentialsJob;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Services\CacheInvalidationService;
@@ -40,6 +41,10 @@ class OrganizationObserver
             RevokeCredentialsForOrganizationMfaJob::dispatch($organization)->afterCommit();
         }
 
+        if ($organization->wasChanged('is_active') && ! $organization->is_active) {
+            RevokeOrganizationMemberCredentialsJob::dispatch($organization)->afterCommit();
+        }
+
         OrganizationUpdatedEvent::dispatch($organization);
     }
 
@@ -60,6 +65,8 @@ class OrganizationObserver
      */
     public function deleted(Organization $organization): void
     {
+        RevokeOrganizationMemberCredentialsJob::dispatch($organization)->afterCommit();
+
         $this->cacheInvalidationService->invalidateOrganizationCaches($organization->id);
         $this->cacheInvalidationService->invalidateEndpointCaches('/api/organizations');
     }

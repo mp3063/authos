@@ -98,6 +98,96 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
         $this->actingAs($owner, 'web')->get('/admin')->assertForbidden();
     }
 
+    #[Test]
+    public function it_refuses_api_requests_of_a_deactivated_organizations_member(): void
+    {
+        $user = $this->activeUser();
+        $bearer = $user->createToken('personal')->accessToken;
+
+        DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
+
+        $this->withToken($bearer)->getJson('/api/v1/profile')
+            ->assertForbidden()
+            ->assertJson(['error' => 'account_inactive']);
+    }
+
+    #[Test]
+    public function it_revokes_member_tokens_when_an_organization_is_deactivated(): void
+    {
+        $user = $this->activeUser();
+        $credentials = $this->credentialsFor($user);
+
+        $user->organization->update(['is_active' => false]);
+
+        $this->assertRevoked($user, $credentials);
+    }
+
+    #[Test]
+    public function it_refuses_api_requests_of_a_deleted_organizations_member(): void
+    {
+        $user = $this->activeUser();
+        $bearer = $user->createToken('personal')->accessToken;
+
+        DB::table('organizations')->where('id', $user->organization_id)->update(['deleted_at' => now()]);
+
+        $this->withToken($bearer)->getJson('/api/v1/profile')
+            ->assertForbidden()
+            ->assertJson(['error' => 'account_inactive']);
+    }
+
+    #[Test]
+    public function it_revokes_member_tokens_when_an_organization_is_deleted(): void
+    {
+        $user = $this->activeUser();
+        $credentials = $this->credentialsFor($user);
+
+        $user->organization->delete();
+
+        $this->assertRevoked($user, $credentials);
+    }
+
+    #[Test]
+    public function it_refuses_password_login_for_a_member_of_a_deactivated_organization(): void
+    {
+        $user = $this->activeUser();
+        $user->organization->update(['is_active' => false]);
+
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password123'])
+            ->assertForbidden()
+            ->assertJson(['error' => 'account_inactive']);
+    }
+
+    #[Test]
+    public function it_refuses_refresh_for_a_member_of_a_deactivated_organization(): void
+    {
+        $user = $this->activeUser();
+        $credentials = $this->credentialsFor($user);
+
+        DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
+
+        $this->refreshWith($credentials['refresh_token'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+    }
+
+    #[Test]
+    public function it_refuses_panel_access_for_a_member_of_a_deactivated_organization(): void
+    {
+        $owner = $this->createUser([], 'Organization Owner', 'web');
+        DB::table('organizations')->where('id', $owner->organization_id)->update(['is_active' => false]);
+
+        $this->actingAs($owner->fresh(), 'web')->get('/admin')->assertForbidden();
+    }
+
+    #[Test]
+    public function it_keeps_super_admin_access_regardless_of_organization(): void
+    {
+        $superAdmin = $this->createSuperAdmin();
+        $bearer = $superAdmin->createToken('personal')->accessToken;
+
+        DB::table('organizations')->where('id', $superAdmin->organization_id)->update(['is_active' => false]);
+
+        $this->withToken($bearer)->getJson('/api/v1/profile')->assertOk();
+    }
+
     private function activeUser(): User
     {
         return User::factory()->create([
