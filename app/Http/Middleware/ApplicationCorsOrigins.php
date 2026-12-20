@@ -18,7 +18,7 @@ class ApplicationCorsOrigins
     {
         $configured = (array) config('cors.allowed_origins', []);
 
-        if (! $request->headers->has('Origin') || in_array('*', $configured, true)) {
+        if (! $request->headers->has('Origin') || in_array('*', $configured, true) || ! $request->is('oauth/*', '.well-known/*', 'api/v1/oauth/*')) {
             return $next($request);
         }
 

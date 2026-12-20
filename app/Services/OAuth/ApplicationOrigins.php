@@ -18,8 +18,8 @@ class ApplicationOrigins
             ->where('is_active', true)
             ->pluck('allowed_origins')
             ->flatten()
-            ->filter(fn (mixed $origin): bool => is_string($origin) && $origin !== '' && $origin !== '*')
-            ->map(fn (string $origin): string => rtrim($origin, '/'))
+            ->map(fn (mixed $origin): ?string => is_string($origin) ? self::strictOrigin($origin) : null)
+            ->filter()
             ->unique()
             ->values()
             ->all());
@@ -28,5 +28,27 @@ class ApplicationOrigins
     public function forget(): void
     {
         Cache::forget(self::CACHE_KEY);
+    }
+
+    public static function strictOrigin(string $origin): ?string
+    {
+        $origin = rtrim(trim($origin), '/');
+
+        if ($origin === '' || str_contains($origin, '*')) {
+            return null;
+        }
+
+        $parts = parse_url($origin);
+
+        if (
+            ! is_array($parts)
+            || ! in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            || ($parts['host'] ?? '') === ''
+            || array_diff(array_keys($parts), ['scheme', 'host', 'port']) !== []
+        ) {
+            return null;
+        }
+
+        return strtolower($parts['scheme']).'://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
 }

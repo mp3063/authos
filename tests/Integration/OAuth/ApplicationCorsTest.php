@@ -56,6 +56,27 @@ class ApplicationCorsTest extends IntegrationTestCase
         $this->assertNotAllowed($this->preflight('/oauth/token', 'https://spa.example.com'), 'https://spa.example.com');
     }
 
+    #[Test]
+    public function it_ignores_wildcard_and_malformed_application_origins(): void
+    {
+        $this->application(['https://*', '*.example.com', 'https://*.evil.example', 'https://spa.example.com/path', 'javascript:alert(1)']);
+
+        foreach (['https://attacker.example', 'https://x.evil.example', 'https://spa.example.com'] as $origin) {
+            $this->assertNotAllowed($this->preflight('/oauth/token', $origin), $origin);
+        }
+    }
+
+    #[Test]
+    public function it_applies_application_origins_only_to_oauth_endpoints(): void
+    {
+        $this->application(['https://spa.example.com']);
+
+        $this->preflight('/api/v1/oauth/userinfo', 'https://spa.example.com')
+            ->assertHeader('Access-Control-Allow-Origin', 'https://spa.example.com');
+        $this->assertNotAllowed($this->preflight('/api/v1/users', 'https://spa.example.com'), 'https://spa.example.com');
+        $this->assertNotAllowed($this->preflight('/admin/login', 'https://spa.example.com'), 'https://spa.example.com');
+    }
+
     /**
      * @param  array<int, string>  $origins
      */
