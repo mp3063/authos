@@ -12,6 +12,7 @@ use App\Filament\Resources\OrganizationBrandingResource\Pages\CreateOrganization
 use App\Filament\Resources\PermissionResource\Pages\CreatePermission;
 use App\Filament\Resources\SocialAccounts\Pages\CreateSocialAccount;
 use App\Filament\Resources\SSOConfigurationResource\Pages\CreateSSOConfiguration;
+use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\RelationManagers\ApplicationsRelationManager;
 use App\Filament\Resources\WebhookResource\Pages\CreateWebhook;
@@ -153,6 +154,41 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
                 ],
             ],
         ];
+    }
+
+    #[Test]
+    public function organization_admin_cannot_choose_a_new_users_organization(): void
+    {
+        Livewire::test(CreateUser::class)
+            ->assertFormFieldIsHidden('organization_id')
+            ->fillForm([
+                'organization_id' => $this->otherOrganization->id,
+                'name' => 'Forged Member',
+                'email' => 'forged-member@example.com',
+                'password' => 'password-123',
+            ])
+            ->call('create');
+
+        $this->assertSame($this->owner->organization_id, User::where('email', 'forged-member@example.com')->value('organization_id'));
+    }
+
+    #[Test]
+    public function super_admin_creates_a_user_in_a_chosen_organization(): void
+    {
+        $this->actingAs($this->createSuperAdmin(), 'web');
+
+        Livewire::test(CreateUser::class)
+            ->assertFormFieldIsVisible('organization_id')
+            ->fillForm([
+                'organization_id' => $this->otherOrganization->id,
+                'name' => 'Placed Member',
+                'email' => 'placed-member@example.com',
+                'password' => 'password-123',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame($this->otherOrganization->id, User::where('email', 'placed-member@example.com')->value('organization_id'));
     }
 
     #[Test]

@@ -67,6 +67,14 @@ class UserResource extends Resource
 
                 TextInput::make('email')->email()->required()->maxLength(255)->unique(ignoreRecord: true),
 
+                Select::make('organization_id')
+                    ->label('Organization')
+                    ->relationship('organization', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->visible(fn (string $context): bool => $context === 'create' && static::canChooseOrganization())
+                    ->helperText('The organization this user belongs to. Leave empty only for platform staff.'),
+
                 TextInput::make('password')
                     ->password()
                     ->dehydrateStateUsing(fn ($state) => Hash::make($state))
