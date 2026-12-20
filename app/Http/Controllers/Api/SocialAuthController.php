@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
 use App\Services\Auth\LoginGate;
+use App\Services\Auth\SocialAccountUnlinker;
 use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
 use App\Services\Auth\WebSignIn;
@@ -528,14 +529,14 @@ class SocialAuthController extends BaseController
                 ], 400);
             }
 
-            // Clear social provider data
-            $user->update([
-                'provider' => null,
-                'provider_id' => null,
-                'provider_token' => null,
-                'provider_refresh_token' => null,
-                'provider_data' => null,
-            ]);
+            $provider = $request->input('provider', $user->provider);
+
+            if (! is_string($provider) || ! app(SocialAccountUnlinker::class)->unlink($user, $provider)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Social account not found',
+                ], 404);
+            }
 
             return response()->json([
                 'success' => true,

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\SocialAccount;
+use App\Services\Auth\SocialAccountUnlinker;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Auth;
@@ -93,30 +93,11 @@ class SocialAccountController extends BaseController
             ], 400);
         }
 
-        // Find the social account
-        $socialAccount = SocialAccount::where('user_id', $user->id)
-            ->where('provider', $provider)
-            ->first();
-
-        if (! $socialAccount) {
+        if (! app(SocialAccountUnlinker::class)->unlink($user, $provider)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Social account not found',
             ], 404);
-        }
-
-        // Delete the social account
-        $socialAccount->delete();
-
-        // If this was the user's main provider, clear it
-        if ($user->provider === $provider) {
-            $user->update([
-                'provider' => null,
-                'provider_id' => null,
-                'provider_token' => null,
-                'provider_refresh_token' => null,
-                'provider_data' => null,
-            ]);
         }
 
         return response()->json([
