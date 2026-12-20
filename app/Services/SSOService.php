@@ -73,7 +73,7 @@ class SSOService
         $allowedScopes = $this->accessPolicy->getAllowedScopes($application, $ssoConfig);
         $samlRequestId = null;
 
-        if ($ssoConfig->provider === 'saml2') {
+        if (in_array($ssoConfig->provider, ['saml', 'saml2'], true)) {
             [$redirectUrl, $samlRequestId] = $this->samlRedirect($ssoConfig, $state);
         } else {
             $configuration = $ssoConfig->configuration ?? $ssoConfig->settings ?? [];
@@ -395,7 +395,7 @@ class SSOService
         $session = SSOSession::pending()
             ->where(fn ($match) => $match->where('external_session_id', $requestId)->orWhereJsonContains('metadata->saml_request_id', $requestId))
             ->where('expires_at', '>', now())
-            ->whereHas('application.ssoConfiguration', fn ($config) => $config->where('provider', 'saml2'))
+            ->whereHas('application.ssoConfiguration', fn ($config) => $config->whereIn('provider', ['saml', 'saml2']))
             ->first();
 
         if (! $session) {
