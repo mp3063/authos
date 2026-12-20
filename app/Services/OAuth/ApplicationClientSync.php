@@ -90,6 +90,10 @@ class ApplicationClientSync
         $supported = $isPublicClient ? ['authorization_code', 'refresh_token'] : ['authorization_code', 'client_credentials', 'password', 'refresh_token'];
         $grantTypes = array_values(array_intersect($allowedGrantTypes, $supported));
 
+        if ($grantTypes === []) {
+            return ['authorization_code', 'refresh_token'];
+        }
+
         if (array_intersect($grantTypes, ['authorization_code', 'password']) !== []) {
             $grantTypes[] = 'refresh_token';
         }

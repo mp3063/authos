@@ -98,6 +98,7 @@ class ApplicationResource extends Resource
 
                 CheckboxList::make('allowed_grant_types')
                     ->label('Allowed Grant Types')
+                    ->required()
                     ->options([
                         'authorization_code' => 'Authorization Code',
                         'client_credentials' => 'Client Credentials',

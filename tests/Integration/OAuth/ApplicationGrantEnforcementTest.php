@@ -75,6 +75,30 @@ class ApplicationGrantEnforcementTest extends IntegrationTestCase
         $this->assertFalse($client->hasScope('write'));
     }
 
+    #[Test]
+    public function it_keeps_the_authorization_code_flow_for_an_application_without_grant_types(): void
+    {
+        $application = $this->application([]);
+
+        $client = Passport::client()->newQuery()->findOrFail($application->passport_client_id);
+
+        $this->assertTrue($client->hasGrantType('authorization_code'));
+        $this->assertTrue($client->hasGrantType('refresh_token'));
+        $this->assertFalse($client->hasGrantType('client_credentials'));
+    }
+
+    #[Test]
+    public function it_refuses_to_clear_an_applications_grant_types_through_the_api(): void
+    {
+        $application = $this->application(['authorization_code']);
+        $admin = $this->createApiOrganizationAdmin(['organization_id' => $application->organization_id]);
+
+        $this->actingAsApiUserWithToken($admin)
+            ->putJson("/api/v1/applications/{$application->id}", ['allowed_grant_types' => []])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('allowed_grant_types');
+    }
+
     /**
      * @param  array<int, string>  $grantTypes
      * @param  ?array<int, string>  $scopes
