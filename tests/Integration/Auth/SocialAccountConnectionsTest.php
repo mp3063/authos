@@ -3,8 +3,11 @@
 namespace Tests\Integration\Auth;
 
 use App\Models\AccountLockout;
+use App\Models\LdapConfiguration;
+use App\Models\Organization;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\LdapAuthService;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
@@ -176,6 +179,30 @@ class SocialAccountConnectionsTest extends IntegrationTestCase
         $this->actingAs($user, 'web')->from(route('password.confirm'))->post(route('password.confirm.store'), ['password' => 'secret-password'])
             ->assertSessionHasErrors('password');
         $this->assertNull(session('auth.password_confirmed_at'));
+    }
+
+    #[Test]
+    public function it_confirms_an_ldap_user_with_the_directory_password(): void
+    {
+        $config = LdapConfiguration::factory()->create(['organization_id' => Organization::factory()->create()->id, 'is_active' => true]);
+        $user = User::factory()->create(['organization_id' => $config->organization_id, 'ldap_configuration_id' => $config->id]);
+        $this->mock(LdapAuthService::class)->shouldReceive('authenticateUser')->once()->andReturn($user);
+
+        $this->actingAs($user, 'web')->post(route('password.confirm.store'), ['password' => 'directory-password'])
+            ->assertRedirect(route('account.connections'));
+
+        $this->assertIsInt(session('auth.password_confirmed_at'));
+    }
+
+    #[Test]
+    public function it_asks_a_user_without_a_password_to_set_one_first(): void
+    {
+        $user = User::factory()->create(['password' => null]);
+
+        $this->actingAs($user, 'web')->from(route('password.confirm'))->post(route('password.confirm.store'), ['password' => 'anything'])
+            ->assertSessionHasErrors(['password' => 'Set a password for your account before changing how you sign in.']);
+
+        $this->assertDatabaseMissing('failed_login_attempts', ['email' => $user->email]);
     }
 
     #[Test]
