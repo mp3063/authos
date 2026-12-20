@@ -13,7 +13,6 @@ use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\Test;
-use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -314,45 +313,20 @@ class OwaspA07AuthenticationFailuresTest extends TestCase
     #[Test]
     public function it_validates_mfa_enforcement_for_admins()
     {
-        // First check if the role exists
-        $role = Role::where('name', 'Organization Admin')
-            ->where('organization_id', $this->organization->id)
-            ->first();
-
-        if (! $role) {
-            $this->markTestSkipped('Organization Admin role does not exist');
-
-            return;
-        }
-
-        // User model uses mfa_methods (array) not mfa_enabled (boolean)
-        $admin = User::factory()->create([
+        $this->organization->update(['settings' => ['require_mfa' => true]]);
+        $admin = $this->createUser([
             'organization_id' => $this->organization->id,
-            'mfa_methods' => null, // No MFA enabled
-        ]);
-        $admin->assignRole($role);
+            'password' => Hash::make('ValidPassword123!'),
+            'mfa_methods' => null,
+        ], 'Organization Admin', 'api');
 
-        // Update organization to require MFA for admins
-        $this->organization->update([
-            'settings' => [
-                'security' => [
-                    'require_mfa_for_admins' => true,
-                ],
-            ],
+        $response = $this->postJson('/api/v1/auth/login', [
+            'email' => $admin->email,
+            'password' => 'ValidPassword123!',
         ]);
 
-        Passport::actingAs($admin);
-
-        // Should be prompted to enable MFA
-        $response = $this->getJson('/api/v1/profile');
-
-        if ($response->status() === 200) {
-            $data = $response->json('data');
-            $this->assertTrue($data['mfa_required'] ?? false, 'Admin should be required to enable MFA');
-        } else {
-            // If endpoint doesn't exist or returns error, test the model directly
-            $this->assertFalse($admin->hasMfaEnabled(), 'MFA should not be enabled yet');
-        }
+        $response->assertForbidden()->assertJson(['error' => 'mfa_setup_required']);
+        $response->assertJsonMissingPath('access_token');
     }
 
     #[Test]
