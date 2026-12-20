@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\SocialAuthController;
 use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
@@ -126,144 +127,45 @@ class SocialAccountsTest extends IntegrationTestCase
     #[Test]
     public function user_can_link_google_account(): void
     {
-        // ARRANGE: Mock Google OAuth response
-        $mockSocialiteUser = Mockery::mock(SocialiteUser::class);
-        $mockSocialiteUser->shouldReceive('getId')->andReturn('google-999');
-        $mockSocialiteUser->shouldReceive('getEmail')->andReturn('user@gmail.com');
-        $mockSocialiteUser->shouldReceive('getName')->andReturn('Google User');
-        $mockSocialiteUser->shouldReceive('getAvatar')->andReturn('https://avatar.google.com/user.jpg');
-        $mockSocialiteUser->shouldReceive('getNickname')->andReturn('googleuser');
-        $mockSocialiteUser->shouldReceive('getRaw')->andReturn(['sub' => 'google-999']);
-        $mockSocialiteUser->token = 'google-access-token';
-        $mockSocialiteUser->refreshToken = 'google-refresh-token';
-        $mockSocialiteUser->expiresIn = 3600;
+        $this->linkThroughConnectionsPage('google', 'google-999', 'user@google.example.com')
+            ->assertRedirect(route('account.connections'))
+            ->assertSessionHas('status');
 
-        Socialite::shouldReceive('driver')
-            ->with('google')
-            ->andReturnSelf();
-
-        Socialite::shouldReceive('user')
-            ->andReturn($mockSocialiteUser);
-
-        // ACT: Link Google account
-        $response = $this->actingAs($this->user, 'api')
-            ->postJson('/api/v1/auth/social/link', [
-                'provider' => 'google',
-                'provider_code' => 'google-oauth-code',
-            ]);
-
-        // ASSERT: Account linked successfully
-        $response->assertOk();
-        $response->assertJsonStructure([
-            'success',
-            'data' => [
-                'provider',
-                'provider_id',
-                'linked_at',
-            ],
-            'message',
-        ]);
-
-        $data = $response->json('data');
-        $this->assertEquals('google', $data['provider']);
-        $this->assertEquals('google-999', $data['provider_id']);
-
-        // Verify social account created in database
         $this->assertDatabaseHas('social_accounts', [
             'user_id' => $this->user->id,
             'provider' => 'google',
             'provider_id' => 'google-999',
-            'email' => 'user@gmail.com',
+            'email' => 'user@google.example.com',
         ]);
     }
 
     #[Test]
     public function user_can_link_github_account(): void
     {
-        // Configure GitHub provider
-        config(['services.github.client_id' => 'test-github-id']);
-        config(['services.github.client_secret' => 'test-github-secret']);
+        $this->linkThroughConnectionsPage('github', 'github-999', 'user@github.example.com')
+            ->assertRedirect(route('account.connections'))
+            ->assertSessionHas('status');
 
-        // ARRANGE: Mock GitHub OAuth response
-        $mockSocialiteUser = Mockery::mock(SocialiteUser::class);
-        $mockSocialiteUser->shouldReceive('getId')->andReturn('github-789');
-        $mockSocialiteUser->shouldReceive('getEmail')->andReturn('user@github.com');
-        $mockSocialiteUser->shouldReceive('getName')->andReturn('GitHub User');
-        $mockSocialiteUser->shouldReceive('getAvatar')->andReturn('https://github.com/avatar.png');
-        $mockSocialiteUser->shouldReceive('getNickname')->andReturn('githubuser');
-        $mockSocialiteUser->shouldReceive('getRaw')->andReturn(['id' => 'github-789']);
-        $mockSocialiteUser->token = 'github-access-token';
-        $mockSocialiteUser->refreshToken = null;
-        $mockSocialiteUser->expiresIn = null;
-
-        Socialite::shouldReceive('driver')
-            ->with('github')
-            ->andReturnSelf();
-
-        Socialite::shouldReceive('user')
-            ->andReturn($mockSocialiteUser);
-
-        // ACT: Link GitHub account
-        $response = $this->actingAs($this->user, 'api')
-            ->postJson('/api/v1/auth/social/link', [
-                'provider' => 'github',
-                'provider_code' => 'github-oauth-code',
-            ]);
-
-        // ASSERT: Account linked successfully
-        $response->assertOk();
-        $this->assertEquals('github', $response->json('data.provider'));
-
-        // Verify in database
         $this->assertDatabaseHas('social_accounts', [
             'user_id' => $this->user->id,
             'provider' => 'github',
-            'provider_id' => 'github-789',
+            'provider_id' => 'github-999',
+            'email' => 'user@github.example.com',
         ]);
     }
 
     #[Test]
     public function user_can_link_facebook_account(): void
     {
-        // Configure Facebook provider
-        config(['services.facebook.client_id' => 'test-facebook-id']);
-        config(['services.facebook.client_secret' => 'test-facebook-secret']);
+        $this->linkThroughConnectionsPage('facebook', 'facebook-999', 'user@facebook.example.com')
+            ->assertRedirect(route('account.connections'))
+            ->assertSessionHas('status');
 
-        // ARRANGE: Mock Facebook OAuth response
-        $mockSocialiteUser = Mockery::mock(SocialiteUser::class);
-        $mockSocialiteUser->shouldReceive('getId')->andReturn('facebook-555');
-        $mockSocialiteUser->shouldReceive('getEmail')->andReturn('user@facebook.com');
-        $mockSocialiteUser->shouldReceive('getName')->andReturn('Facebook User');
-        $mockSocialiteUser->shouldReceive('getAvatar')->andReturn('https://facebook.com/avatar.jpg');
-        $mockSocialiteUser->shouldReceive('getNickname')->andReturn('facebookuser');
-        $mockSocialiteUser->shouldReceive('getRaw')->andReturn(['id' => 'facebook-555']);
-        $mockSocialiteUser->token = 'facebook-access-token';
-        $mockSocialiteUser->refreshToken = null;
-        $mockSocialiteUser->expiresIn = 5184000; // 60 days
-
-        Socialite::shouldReceive('driver')
-            ->with('facebook')
-            ->andReturnSelf();
-
-        Socialite::shouldReceive('user')
-            ->andReturn($mockSocialiteUser);
-
-        // ACT: Link Facebook account
-        $response = $this->actingAs($this->user, 'api')
-            ->postJson('/api/v1/auth/social/link', [
-                'provider' => 'facebook',
-                'provider_code' => 'facebook-oauth-code',
-            ]);
-
-        // ASSERT: Account linked successfully
-        $response->assertOk();
-        $this->assertEquals('facebook', $response->json('data.provider'));
-
-        // Verify in database
         $this->assertDatabaseHas('social_accounts', [
             'user_id' => $this->user->id,
             'provider' => 'facebook',
-            'provider_id' => 'facebook-555',
+            'provider_id' => 'facebook-999',
+            'email' => 'user@facebook.example.com',
         ]);
     }
 
@@ -326,50 +228,17 @@ class SocialAccountsTest extends IntegrationTestCase
     #[Test]
     public function duplicate_social_account_link_prevented(): void
     {
-        // ARRANGE: Another user with the same Google account
-        $otherUser = $this->createUser([
-            'email' => 'other@example.com',
-        ]);
-
+        $otherUser = $this->createUser(['email' => 'other@example.com']);
         SocialAccount::factory()->create([
             'user_id' => $otherUser->id,
             'provider' => 'google',
             'provider_id' => 'google-duplicate-999',
         ]);
 
-        // Mock Socialite to return the same provider ID
-        $mockSocialiteUser = Mockery::mock(SocialiteUser::class);
-        $mockSocialiteUser->shouldReceive('getId')->andReturn('google-duplicate-999');
-        $mockSocialiteUser->shouldReceive('getEmail')->andReturn('duplicate@gmail.com');
-        $mockSocialiteUser->shouldReceive('getName')->andReturn('Duplicate User');
-        $mockSocialiteUser->shouldReceive('getAvatar')->andReturn('https://avatar.google.com/user.jpg');
-        $mockSocialiteUser->shouldReceive('getNickname')->andReturn('duplicateuser');
-        $mockSocialiteUser->shouldReceive('getRaw')->andReturn(['sub' => 'google-duplicate-999']);
-        $mockSocialiteUser->token = 'google-token';
-        $mockSocialiteUser->refreshToken = null;
-        $mockSocialiteUser->expiresIn = 3600;
+        $this->linkThroughConnectionsPage('google', 'google-duplicate-999', 'duplicate@gmail.com')
+            ->assertRedirect(route('account.connections'))
+            ->assertSessionHasErrors('provider');
 
-        Socialite::shouldReceive('driver')
-            ->with('google')
-            ->andReturnSelf();
-
-        Socialite::shouldReceive('user')
-            ->andReturn($mockSocialiteUser);
-
-        // ACT: Attempt to link same account to different user
-        $response = $this->actingAs($this->user, 'api')
-            ->postJson('/api/v1/auth/social/link', [
-                'provider' => 'google',
-                'provider_code' => 'google-oauth-code',
-            ]);
-
-        // ASSERT: Request should fail (duplicate account)
-        $response->assertStatus(400);
-        $response->assertJson([
-            'success' => false,
-        ]);
-
-        // Verify no duplicate created
         $this->assertDatabaseMissing('social_accounts', [
             'user_id' => $this->user->id,
             'provider' => 'google',
@@ -488,24 +357,13 @@ class SocialAccountsTest extends IntegrationTestCase
     #[Test]
     public function unsupported_provider_rejected(): void
     {
-        // ARRANGE: Unsupported provider
+        $this->actingAs($this->user, 'web')
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->post('/account/connections/unsupported-provider')
+            ->assertRedirect(route('account.connections'))
+            ->assertSessionHasErrors(['provider' => 'This provider is not available.']);
 
-        // ACT: Attempt to link unsupported provider
-        $response = $this->actingAs($this->user, 'api')
-            ->postJson('/api/v1/auth/social/link', [
-                'provider' => 'unsupported-provider',
-                'provider_code' => 'some-code',
-            ]);
-
-        // ASSERT: Validation fails (Laravel validation returns 422, but we also check for 400 from controller)
-        $this->assertContains($response->status(), [400, 422]);
-        if ($response->status() === 422) {
-            $response->assertJsonValidationErrors(['provider']);
-        } else {
-            $response->assertJson([
-                'success' => false,
-            ]);
-        }
+        $this->assertDatabaseMissing('social_accounts', ['user_id' => $this->user->id]);
     }
 
     #[Test]
@@ -543,5 +401,20 @@ class SocialAccountsTest extends IntegrationTestCase
 
         // ASSERT: Unauthorized
         $response->assertUnauthorized();
+    }
+
+    private function linkThroughConnectionsPage(string $provider, string $providerId, string $email): TestResponse
+    {
+        config(["services.{$provider}" => ['client_id' => "{$provider}-client", 'client_secret' => 'secret', 'redirect' => "http://localhost/auth/social/{$provider}/callback"]]);
+        $this->useRealSocialAuthService();
+
+        $redirect = $this->actingAs($this->user, 'web')
+            ->withSession(['auth.password_confirmed_at' => time()])
+            ->post("/account/connections/{$provider}");
+        parse_str((string) parse_url((string) $redirect->headers->get('Location'), PHP_URL_QUERY), $query);
+
+        $this->signInThroughFakedSocialiteAs($provider, $providerId, $email);
+
+        return $this->get("/auth/social/{$provider}/callback?state=".$query['state']);
     }
 }
