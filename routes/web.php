@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\OpenIdController;
 use App\Http\Controllers\Api\SocialAuthController;
+use App\Http\Controllers\Web\Account\ConfirmPasswordController;
 use App\Http\Controllers\Web\Account\ConnectionsController;
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Auth\MfaChallengeController;
@@ -34,10 +35,15 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-Route::middleware('auth')->prefix('account/connections')->name('account.connections')->group(function () {
-    Route::get('/', [ConnectionsController::class, 'index']);
-    Route::post('/{provider}', [ConnectionsController::class, 'connect'])->middleware('throttle:oauth')->name('.connect');
-    Route::delete('/{provider}', [ConnectionsController::class, 'disconnect'])->name('.disconnect');
+Route::middleware('auth')->group(function () {
+    Route::get('/account/confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
+    Route::post('/account/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:hosted-login')->name('password.confirm.store');
+
+    Route::prefix('account/connections')->name('account.connections')->group(function () {
+        Route::get('/', [ConnectionsController::class, 'index']);
+        Route::post('/{provider}', [ConnectionsController::class, 'connect'])->middleware(['password.confirm:password.confirm,900', 'throttle:oauth'])->name('.connect');
+        Route::delete('/{provider}', [ConnectionsController::class, 'disconnect'])->middleware('password.confirm:password.confirm,900')->name('.disconnect');
+    });
 });
 
 Route::match(['get', 'post'], '/oauth/logout', EndSessionController::class)->name('oidc.logout');

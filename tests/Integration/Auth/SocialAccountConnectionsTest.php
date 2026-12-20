@@ -5,6 +5,7 @@ namespace Tests\Integration\Auth;
 use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Hash;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
@@ -91,7 +92,7 @@ class SocialAccountConnectionsTest extends IntegrationTestCase
         $user = User::factory()->create();
         SocialAccount::create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-1', 'email' => $user->email]);
 
-        $this->actingAs($user, 'web')->delete('/account/connections/google')
+        $this->actingAs($user, 'web')->withSession(['auth.password_confirmed_at' => time()])->delete('/account/connections/google')
             ->assertRedirect('/account/connections')
             ->assertSessionHas('status', 'Google is no longer connected.');
 
@@ -110,6 +111,38 @@ class SocialAccountConnectionsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_asks_for_the_password_before_connecting_or_disconnecting(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user, 'web')->post('/account/connections/github')->assertRedirect(route('password.confirm'));
+        $this->actingAs($user, 'web')->delete('/account/connections/github')->assertRedirect(route('password.confirm'));
+    }
+
+    #[Test]
+    public function it_returns_to_the_connections_page_after_the_password_is_confirmed(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret-password')]);
+        $this->actingAs($user, 'web')->from('/account/connections')->post('/account/connections/github');
+
+        $this->post(route('password.confirm.store'), ['password' => 'secret-password'])
+            ->assertRedirect(route('account.connections'));
+        $this->assertIsInt(session('auth.password_confirmed_at'));
+    }
+
+    #[Test]
+    public function it_refuses_a_wrong_password_confirmation(): void
+    {
+        $user = User::factory()->create(['password' => Hash::make('secret-password')]);
+
+        $this->actingAs($user, 'web')->from(route('password.confirm'))->post(route('password.confirm.store'), ['password' => 'wrong'])
+            ->assertRedirect(route('password.confirm'))
+            ->assertSessionHasErrors('password');
+        $this->assertNull(session('auth.password_confirmed_at'));
+        $this->assertDatabaseHas('failed_login_attempts', ['email' => $user->email]);
+    }
+
+    #[Test]
     public function api_link_endpoint_is_retired(): void
     {
         $user = User::factory()->create();
@@ -121,7 +154,7 @@ class SocialAccountConnectionsTest extends IntegrationTestCase
 
     private function beginLink(User $user, string $provider): string
     {
-        $response = $this->actingAs($user, 'web')->post("/account/connections/{$provider}");
+        $response = $this->actingAs($user, 'web')->withSession(['auth.password_confirmed_at' => time()])->post("/account/connections/{$provider}");
         $response->assertRedirect();
         parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
         $this->assertIsString($query['state'] ?? null);
