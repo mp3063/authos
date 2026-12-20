@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Models\Organization;
 use App\Models\Role;
@@ -110,6 +111,44 @@ class UserRolePickerScopeTest extends IntegrationTestCase
             'role_id' => $organizationRole->id,
             'organization_id' => $this->organizationA->id,
         ]);
+    }
+
+    #[Test]
+    public function it_offers_a_super_admin_creating_a_user_only_the_chosen_organizations_and_global_roles(): void
+    {
+        $superAdmin = $this->createSuperAdmin();
+        $superAdmin->update(['organization_id' => null]);
+        $this->actingAs($superAdmin);
+        $chosenRole = $this->webRole($this->organizationA, 'Organization Admin');
+        $otherRole = $this->webRole($this->organizationB, 'Organization Admin');
+        $globalRole = Role::where('name', 'Super Admin')->whereNull('organization_id')->firstOrFail();
+
+        Livewire::test(CreateUser::class)
+            ->fillForm(['organization_id' => $this->organizationA->id])
+            ->assertFormFieldExists('roles', fn (Select $field): bool => array_key_exists($chosenRole->id, $field->getOptions())
+                && ! array_key_exists($otherRole->id, $field->getOptions())
+                && array_key_exists($globalRole->id, $field->getOptions()));
+    }
+
+    #[Test]
+    public function it_refuses_a_role_from_another_organization_when_a_super_admin_creates_a_user(): void
+    {
+        $superAdmin = $this->createSuperAdmin();
+        $superAdmin->update(['organization_id' => null]);
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateUser::class)
+            ->fillForm([
+                'organization_id' => $this->organizationA->id,
+                'name' => 'Misplaced Admin',
+                'email' => 'misplaced-admin@example.com',
+                'password' => 'password-123',
+                'roles' => [$this->webRole($this->organizationB, 'Organization Admin')->id],
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['roles']);
+
+        $this->assertDatabaseMissing('users', ['email' => 'misplaced-admin@example.com']);
     }
 
     private function webRole(Organization $organization, string $name): Role
