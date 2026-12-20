@@ -740,4 +740,126 @@ class SsoSamlFlowTest extends IntegrationTestCase
 
         $this->ssoService->validateSAMLResponse($samlResponse, $app->id, self::ACS_URL);
     }
+
+    #[Test]
+    public function it_sends_an_authn_request_for_sp_initiated_saml(): void
+    {
+        [$user, $app, $config] = $this->spInitiatedSetup();
+
+        $result = $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id);
+
+        $this->assertStringStartsWith('https://idp.example.com/sso?', $result['redirect_url']);
+        parse_str((string) parse_url($result['redirect_url'], PHP_URL_QUERY), $query);
+        $this->assertSame($result['state'], $query['RelayState']);
+        $authnRequest = gzinflate(base64_decode($query['SAMLRequest']));
+        $session = SSOSession::where('external_session_id', $result['state'])->firstOrFail();
+        $this->assertNotEmpty($session->metadata['saml_request_id']);
+        $this->assertStringContainsString('ID="'.$session->metadata['saml_request_id'].'"', $authnRequest);
+        $this->assertStringContainsString('AssertionConsumerServiceURL="'.url('/api/v1/sso/saml/callback').'"', $authnRequest);
+    }
+
+    #[Test]
+    public function it_rejects_a_response_without_matching_in_response_to(): void
+    {
+        [$user, $app, $config] = $this->spInitiatedSetup();
+        $state = $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id)['state'];
+
+        $this->expectExceptionMessage('SAML assertion does not answer the pending request');
+
+        $this->ssoService->processSamlCallback($this->assertionFor($user->email, '_another-request'), $state, self::ACS_URL);
+    }
+
+    #[Test]
+    public function it_rejects_a_response_for_another_user_than_the_pending_row(): void
+    {
+        [$user, $app, $config] = $this->spInitiatedSetup();
+        $colleague = $this->createUser(['organization_id' => $user->organization_id]);
+        $state = $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id)['state'];
+        $requestId = SSOSession::where('external_session_id', $state)->value('metadata')['saml_request_id'];
+
+        $this->expectExceptionMessage('SAML assertion names another user than the pending request');
+
+        $this->ssoService->processSamlCallback($this->assertionFor($colleague->email, $requestId), $state, self::ACS_URL);
+    }
+
+    #[Test]
+    public function it_signs_in_the_pending_user_with_a_matching_response(): void
+    {
+        [$user, $app, $config] = $this->spInitiatedSetup();
+        $state = $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id)['state'];
+        $requestId = SSOSession::where('external_session_id', $state)->value('metadata')['saml_request_id'];
+
+        $result = $this->ssoService->processSamlCallback($this->assertionFor($user->email, $requestId), $state, self::ACS_URL);
+
+        $this->assertSame($user->id, $result['user']['id']);
+    }
+
+    #[Test]
+    public function it_rejects_an_expired_pending_row(): void
+    {
+        [$user, $app, $config] = $this->spInitiatedSetup();
+        $state = $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id)['state'];
+        $requestId = SSOSession::where('external_session_id', $state)->value('metadata')['saml_request_id'];
+        SSOSession::where('external_session_id', $state)->update(['expires_at' => now()->subMinute()]);
+
+        $this->expectExceptionMessage('SSO session not found');
+
+        $this->ssoService->processSamlCallback($this->assertionFor($user->email, $requestId), $state, self::ACS_URL);
+    }
+
+    #[Test]
+    public function it_rejects_an_oidc_pending_row_as_relay_state(): void
+    {
+        $user = $this->createUser();
+        $app = $this->createOAuthApplication(['organization_id' => $user->organization_id]);
+        SSOConfiguration::factory()->create(['application_id' => $app->id, 'provider' => 'oidc', 'is_active' => true]);
+        SSOSession::create([
+            'user_id' => $user->id,
+            'application_id' => $app->id,
+            'session_token' => Str::random(64),
+            'ip_address' => '192.168.1.100',
+            'user_agent' => 'Test Browser',
+            'expires_at' => now()->addMinutes(10),
+            'external_session_id' => 'oidc-state',
+            'metadata' => ['pending' => true, 'saml_request_id' => 'oidc-state'],
+        ]);
+
+        $this->expectExceptionMessage('SSO session not found');
+
+        $this->ssoService->processSamlCallback($this->assertionFor($user->email, 'oidc-state'), 'oidc-state', self::ACS_URL);
+    }
+
+    /**
+     * @return array{0: User, 1: Application, 2: SSOConfiguration}
+     */
+    private function spInitiatedSetup(): array
+    {
+        $user = $this->createUser();
+        $app = $this->createOAuthApplication(['organization_id' => $user->organization_id]);
+        $user->applications()->attach($app->id, ['granted_at' => now()]);
+        $config = SSOConfiguration::create([
+            'application_id' => $app->id,
+            'name' => 'SAML Config',
+            'provider' => 'saml2',
+            'callback_url' => 'https://app.example.com/callback',
+            'logout_url' => 'https://app.example.com/logout',
+            'allowed_domains' => ['example.com'],
+            'is_active' => true,
+            'configuration' => ['x509_cert' => $this->samlIdpCertificate(), 'idp_sso_url' => 'https://idp.example.com/sso'],
+        ]);
+
+        return [$user, $app, $config];
+    }
+
+    private function assertionFor(string $email, string $inResponseTo): string
+    {
+        return $this->signSamlResponse($this->withSamlValidity('<?xml version="1.0"?>
+<samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">
+    <saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion">
+        <saml:Subject>
+            <saml:NameID>'.$email.'</saml:NameID>
+        </saml:Subject>
+    </saml:Assertion>
+</samlp:Response>', self::ACS_URL, null, $inResponseTo));
+    }
 }

@@ -46,6 +46,45 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_rejects_an_unsolicited_response_when_idp_initiated_is_off(): void
+    {
+        $user = $this->createUser();
+        $this->createSamlApplication($user, $this->samlIdpCertificate(), allowIdpInitiated: false);
+
+        $response = $this->postJson('/api/v1/sso/saml/acs', [
+            'SAMLResponse' => $this->signSamlResponse($this->responseXml($user->email)),
+        ]);
+
+        $this->assertRejectedBecause($response, 'IdP-initiated SAML is not enabled for this configuration');
+        $this->assertDatabaseMissing('sso_sessions', ['user_id' => $user->id]);
+    }
+
+    #[Test]
+    public function it_accepts_an_unsolicited_response_when_idp_initiated_is_on(): void
+    {
+        $user = $this->createUser();
+        $this->createSamlApplication($user, $this->samlIdpCertificate(), allowIdpInitiated: true);
+
+        $this->postJson('/api/v1/sso/saml/acs', [
+            'SAMLResponse' => $this->signSamlResponse($this->responseXml($user->email)),
+        ])->assertOk();
+    }
+
+    #[Test]
+    public function it_keeps_idp_initiated_sign_in_for_configurations_that_existed_before_the_setting(): void
+    {
+        $user = $this->createUser();
+        $application = $this->createSamlApplication($user, $this->samlIdpCertificate());
+        $application->ssoConfiguration->update(['settings' => ['name_id_format' => 'urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress']]);
+
+        (require database_path('migrations/2026_12_20_204442_set_allow_idp_initiated_on_existing_saml_configurations.php'))->up();
+
+        $this->postJson('/api/v1/sso/saml/acs', [
+            'SAMLResponse' => $this->signSamlResponse($this->responseXml($user->email)),
+        ])->assertOk();
+    }
+
+    #[Test]
     public function it_rejects_an_unsigned_assertion_with_400(): void
     {
         $user = $this->createUser();
@@ -143,7 +182,7 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function sp_initiated_callback_logs_in_the_asserted_user_not_the_pending_session_owner(): void
+    public function sp_initiated_callback_rejects_an_assertion_for_another_user_than_the_pending_owner(): void
     {
         $initiator = $this->createUser();
         $assertedUser = $this->createUser(['organization_id' => $initiator->organization_id]);
@@ -158,7 +197,8 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
             'RelayState' => 'request-1',
         ]);
 
-        $response->assertOk()->assertJsonPath('user.id', $assertedUser->id);
+        $this->assertRejectedBecause($response, 'SAML assertion names another user than the pending request');
+        $this->assertDatabaseMissing('sso_sessions', ['user_id' => $assertedUser->id]);
     }
 
     #[Test]
@@ -275,7 +315,7 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
         $this->assertRejectedBecause($response, 'SAML assertion does not answer the pending request');
     }
 
-    private function createSamlApplication(User $user, ?string $certificate): Application
+    private function createSamlApplication(User $user, ?string $certificate, bool $allowIdpInitiated = true): Application
     {
         $application = $this->createOAuthApplication(['organization_id' => $user->organization_id]);
 
@@ -288,6 +328,7 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
             'allowed_domains' => ['example.com'],
             'session_lifetime' => 3600,
             'is_active' => true,
+            'settings' => ['allow_idp_initiated' => $allowIdpInitiated],
             'configuration' => [
                 'idp_entity_id' => self::IDP_ENTITY_ID,
                 'sp_entity_id' => self::SP_ENTITY_ID,

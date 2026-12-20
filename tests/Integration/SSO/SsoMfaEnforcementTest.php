@@ -68,7 +68,7 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
     {
         $user = User::factory()->withMfa()->create();
         $application = $this->createSamlApplication($user);
-        $this->createPendingSamlRequest($application);
+        $this->createPendingSamlRequest($application, $user);
 
         $response = $this->postSamlCallback($user);
 
@@ -85,7 +85,7 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
     {
         $user = User::factory()->withMfa()->create();
         $application = $this->createSamlApplication($user);
-        $this->createPendingSamlRequest($application);
+        $this->createPendingSamlRequest($application, $user);
         $challengeToken = $this->postSamlCallback($user)->json('challenge_token');
 
         $response = $this->verifyChallenge($challengeToken, $user);
@@ -314,6 +314,7 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
             'allowed_domains' => ['example.com'],
             'session_lifetime' => 3600,
             'is_active' => true,
+            'settings' => ['allow_idp_initiated' => true],
             'configuration' => [
                 'idp_entity_id' => self::IDP_ENTITY_ID,
                 'sp_entity_id' => self::SP_ENTITY_ID,
@@ -324,10 +325,8 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
         return $application;
     }
 
-    private function createPendingSamlRequest(Application $application): void
+    private function createPendingSamlRequest(Application $application, User $initiator): void
     {
-        $initiator = User::factory()->create(['organization_id' => $application->organization_id]);
-
         SSOSession::factory()->forUser($initiator)->create([
             'application_id' => $application->id,
             'metadata' => ['pending' => true, 'saml_request_id' => 'request-1'],

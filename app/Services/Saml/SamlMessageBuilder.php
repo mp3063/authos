@@ -173,8 +173,10 @@ class SamlMessageBuilder
 
     /**
      * Generate a SAML AuthnRequest for SP-initiated SSO.
+     *
+     * @return array{id: string, xml: string}
      */
-    public function generateAuthnRequest(string $issuer, string $acsUrl, string $destination, string $nameIdFormat = 'email'): string
+    public function generateAuthnRequest(string $issuer, string $acsUrl, string $destination, string $nameIdFormat = 'email'): array
     {
         $requestId = '_'.bin2hex(random_bytes(16));
         $issueInstant = gmdate('Y-m-d\TH:i:s\Z');
@@ -194,6 +196,6 @@ class SamlMessageBuilder
         $xml .= '  <samlp:NameIDPolicy Format="'.$nameIdFormatUri.'" AllowCreate="true" />'."\n";
         $xml .= '</samlp:AuthnRequest>';
 
-        return $xml;
+        return ['id' => $requestId, 'xml' => $xml];
     }
 }
