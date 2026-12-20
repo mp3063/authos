@@ -16,12 +16,18 @@ class ApplicationCorsOrigins
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $configured = (array) config('cors.configured_origins', []);
+        $configured = (array) config('cors.allowed_origins', []);
 
-        if ($request->headers->has('Origin') && ! in_array('*', $configured, true)) {
-            config(['cors.allowed_origins' => array_values(array_unique([...$configured, ...$this->origins->all()]))]);
+        if (! $request->headers->has('Origin') || in_array('*', $configured, true)) {
+            return $next($request);
         }
 
-        return $next($request);
+        config(['cors.allowed_origins' => array_values(array_unique([...$configured, ...$this->origins->all()]))]);
+
+        try {
+            return $next($request);
+        } finally {
+            config(['cors.allowed_origins' => $configured]);
+        }
     }
 }

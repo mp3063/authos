@@ -14,7 +14,7 @@ class ApplicationCorsTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        config(['cors.configured_origins' => ['https://console.example.com'], 'cors.allowed_origins' => ['https://console.example.com']]);
+        config(['cors.allowed_origins' => ['https://console.example.com']]);
     }
 
     #[Test]
