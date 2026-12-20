@@ -29,6 +29,7 @@ const authos = createAuthosClient({
   clientId: 'your-client-id',
   redirectUri: 'https://app.example.com/callback',
   postLogoutRedirectUri: 'https://app.example.com/signed-out',
+  apiOrigins: ['https://api.example.com'],
 })
 
 await authos.login()
@@ -46,7 +47,8 @@ authos.logout()
 - `handleRedirectCallback(url = location.href)` checks `state`, exchanges the code and validates the `id_token` (signature through `jwks_uri`, `iss`, `aud`, `exp`, `nonce`) before storing the session. The stored PKCE values are removed whether it succeeds or not.
 - `getSession()` returns the stored session or `null`. `expiresAt` is a timestamp in milliseconds.
 - `getAccessToken()` returns the access token, refreshing it once it is within 30 seconds of expiry. Concurrent callers share one refresh request. If AuthOS rejects the refresh token (`invalid_grant`) the session is cleared and `null` is returned; a network error keeps the session and is rethrown. A refreshed `id_token` for a different `sub` clears the session and throws `invalid_id_token`.
-- `fetch(input, init)` adds `Authorization: Bearer …` and, on a `401`, refreshes and retries once.
+- `fetch(input, init)` adds `Authorization: Bearer …` and, on a `401`, refreshes and retries once. It sends the token only to the issuer's origin and the origins listed in `apiOrigins`; any other URL throws `origin_not_allowed`. Use the platform `fetch` for third-party URLs.
+- `logout()` clears the session at once; a refresh still in flight does not bring it back.
 - `logout()` clears the local session at once and then navigates to the `end_session_endpoint` with `id_token_hint`, `client_id` and `post_logout_redirect_uri`. It returns a promise that rejects with `discovery_failed` if discovery fails or has no `end_session_endpoint`; the AuthOS session is then still signed in.
 
 `scope` defaults to `openid profile email`. An `http://` issuer is refused with `discovery_failed` unless you pass `allowInsecureRequests: true`, which is only for a local development server:
@@ -81,6 +83,7 @@ Failures raised by the client are `AuthosError` instances with a `code`:
 | `state_mismatch` | the callback `state` does not match a sign-in started in this tab |
 | `login_required` | the authorize response is `login_required` (for example after `prompt: 'none'`), or `fetch` was called without a session |
 | `invalid_id_token` | the `id_token` failed validation, or a refreshed one names a different user |
+| `origin_not_allowed` | `fetch` was called for a URL outside the issuer's origin and `apiOrigins` |
 | `discovery_failed` | the discovery document could not be loaded, does not match the issuer or lacks a needed endpoint, or the issuer is `http://` without `allowInsecureRequests` |
 
 Other OAuth errors (for example `access_denied`) are passed through as `oauth4webapi` errors.

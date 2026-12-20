@@ -1,4 +1,4 @@
-export type AuthosErrorCode = 'state_mismatch' | 'login_required' | 'invalid_id_token' | 'discovery_failed'
+export type AuthosErrorCode = 'state_mismatch' | 'login_required' | 'invalid_id_token' | 'discovery_failed' | 'origin_not_allowed'
 
 export class AuthosError extends Error {
   readonly code: AuthosErrorCode

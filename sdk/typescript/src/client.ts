@@ -10,6 +10,7 @@ export interface AuthosClientOptions {
   postLogoutRedirectUri?: string
   storage?: TokenStorage
   allowInsecureRequests?: boolean
+  apiOrigins?: string[]
 }
 
 export interface LoginOptions {
@@ -44,6 +45,8 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
   const http = { [oauth.allowInsecureRequests]: options.allowInsecureRequests === true }
   let metadata: Promise<oauth.AuthorizationServer> | null = null
   let refreshing: Promise<Session | null> | null = null
+  let generation = 0
+  const tokenOrigins = new Set([issuer.origin, ...(options.apiOrigins ?? []).map((origin) => new URL(origin).origin)])
 
   function discover(): Promise<oauth.AuthorizationServer> {
     metadata ??= oauth
@@ -118,6 +121,7 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
   }
 
   async function refreshSession(): Promise<Session | null> {
+    const startedIn = generation
     const current = storage.get()
 
     if (current?.refreshToken == null) {
@@ -140,6 +144,10 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
       }
 
       throw error
+    }
+
+    if (generation !== startedIn || storage.get()?.refreshToken !== current.refreshToken) {
+      return null
     }
 
     const session = toSession(tokens, current)
@@ -256,6 +264,11 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
 
     async fetch(input, init) {
       const request = new Request(input, init)
+
+      if (!tokenOrigins.has(new URL(request.url).origin)) {
+        throw new AuthosError('origin_not_allowed', `The access token is only sent to ${[...tokenOrigins].join(', ')}.`)
+      }
+
       const accessToken = await getAccessToken()
 
       if (accessToken === null) {
@@ -275,6 +288,8 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
 
     async logout() {
       const session = storage.get()
+      generation++
+      refreshing = null
       storage.clear()
 
       const url = endpoint(await discover(), 'end_session_endpoint')
