@@ -18,12 +18,15 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthService
 {
+    private const PKCE_PROVIDERS = ['twitter'];
+
     public function __construct(
         private AuthenticationLogService $authLogService,
         private MfaChallengeStore $mfaChallenges,
@@ -38,24 +41,19 @@ class SocialAuthService
      */
     public function getRedirectUrl(string $provider, ?string $organizationSlug = null, ?string $returnTo = null, ?int $linkUserId = null): string
     {
-        // Twitter (OAuth 1.0) doesn't support stateless() or custom state parameter
-        if ($provider === 'twitter') {
-            $driver = Socialite::driver($provider);
-            $driver = $this->addProviderScopes($driver, $provider);
+        $driver = Socialite::driver($provider)->stateless();
+        $driver = $this->addProviderScopes($driver, $provider);
+        $codeVerifier = in_array($provider, self::PKCE_PROVIDERS, true) ? Str::random(64) : null;
+        $state = $this->states->issue($provider, $organizationSlug, $returnTo, $linkUserId, $codeVerifier);
+        $parameters = ['state' => $state];
 
-            return $driver->redirect()->getTargetUrl();
+        if ($codeVerifier !== null) {
+            $parameters['code_challenge'] = rtrim(strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'), '=');
+            $parameters['code_challenge_method'] = 'S256';
         }
 
-        $driver = Socialite::driver($provider)->stateless();
-
-        // Add additional scopes based on provider
-        $driver = $this->addProviderScopes($driver, $provider);
-
-        // Store state with organization for validation during callback
-        $state = $this->states->issue($provider, $organizationSlug, $returnTo, $linkUserId);
-
         return $driver
-            ->with(['state' => $state])
+            ->with($parameters)
             ->redirect()
             ->getTargetUrl();
     }
@@ -65,11 +63,6 @@ class SocialAuthService
      */
     private function addProviderScopes($driver, string $provider)
     {
-        // Twitter uses OAuth 1.0 which doesn't support scopes
-        if ($provider === 'twitter') {
-            return $driver;
-        }
-
         $scopes = match ($provider) {
             'google' => ['openid', 'profile', 'email'],
             'github' => ['user:email'],
@@ -230,7 +223,13 @@ class SocialAuthService
             throw new InvalidStateException('Missing OAuth state or state issued for another provider');
         }
 
-        return [Socialite::driver($provider)->stateless()->user(), $stateData['organization_slug'] ?? null];
+        $driver = Socialite::driver($provider)->stateless();
+
+        if (is_string($stateData['code_verifier'] ?? null)) {
+            $driver->with(['code_verifier' => $stateData['code_verifier']]);
+        }
+
+        return [$driver->user(), $stateData['organization_slug'] ?? null];
     }
 
     /**

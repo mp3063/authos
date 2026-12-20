@@ -23,6 +23,7 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
 use App\Services\Auth\LoginBrandingResolver;
+use App\Services\Auth\Socialite\StatelessPkceTwitterProvider;
 use App\Services\PerformanceMonitoringService;
 use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -41,6 +42,7 @@ use Laravel\Passport\Bridge\RefreshTokenRepository as PassportRefreshTokenReposi
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
+use Laravel\Socialite\Facades\Socialite;
 use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
@@ -151,6 +153,8 @@ class AppServiceProvider extends ServiceProvider
 
         Passport::useClientModel(OAuthClient::class);
         Passport::useAccessTokenEntity(AccessToken::class);
+
+        Socialite::extend('twitter', fn (): StatelessPkceTwitterProvider => Socialite::buildProvider(StatelessPkceTwitterProvider::class, config('services.twitter')));
     }
 
     /**

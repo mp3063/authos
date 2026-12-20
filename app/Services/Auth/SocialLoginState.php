@@ -10,7 +10,7 @@ class SocialLoginState
 {
     private const SESSION_KEY = 'social_login.state';
 
-    public function issue(string $provider, ?string $organizationSlug, ?string $returnTo, ?int $linkUserId = null): string
+    public function issue(string $provider, ?string $organizationSlug, ?string $returnTo, ?int $linkUserId = null, ?string $codeVerifier = null): string
     {
         $state = bin2hex(random_bytes(32));
         $returnTo = AuthorizeReturnTo::sanitize($returnTo);
@@ -20,6 +20,7 @@ class SocialLoginState
             'organization_slug' => $organizationSlug,
             'return_to' => $returnTo,
             'link_user_id' => $linkUserId,
+            'code_verifier' => $codeVerifier,
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ], now()->addMinutes(5));
@@ -33,7 +34,7 @@ class SocialLoginState
 
     public static function isRequiredFor(string $provider): bool
     {
-        return $provider !== 'twitter';
+        return true;
     }
 
     public function returnTo(string $state, string $provider): ?string
