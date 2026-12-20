@@ -10,6 +10,7 @@ use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Passport\HasApiTokens;
 use Override;
@@ -267,6 +269,37 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     #[Override]
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_active && ($this->isSuperAdmin() || $this->hasOrganizationPermission('admin.access'));
+        return ! $this->isDeactivated() && ($this->isSuperAdmin() || $this->hasOrganizationPermission('admin.access'));
+    }
+
+    public function isDeactivated(): bool
+    {
+        if (isset($this->is_active) && ! $this->is_active) {
+            return true;
+        }
+
+        if ($this->organization_id === null || $this->organization?->is_active !== false) {
+            return false;
+        }
+
+        return ! $this->isSuperAdmin();
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeNotDeactivated(Builder $query): Builder
+    {
+        return $query->where('users.is_active', true)->where(fn (Builder $owner): Builder => $owner
+            ->whereNull('users.organization_id')
+            ->orWhereIn('users.organization_id', Organization::query()->where('is_active', true)->select('id'))
+            ->orWhereIn('users.id', DB::table('model_has_roles')
+                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->where('model_has_roles.model_type', self::class)
+                ->whereNull('model_has_roles.organization_id')
+                ->whereNull('roles.organization_id')
+                ->where('roles.name', 'Super Admin')
+                ->select('model_has_roles.model_id')));
     }
 }

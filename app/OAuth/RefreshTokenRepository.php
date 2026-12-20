@@ -16,7 +16,7 @@ class RefreshTokenRepository extends PassportRefreshTokenRepository
             ->where('revoked', false)
             ->whereHas('accessToken', fn (Builder $accessToken): Builder => $accessToken->where(
                 fn (Builder $owner): Builder => $owner->whereNull('user_id')
-                    ->orWhereIn('user_id', User::query()->where('is_active', true)->select('id'))
+                    ->orWhereIn('user_id', User::query()->notDeactivated()->select('users.id'))
             ))
             ->doesntExist();
     }

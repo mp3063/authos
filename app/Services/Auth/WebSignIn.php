@@ -44,7 +44,7 @@ class WebSignIn
 
     public static function isDeactivated(User $user): bool
     {
-        return isset($user->is_active) && ! $user->is_active;
+        return $user->isDeactivated();
     }
 
     public function beginMfaChallenge(Request $request, User $user, bool $remember): void

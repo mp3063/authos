@@ -37,7 +37,7 @@ class PasswordLogin
             return new LoginOutcome(LoginResult::InvalidCredentials, $user);
         }
 
-        if (isset($user->is_active) && ! $user->is_active) {
+        if ($user->isDeactivated()) {
             $this->failures->record($request, $email, $user, $clientId, 'account_inactive', 'login_blocked');
 
             return new LoginOutcome(LoginResult::Inactive, $user);

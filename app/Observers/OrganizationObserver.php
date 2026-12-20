@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Events\OrganizationUpdatedEvent;
 use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
+use App\Jobs\RevokeOrganizationMemberCredentialsJob;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Services\CacheInvalidationService;
@@ -38,6 +39,10 @@ class OrganizationObserver
 
         if ($organization->requiresMfa() && ! $organization->newInstance(['settings' => $organization->getOriginal('settings')])->requiresMfa()) {
             RevokeCredentialsForOrganizationMfaJob::dispatch($organization)->afterCommit();
+        }
+
+        if ($organization->wasChanged('is_active') && ! $organization->is_active) {
+            RevokeOrganizationMemberCredentialsJob::dispatch($organization)->afterCommit();
         }
 
         OrganizationUpdatedEvent::dispatch($organization);

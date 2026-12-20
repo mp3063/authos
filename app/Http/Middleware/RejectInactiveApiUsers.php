@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use App\Services\Auth\WebSignIn;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class RejectInactiveApiUsers
     {
         $user = $request->user('api');
 
-        if ($user !== null && ! $user->is_active) {
+        if ($user instanceof User && $user->isDeactivated()) {
             return WebSignIn::inactiveResponse();
         }
 
