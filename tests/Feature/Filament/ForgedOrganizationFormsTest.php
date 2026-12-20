@@ -4,6 +4,8 @@ namespace Tests\Feature\Filament;
 
 use App\Filament\Resources\ApplicationGroupResource\Pages\CreateApplicationGroup;
 use App\Filament\Resources\ApplicationResource\Pages\CreateApplication;
+use App\Filament\Resources\ApplicationResource\Pages\ViewApplication;
+use App\Filament\Resources\ApplicationResource\RelationManagers\UsersRelationManager as ApplicationUsersRelationManager;
 use App\Filament\Resources\CustomDomains\Pages\CreateCustomDomain;
 use App\Filament\Resources\Invitations\Pages\CreateInvitation;
 use App\Filament\Resources\LdapConfigurations\Pages\CreateLdapConfiguration;
@@ -308,6 +310,32 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
             ->assertHasTableActionErrors(['recordId']);
 
         $this->assertDatabaseMissing('user_applications', ['application_id' => $foreignApplication->id]);
+    }
+
+    #[Test]
+    public function admin_attaches_an_organization_user_to_an_application(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $member = User::factory()->create(['organization_id' => $this->owner->organization_id]);
+
+        Livewire::test(ApplicationUsersRelationManager::class, ['ownerRecord' => $application, 'pageClass' => ViewApplication::class])
+            ->callTableAction('attach', data: ['recordId' => $member->id])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertDatabaseHas('user_applications', ['application_id' => $application->id, 'user_id' => $member->id]);
+    }
+
+    #[Test]
+    public function admin_cannot_attach_a_user_of_another_organization_to_an_application(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $foreignUser = User::factory()->create(['organization_id' => $this->otherOrganization->id]);
+
+        Livewire::test(ApplicationUsersRelationManager::class, ['ownerRecord' => $application, 'pageClass' => ViewApplication::class])
+            ->callTableAction('attach', data: ['recordId' => $foreignUser->id])
+            ->assertHasTableActionErrors(['recordId']);
+
+        $this->assertDatabaseMissing('user_applications', ['user_id' => $foreignUser->id]);
     }
 
     #[Test]
