@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Enterprise;
 
+use App\Models\LdapConfiguration;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
@@ -79,6 +80,19 @@ class LdapRoleMappingTest extends IntegrationTestCase
 
         $this->assertTrue($user->wasRecentlyCreated);
         $this->assertNotEmpty($user->fresh()->password);
+    }
+
+    #[Test]
+    public function it_marks_only_users_it_creates_with_the_ldap_configuration(): void
+    {
+        $config = LdapConfiguration::factory()->create(['organization_id' => $this->organization->id]);
+        $existing = User::factory()->create(['email' => 'local@example.com', 'organization_id' => $this->organization->id]);
+
+        $created = $this->mapper->map($this->ldapEntry('directory@example.com'), $this->organization, null, $config->id);
+        $this->mapper->map($this->ldapEntry('local@example.com'), $this->organization, null, $config->id);
+
+        $this->assertSame($config->id, $created->fresh()->ldap_configuration_id);
+        $this->assertNull($existing->fresh()->ldap_configuration_id);
     }
 
     private function ldapEntry(string $email): array

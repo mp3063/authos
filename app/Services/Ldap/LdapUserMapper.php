@@ -25,7 +25,7 @@ class LdapUserMapper
      *
      * @throws Exception
      */
-    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null): User
+    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null, ?int $ldapConfigurationId = null): User
     {
         $mapping = $attributeMapping ?? self::DEFAULT_ATTRIBUTE_MAPPING;
 
@@ -54,6 +54,7 @@ class LdapUserMapper
         if (! $user->exists) {
             $user->password = bcrypt(bin2hex(random_bytes(16)));
             $user->email_verified_at = now();
+            $user->ldap_configuration_id = $ldapConfigurationId;
         }
 
         $user->save();

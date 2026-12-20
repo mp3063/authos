@@ -111,7 +111,7 @@ class LdapAuthService
                 $stats['total']++;
 
                 try {
-                    $user = $this->userMapper->map($ldapUser, $organization, $attributeMapping);
+                    $user = $this->userMapper->map($ldapUser, $organization, $attributeMapping, $config->id);
 
                     if (! empty($groupRoleMapping)) {
                         $this->userMapper->assignRolesFromGroups($user, $ldapUser, $groupRoleMapping, $groupAttribute);
@@ -186,12 +186,17 @@ class LdapAuthService
         }
     }
 
+    public static function userFilter(string $attribute, string $value, string $userFilter): string
+    {
+        return '(&('.$attribute.'='.ldap_escape($value, '', LDAP_ESCAPE_FILTER).')'.$userFilter.')';
+    }
+
     /**
      * Authenticate user against LDAP
      *
      * @throws Exception
      */
-    public function authenticateUser(string $username, string $password, LdapConfiguration $config): ?User
+    public function authenticateUser(string $username, string $password, LdapConfiguration $config, ?string $attribute = null): ?User
     {
         if (! $config->is_active) {
             throw new Exception('LDAP configuration is not active');
@@ -205,7 +210,7 @@ class LdapAuthService
             $searchAttributes = ['dn', 'cn', 'mail', 'displayName', 'givenName', 'sn', 'userPrincipalName', strtolower($groupAttribute)];
 
             // Search for user
-            $searchFilter = "(&({$config->user_attribute}={$username})".($config->user_filter ?: '(objectClass=person)').')';
+            $searchFilter = self::userFilter($attribute ?? $config->user_attribute, $username, $config->user_filter ?: '(objectClass=person)');
             $searchResult = $this->connector->search($ldapConnection, $config, $searchFilter, $searchAttributes);
 
             if (! $searchResult) {
@@ -248,7 +253,7 @@ class LdapAuthService
 
             // Authentication successful - find or create user
             $attributeMapping = $config->sync_settings['attribute_mapping'] ?? null;
-            $user = $this->userMapper->map($userEntry, $config->organization, $attributeMapping);
+            $user = $this->userMapper->map($userEntry, $config->organization, $attributeMapping, $config->id);
 
             // Assign roles based on LDAP group membership
             $groupRoleMapping = $config->sync_settings['group_role_mapping'] ?? [];
@@ -273,7 +278,7 @@ class LdapAuthService
                 'error' => 'LDAP authentication failed',
             ]);
 
-            throw new Exception('LDAP authentication failed: '.$e->getMessage());
+            throw new Exception('LDAP authentication failed');
         }
     }
 
