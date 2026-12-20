@@ -85,6 +85,36 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_refuses_a_deactivated_user(): void
+    {
+        $user = $this->createUser();
+        $this->createSamlApplication($user, $this->samlIdpCertificate());
+        $user->update(['is_active' => false]);
+
+        $response = $this->postJson('/api/v1/sso/saml/acs', [
+            'SAMLResponse' => $this->signSamlResponse($this->responseXml($user->email)),
+        ]);
+
+        $this->assertRejectedBecause($response, 'User is deactivated');
+        $this->assertDatabaseMissing('sso_sessions', ['user_id' => $user->id]);
+    }
+
+    #[Test]
+    public function it_refuses_a_member_of_a_deactivated_organization(): void
+    {
+        $user = $this->createUser();
+        $this->createSamlApplication($user, $this->samlIdpCertificate());
+        $user->organization->update(['is_active' => false]);
+
+        $response = $this->postJson('/api/v1/sso/saml/acs', [
+            'SAMLResponse' => $this->signSamlResponse($this->responseXml($user->email)),
+        ]);
+
+        $this->assertRejectedBecause($response, 'User is deactivated');
+        $this->assertDatabaseMissing('sso_sessions', ['user_id' => $user->id]);
+    }
+
+    #[Test]
     public function it_rejects_an_unsigned_assertion_with_400(): void
     {
         $user = $this->createUser();

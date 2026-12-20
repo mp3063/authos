@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
@@ -77,6 +78,21 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
             ->assertJsonMissingPath('session')
             ->assertJsonMissingPath('tokens');
         $this->assertNotEmpty($response->json('challenge_token'));
+        $this->assertDatabaseCount('sso_sessions', 0);
+    }
+
+    #[Test]
+    public function it_refuses_the_sso_session_after_mfa_when_the_organization_was_deactivated(): void
+    {
+        $user = User::factory()->withMfa()->create();
+        $application = $this->createSamlApplication($user);
+        $this->createPendingSamlRequest($application, $user);
+        $challengeToken = $this->postSamlCallback($user)->json('challenge_token');
+        DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
+
+        $this->verifyChallenge($challengeToken, $user)
+            ->assertForbidden()
+            ->assertJson(['error' => 'account_inactive']);
         $this->assertDatabaseCount('sso_sessions', 0);
     }
 

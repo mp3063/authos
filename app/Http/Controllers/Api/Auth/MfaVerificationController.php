@@ -132,6 +132,10 @@ class MfaVerificationController extends Controller
             $this->challenges->forget($request->challenge_token);
         }
 
+        if ($user->isDeactivated()) {
+            return WebSignIn::inactiveResponse();
+        }
+
         if (($challengeData['context']['kind'] ?? null) === 'sso') {
             return $this->issueSsoSession($request, $user, $challengeData['context']);
         }
@@ -283,10 +287,6 @@ class MfaVerificationController extends Controller
 
     private function issueTokens(Request $request, User $user): JsonResponse
     {
-        if (! $user->is_active) {
-            return WebSignIn::inactiveResponse();
-        }
-
         $scopes = ['openid', 'profile', 'email'];
         $tokenResult = $user->createToken('API Access Token', $scopes);
         $token = $tokenResult->token;
