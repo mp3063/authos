@@ -168,7 +168,7 @@ class SecurityHeaders
 
     protected function isHostedAuthRoute(Request $request): bool
     {
-        return $request->is('login', 'login/*', 'mfa/*', 'oauth/authorize', 'oauth/authorize/*', 'oauth/logout', 'oauth/logout/*');
+        return $request->is('login', 'login/*', 'mfa/*', 'oauth/authorize', 'oauth/authorize/*', 'oauth/logout', 'oauth/logout/*', 'account/connections', 'account/connections/*');
     }
 
     protected function isOAuthEndpoint(Request $request): bool

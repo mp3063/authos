@@ -437,6 +437,16 @@ class SecurityHeadersTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function the_connected_accounts_page_lets_its_forms_reach_the_provider(): void
+    {
+        $csp = $this->actingAs($this->user, 'web')->get('/account/connections')->headers->get('Content-Security-Policy');
+
+        $this->assertNotNull($csp);
+        $this->assertStringContainsString("default-src 'self'", $csp);
+        $this->assertStringNotContainsString('form-action', $csp);
+    }
+
+    #[Test]
     public function non_auth_web_pages_keep_form_action(): void
     {
         $csp = $this->get('/')->headers->get('Content-Security-Policy');
