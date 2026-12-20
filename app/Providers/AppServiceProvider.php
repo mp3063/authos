@@ -24,8 +24,10 @@ use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
 use App\Services\Auth\LoginBrandingResolver;
 use App\Services\PerformanceMonitoringService;
+use Closure;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -114,6 +116,19 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(10)->by($request->ip());
         });
 
+        RateLimiter::for('hosted-login', fn (Request $request) => [
+            Limit::perMinute(5)->by('hosted-login:'.strtolower((string) $request->input('email')).'|'.$request->ip())->response($this->hostedTooManyAttempts('email')),
+            Limit::perMinute(20)->by('hosted-login-ip:'.$request->ip())->response($this->hostedTooManyAttempts('email')),
+        ]);
+
+        RateLimiter::for('hosted-mfa', fn (Request $request) => Limit::perMinute(10)
+            ->by('hosted-mfa:'.($request->session()->get('login.mfa_challenge') ?? $request->ip()))
+            ->response($this->hostedTooManyAttempts('code')));
+
+        RateLimiter::for('hosted-mfa-setup', fn (Request $request) => Limit::perMinute(10)
+            ->by('hosted-mfa-setup:'.($request->session()->get('login.mfa_setup_user_id') ?? $request->ip()))
+            ->response($this->hostedTooManyAttempts('code')));
+
         RateLimiter::for('oauth', function (Request $request) {
             return Limit::perMinute(20)->by($request->ip());
         });
@@ -136,5 +151,15 @@ class AppServiceProvider extends ServiceProvider
 
         Passport::useClientModel(OAuthClient::class);
         Passport::useAccessTokenEntity(AccessToken::class);
+    }
+
+    /**
+     * @return Closure(Request, array<string, string>): RedirectResponse
+     */
+    private function hostedTooManyAttempts(string $field): Closure
+    {
+        return fn (Request $request, array $headers): RedirectResponse => back()
+            ->withInput($request->except('password', 'code'))
+            ->withErrors([$field => 'Too many attempts. Try again in '.($headers['Retry-After'] ?? 60).' seconds.']);
     }
 }
