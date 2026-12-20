@@ -2,12 +2,22 @@
 
 namespace App\OAuth;
 
+use App\Models\User;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
 
 class OidcAuthCodeRepository extends AuthCodeRepository
 {
+    public function isAuthCodeRevoked(string $codeId): bool
+    {
+        return Passport::authCode()->newQuery()
+            ->whereKey($codeId)
+            ->where('revoked', false)
+            ->whereIn('user_id', User::query()->notDeactivated()->select('users.id'))
+            ->doesntExist();
+    }
+
     public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
         parent::persistNewAuthCode($authCodeEntity);

@@ -112,6 +112,7 @@ class MfaEnforcementRevoker
         if (! $dryRun) {
             $refreshTokens->update(['revoked' => true]);
             $accessTokens->update(['revoked' => true]);
+            DB::table('oauth_auth_codes')->whereIn('user_id', $userIds)->where('revoked', false)->update(['revoked' => true]);
             $sessions->get()->each->logout();
             SSOSession::query()->whereIn('user_id', $userIds)->pending()->delete();
         }
