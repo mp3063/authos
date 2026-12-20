@@ -69,6 +69,21 @@ class PanelLoginGateTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_does_not_count_a_correct_password_refused_by_panel_access_toward_lockout(): void
+    {
+        $member = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
+
+        foreach (range(1, 5) as $attempt) {
+            $this->submitLogin($member->email, 'password')->assertHasErrors(['data.email']);
+        }
+
+        $this->assertGuest();
+        $this->assertDatabaseMissing('failed_login_attempts', ['email' => $member->email]);
+        $this->assertDatabaseMissing('account_lockouts', ['email' => $member->email]);
+        $this->assertDatabaseHas('authentication_logs', ['user_id' => $member->id, 'event' => 'panel_access_denied']);
+    }
+
+    #[Test]
     public function it_records_a_failed_panel_mfa_code(): void
     {
         $user = $this->panelUser(withMfa: true);

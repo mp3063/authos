@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Auth\LoginFailureRecorder;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\PasswordLogin;
+use App\Services\AuthenticationLogService;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Facades\Filament;
@@ -77,6 +78,12 @@ class Login extends BaseLogin
     protected function fireFailedEvent(Guard $guard, ?Authenticatable $user, #[SensitiveParameter] array $credentials): void
     {
         parent::fireFailedEvent($guard, $user, $credentials);
+
+        if ($user instanceof User && Filament::auth()->getProvider()->validateCredentials($user, $credentials)) {
+            app(AuthenticationLogService::class)->logAuthenticationEvent($user, 'panel_access_denied', [], request(), false);
+
+            return;
+        }
 
         app(LoginFailureRecorder::class)->record(
             request(),
