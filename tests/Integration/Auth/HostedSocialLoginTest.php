@@ -23,8 +23,6 @@ class HostedSocialLoginTest extends IntegrationTestCase
 {
     use FakesSocialiteUsers;
 
-    private const NOT_LINKED = 'Sign in with your password, then connect Google from your profile.';
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -124,7 +122,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $response = $this->get($this->callbackUrl($state));
 
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors(['email' => self::NOT_LINKED]);
+        $response->assertSessionHasErrors(['email' => $this->notLinkedMessage()]);
         $this->assertGuest('web');
         $this->assertNull(session('login.mfa_challenge'));
         $this->assertNull(session('login.mfa_setup_user_id'));
@@ -247,7 +245,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $response = $this->get($this->callbackUrl($state));
 
         $response->assertRedirect(route('login'));
-        $response->assertSessionHasErrors(['email' => self::NOT_LINKED]);
+        $response->assertSessionHasErrors(['email' => $this->notLinkedMessage()]);
         $this->assertGuest('web');
         $this->assertSame($usersBefore, User::count());
     }
@@ -386,5 +384,10 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $origin = rtrim(config('app.url'), '/');
 
         return str_replace(['{origin}', '{host}'], [$origin, (string) parse_url($origin, PHP_URL_HOST)], $returnTo);
+    }
+
+    private function notLinkedMessage(): string
+    {
+        return 'Sign in with your password, then connect Google under Connected accounts at '.route('account.connections').'.';
     }
 }

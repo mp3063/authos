@@ -36,7 +36,7 @@ class SocialAuthService
     /**
      * Get the redirect URL for the given provider with state parameter
      */
-    public function getRedirectUrl(string $provider, ?string $organizationSlug = null, ?string $returnTo = null): string
+    public function getRedirectUrl(string $provider, ?string $organizationSlug = null, ?string $returnTo = null, ?int $linkUserId = null): string
     {
         // Twitter (OAuth 1.0) doesn't support stateless() or custom state parameter
         if ($provider === 'twitter') {
@@ -52,7 +52,7 @@ class SocialAuthService
         $driver = $this->addProviderScopes($driver, $provider);
 
         // Store state with organization for validation during callback
-        $state = $this->states->issue($provider, $organizationSlug, $returnTo);
+        $state = $this->states->issue($provider, $organizationSlug, $returnTo, $linkUserId);
 
         return $driver
             ->with(['state' => $state])
@@ -199,6 +199,16 @@ class SocialAuthService
     public function findLinkedUser(string $provider): ?User
     {
         return $this->identities->linkedUser($provider, $this->receiveProviderUser($provider)[0]);
+    }
+
+    /**
+     * @return array{SocialiteUser, ?User}
+     */
+    public function receiveLinkIdentity(string $provider): array
+    {
+        [$socialUser] = $this->receiveProviderUser($provider);
+
+        return [$socialUser, $this->identities->linkedUser($provider, $socialUser)];
     }
 
     public function connectProvider(User $user, string $provider, SocialiteUser $socialUser): User

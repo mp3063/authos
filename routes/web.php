@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\OpenIdController;
 use App\Http\Controllers\Api\SocialAuthController;
+use App\Http\Controllers\Web\Account\ConnectionsController;
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Auth\MfaChallengeController;
 use App\Http\Controllers\Web\Auth\MfaSetupController;
@@ -32,6 +33,12 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+Route::middleware('auth')->prefix('account/connections')->name('account.connections')->group(function () {
+    Route::get('/', [ConnectionsController::class, 'index']);
+    Route::post('/{provider}', [ConnectionsController::class, 'connect'])->middleware('throttle:oauth')->name('.connect');
+    Route::delete('/{provider}', [ConnectionsController::class, 'disconnect'])->name('.disconnect');
+});
 
 Route::match(['get', 'post'], '/oauth/logout', EndSessionController::class)->name('oidc.logout');
 Route::post('/oauth/logout/confirm', [EndSessionController::class, 'confirm'])->name('oidc.logout.confirm');

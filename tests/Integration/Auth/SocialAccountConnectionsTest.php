@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Integration\Auth;
+
+use App\Models\SocialAccount;
+use App\Models\User;
+use Illuminate\Support\Facades\Config;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\FakesSocialiteUsers;
+use Tests\Integration\IntegrationTestCase;
+
+class SocialAccountConnectionsTest extends IntegrationTestCase
+{
+    use FakesSocialiteUsers;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        foreach (['google', 'github'] as $provider) {
+            Config::set("services.{$provider}", ['client_id' => "{$provider}-client", 'client_secret' => 'secret', 'redirect' => "http://localhost/auth/social/{$provider}/callback"]);
+        }
+    }
+
+    #[Test]
+    public function it_sends_a_guest_to_sign_in(): void
+    {
+        $this->get('/account/connections')->assertRedirect(route('login'));
+    }
+
+    #[Test]
+    public function it_lists_connected_and_available_providers(): void
+    {
+        $user = User::factory()->create();
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-1', 'email' => $user->email]);
+
+        $this->actingAs($user, 'web')->get('/account/connections')
+            ->assertOk()
+            ->assertSeeInOrder(['Google', 'Disconnect'])
+            ->assertSeeInOrder(['GitHub', 'Connect']);
+    }
+
+    #[Test]
+    public function it_links_a_provider_to_the_signed_in_user(): void
+    {
+        $user = User::factory()->create();
+        $state = $this->beginLink($user, 'github');
+        $this->signInThroughFakedSocialiteAs('github', 'github-42', 'someone-else@example.com');
+
+        $this->get('/auth/social/github/callback?state='.$state)
+            ->assertRedirect('/account/connections')
+            ->assertSessionHas('status', 'GitHub is now connected.');
+
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-42']);
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    #[Test]
+    public function it_refuses_to_link_an_identity_owned_by_another_user(): void
+    {
+        $owner = User::factory()->create();
+        SocialAccount::create(['user_id' => $owner->id, 'provider' => 'github', 'provider_id' => 'github-42', 'email' => $owner->email]);
+        $user = User::factory()->create();
+        $state = $this->beginLink($user, 'github');
+        $this->signInThroughFakedSocialiteAs('github', 'github-42', $owner->email);
+
+        $this->get('/auth/social/github/callback?state='.$state)
+            ->assertRedirect('/account/connections')
+            ->assertSessionHasErrors(['provider' => 'This GitHub account is already connected to another user.']);
+
+        $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id, 'provider' => 'github']);
+        $this->assertAuthenticatedAs($user, 'web');
+    }
+
+    #[Test]
+    public function it_refuses_a_link_state_from_another_session(): void
+    {
+        $user = User::factory()->create();
+        $state = $this->beginLink($user, 'github');
+        $this->flushSession();
+        $this->signInThroughFakedSocialiteAs('github', 'github-42', 'someone-else@example.com');
+
+        $this->actingAs($user, 'web')->get('/auth/social/github/callback?state='.$state)->assertRedirect('/account/connections');
+
+        $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id, 'provider' => 'github']);
+    }
+
+    #[Test]
+    public function it_disconnects_a_provider(): void
+    {
+        $user = User::factory()->create();
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-1', 'email' => $user->email]);
+
+        $this->actingAs($user, 'web')->delete('/account/connections/google')
+            ->assertRedirect('/account/connections')
+            ->assertSessionHas('status', 'Google is no longer connected.');
+
+        $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id, 'provider' => 'google']);
+    }
+
+    #[Test]
+    public function it_links_to_the_page_from_the_panel_user_menu(): void
+    {
+        $owner = $this->createUser([], 'Organization Owner', 'web');
+
+        $this->actingAs($owner, 'web')->get('/admin')
+            ->assertOk()
+            ->assertSee('Connected accounts')
+            ->assertSee(route('account.connections'), false);
+    }
+
+    #[Test]
+    public function api_link_endpoint_is_retired(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user, 'api')->postJson('/api/v1/auth/social/link', ['provider' => 'github', 'provider_code' => 'code'])
+            ->assertStatus(410)
+            ->assertJson(['error' => 'endpoint_retired']);
+    }
+
+    private function beginLink(User $user, string $provider): string
+    {
+        $response = $this->actingAs($user, 'web')->post("/account/connections/{$provider}");
+        $response->assertRedirect();
+        parse_str((string) parse_url((string) $response->headers->get('Location'), PHP_URL_QUERY), $query);
+        $this->assertIsString($query['state'] ?? null);
+
+        return $query['state'];
+    }
+}

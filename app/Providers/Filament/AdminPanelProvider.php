@@ -10,6 +10,7 @@ use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetPermissionContext;
+use Filament\Actions\Action;
 use Filament\Forms\Components\KeyValue;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -57,6 +58,12 @@ class AdminPanelProvider extends PanelProvider
                     'info' => Color::Sky,
                 ])
                 ->brandName('AuthOS')
+                ->userMenuItems([
+                    Action::make('connectedAccounts')
+                        ->label('Connected accounts')
+                        ->icon('heroicon-o-link')
+                        ->url(fn (): string => route('account.connections')),
+                ])
                 ->viteTheme('resources/css/filament/admin/theme.css')
                 ->pages([
                     Dashboard::class,

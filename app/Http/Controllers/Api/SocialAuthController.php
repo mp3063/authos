@@ -18,8 +18,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
-use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthController extends BaseController
@@ -286,6 +286,11 @@ class SocialAuthController extends BaseController
     {
         $state = $request->query('state');
         $returnTo = is_string($state) ? $this->socialLoginState->returnTo($state, $provider) : null;
+        $linkUserId = is_string($state) ? $this->socialLoginState->linkUserId($state, $provider) : null;
+
+        if ($linkUserId !== null) {
+            return $this->linkCallback($request, $provider, $state, $linkUserId);
+        }
 
         if ($returnTo !== null) {
             return $this->hostedCallback($request, $provider, $state, $returnTo);
@@ -380,6 +385,44 @@ class SocialAuthController extends BaseController
         }
     }
 
+    private function linkCallback(Request $request, string $provider, string $state, int $linkUserId): RedirectResponse
+    {
+        $user = Auth::guard('web')->user();
+        $name = $this->providerName($provider);
+
+        if (! $user instanceof User || $user->id !== $linkUserId || ! $this->socialLoginState->belongsToSession($request, $state)) {
+            return $this->connectionsRedirect(error: 'The connection request expired. Try again.');
+        }
+
+        try {
+            [$socialUser, $owner] = $this->socialAuthService->receiveLinkIdentity($provider);
+
+            if ($owner !== null && $owner->id !== $user->id) {
+                return $this->connectionsRedirect(error: "This {$name} account is already connected to another user.");
+            }
+
+            $this->socialAuthService->connectProvider($user, $provider, $socialUser);
+        } catch (\Exception $e) {
+            Log::error('Social account link callback failed', ['provider' => $provider, 'error' => $e->getMessage()]);
+
+            return $this->connectionsRedirect(error: "Could not connect {$name}. Try again.");
+        }
+
+        return $this->connectionsRedirect(status: "{$name} is now connected.");
+    }
+
+    private function connectionsRedirect(?string $status = null, ?string $error = null): RedirectResponse
+    {
+        $redirect = redirect()->route('account.connections');
+
+        return $error !== null ? $redirect->withErrors(['provider' => $error]) : $redirect->with('status', $status);
+    }
+
+    private function providerName(string $provider): string
+    {
+        return $this->socialAuthService->getAvailableProviders()[$provider]['name'] ?? ucfirst($provider);
+    }
+
     private function admitHostedUser(Request $request, User $user, string $provider, string $returnTo): RedirectResponse
     {
         $blockedResponse = $this->loginGate->blockedResponse($request, $user->email, null, ['provider' => $provider]);
@@ -417,9 +460,7 @@ class SocialAuthController extends BaseController
 
     private function notLinkedMessage(string $provider): string
     {
-        $name = $this->socialAuthService->getAvailableProviders()[$provider]['name'] ?? ucfirst($provider);
-
-        return "Sign in with your password, then connect {$name} from your profile.";
+        return "Sign in with your password, then connect {$this->providerName($provider)} under Connected accounts at ".route('account.connections').'.';
     }
 
     private function failWebLogin(?string $returnTo, string $error): RedirectResponse
@@ -447,70 +488,12 @@ class SocialAuthController extends BaseController
     /**
      * Link social account to existing user
      */
-    public function link(Request $request): JsonResponse
+    public function link(): JsonResponse
     {
-        try {
-            $request->validate([
-                'provider' => 'required|string|in:google,github,facebook,twitter,linkedin',
-                'provider_code' => 'required|string',
-            ]);
-
-            $user = $request->user();
-            $provider = $request->input('provider');
-
-            // Validate provider
-            if (! $this->socialAuthService->isProviderSupported($provider)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Unsupported social provider',
-                ], 400);
-            }
-
-            if (! $this->socialAuthService->isProviderEnabled($provider)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Social provider is not configured',
-                ], 400);
-            }
-
-            // Get social user from provider code
-            $socialUser = Socialite::driver($provider)->user();
-
-            // Link the social account
-            $this->socialAuthService->linkSocialAccount($user, $provider, $socialUser);
-
-            return response()->json([
-                'success' => true,
-                'data' => [
-                    'provider' => $provider,
-                    'provider_id' => $socialUser->getId(),
-                    'linked_at' => now(),
-                ],
-                'message' => 'Social account linked successfully',
-            ]);
-        } catch (InvalidStateException $e) {
-            Log::error('Invalid OAuth state during social account linking', [
-                'user_id' => $request->user()?->id,
-                'provider' => $request->input('provider', 'unknown'),
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to get user data from social provider',
-            ], 400);
-        } catch (\Exception $e) {
-            Log::error('Failed to link social account', [
-                'user_id' => $request->user()?->id,
-                'provider' => $request->input('provider', 'unknown'),
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to link social account',
-            ], 400);
-        }
+        return response()->json([
+            'error' => 'endpoint_retired',
+            'error_description' => 'Social accounts are connected by the signed-in user at '.route('account.connections').'.',
+        ], 410);
     }
 
     /**

@@ -10,7 +10,7 @@ class SocialLoginState
 {
     private const SESSION_KEY = 'social_login.state';
 
-    public function issue(string $provider, ?string $organizationSlug, ?string $returnTo): string
+    public function issue(string $provider, ?string $organizationSlug, ?string $returnTo, ?int $linkUserId = null): string
     {
         $state = bin2hex(random_bytes(32));
         $returnTo = AuthorizeReturnTo::sanitize($returnTo);
@@ -19,6 +19,7 @@ class SocialLoginState
             'provider' => $provider,
             'organization_slug' => $organizationSlug,
             'return_to' => $returnTo,
+            'link_user_id' => $linkUserId,
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ], now()->addMinutes(5));
@@ -44,6 +45,17 @@ class SocialLoginState
         }
 
         return AuthorizeReturnTo::sanitize($stateData['return_to'] ?? null);
+    }
+
+    public function linkUserId(string $state, string $provider): ?int
+    {
+        $stateData = cache()->get("oauth_state:{$state}");
+
+        if (! is_array($stateData) || ($stateData['provider'] ?? null) !== $provider) {
+            return null;
+        }
+
+        return is_int($stateData['link_user_id'] ?? null) ? $stateData['link_user_id'] : null;
     }
 
     public function belongsToSession(Request $request, string $state): bool
