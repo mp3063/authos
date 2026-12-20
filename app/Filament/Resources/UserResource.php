@@ -123,13 +123,13 @@ class UserResource extends Resource
                 Select::make('roles')
                     ->multiple()
                     ->searchable()
-                    ->options(fn (?User $record, Get $get): array => static::roleOptions($record, static::targetOrganizationId($record, $get)))
+                    ->options(fn (?User $record, Get $get): array => static::roleOptions($record, self::targetOrganizationId($record, $get)))
                     ->afterStateHydrated(fn (Select $component, ?User $record) => $component->state(
                         $record ? app(UserRoleService::class)->assignedRoleIdsInOrganization($record, $record->organization_id)->all() : []
                     ))
                     ->disabled(fn (?User $record): bool => $record !== null && ! auth()->user()->isSuperAdmin() && auth()->user()->is($record))
                     ->rule(fn (?User $record, Get $get) => function (string $attribute, mixed $value, Closure $fail) use ($record, $get): void {
-                        $organizationId = static::targetOrganizationId($record, $get);
+                        $organizationId = self::targetOrganizationId($record, $get);
 
                         if (auth()->user()->isSuperAdmin() && Role::whereKey(collect($value))->whereNotNull('organization_id')->where('organization_id', '!=', $organizationId)->exists()) {
                             $fail('These roles belong to another organization.');
