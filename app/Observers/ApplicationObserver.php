@@ -13,7 +13,7 @@ use LogicException;
 
 class ApplicationObserver
 {
-    private const array CLIENT_ATTRIBUTES = ['name', 'redirect_uris', 'is_active', 'allowed_grant_types', 'settings'];
+    private const array CLIENT_ATTRIBUTES = ['name', 'redirect_uris', 'is_active', 'allowed_grant_types', 'scopes', 'settings'];
 
     protected CacheInvalidationService $cacheInvalidationService;
 
