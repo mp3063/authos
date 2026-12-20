@@ -43,6 +43,7 @@ use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Passport;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\LinkedInOpenIdProvider;
 use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
@@ -155,6 +156,7 @@ class AppServiceProvider extends ServiceProvider
         Passport::useAccessTokenEntity(AccessToken::class);
 
         Socialite::extend('twitter', fn (): StatelessPkceTwitterProvider => Socialite::buildProvider(StatelessPkceTwitterProvider::class, config('services.twitter')));
+        Socialite::extend('linkedin', fn (): LinkedInOpenIdProvider => Socialite::buildProvider(LinkedInOpenIdProvider::class, config('services.linkedin')));
     }
 
     /**

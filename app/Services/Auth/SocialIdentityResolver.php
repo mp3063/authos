@@ -70,7 +70,7 @@ class SocialIdentityResolver
         }
 
         return match ($provider) {
-            'google' => ($socialUser->getRaw()['email_verified'] ?? null) === true,
+            'google', 'linkedin' => ($socialUser->getRaw()['email_verified'] ?? null) === true,
             'github' => true,
             default => false,
         };
