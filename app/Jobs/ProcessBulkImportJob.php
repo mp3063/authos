@@ -106,13 +106,10 @@ class ProcessBulkImportJob implements ShouldQueue
                 // Process valid records in batches
                 if (! empty($validationResult->validRecords)) {
                     Log::info("Processing {$validationResult->getValidCount()} valid records");
-                    $this->processRecords($validationResult->validRecords, $options);
+                    $this->processRecords($validationResult->validRecords, $options, $this->importJob->processed_records);
                 }
 
-                // Generate error report if there are errors
-                if ($validationResult->hasErrors()) {
-                    $service->generateErrorReport($this->importJob);
-                }
+                $service->generateErrorReport($this->importJob);
             }
 
             // Determine final status
@@ -264,6 +261,7 @@ class ProcessBulkImportJob implements ShouldQueue
                         });
                         $successfulCount++;
                     } catch (\Exception $e) {
+                        $this->importJob->addValidationError($record['row'] ?? 0, $data, [$this->failureReason($data['email'])]);
                         $failedCount++;
                         Log::warning("Failed to create user {$data['email']}: ".$e->getMessage());
                     }
@@ -297,6 +295,17 @@ class ProcessBulkImportJob implements ShouldQueue
                 ]);
             }
         }
+    }
+
+    private function failureReason(string $email): string
+    {
+        $existing = User::withTrashed()->forEmail($email)->first();
+
+        return match (true) {
+            $existing === null => 'The user could not be created.',
+            $existing->trashed() => 'This email belongs to a deleted user.',
+            default => 'A user with this email already exists.',
+        };
     }
 
     private function grantableDefaultRole(string $name): ?Role

@@ -69,7 +69,7 @@ class LdapController extends BaseController
                     'created' => $stats['created'] ?? 0,
                     'updated' => $stats['updated'] ?? 0,
                     'skipped' => $stats['skipped'] ?? 0,
-                    'failed' => $stats['failed'] ?? 0,
+                    'failed' => $stats['errors'] ?? 0,
                 ],
             ], 'LDAP user sync completed');
         } catch (Exception $e) {
