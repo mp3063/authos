@@ -54,7 +54,7 @@ class OrganizationUsersController extends BaseController
         if ($request->has('search')) {
             $search = $request->get('search');
             $query->where(function ($searchQuery) use ($search) {
-                $searchQuery->where('name', 'LIKE', "%$search%")
+                $searchQuery->whereLike('name', "%$search%")
                     ->orWhereLike('email', "%$search%");
             });
         }
@@ -118,10 +118,7 @@ class OrganizationUsersController extends BaseController
 
         if ($request->has('search')) {
             $search = $request->get('search');
-            $query->where(function ($searchQuery) use ($search) {
-                $searchQuery->where('name', 'LIKE', "%$search%")
-                    ->orWhere('description', 'LIKE', "%$search%");
-            });
+            $query->whereLike('name', "%$search%");
         }
 
         if ($request->has('filter.is_active')) {

@@ -56,9 +56,9 @@ class WebhookController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($searchQuery) use ($search) {
-                $searchQuery->where('name', 'LIKE', "%$search%")
-                    ->orWhere('url', 'LIKE', "%$search%")
-                    ->orWhere('description', 'LIKE', "%$search%");
+                $searchQuery->whereLike('name', "%$search%")
+                    ->orWhereLike('url', "%$search%")
+                    ->orWhereLike('description', "%$search%");
             });
         }
 

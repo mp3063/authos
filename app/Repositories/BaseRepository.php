@@ -154,7 +154,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
         $query->where(function ($subQuery) use ($search, $fields) {
             foreach ($fields as $field) {
-                $subQuery->orWhere($field, 'ILIKE', "%{$search}%");
+                $subQuery->orWhereLike($field, "%{$search}%");
             }
         });
     }
