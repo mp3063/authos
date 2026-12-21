@@ -72,6 +72,7 @@ class WebSignIn
         $request->session()->forget('login.mfa_setup_begun');
         $request->session()->put([
             'login.mfa_setup_user_id' => $user->id,
+            'login.mfa_setup_session_version' => $user->currentSessionVersion(),
             'login.mfa_setup_expires_at' => now()->addMinutes(self::MFA_SETUP_MINUTES)->timestamp,
             'login.mfa_setup_attempts' => 0,
             'login.remember' => $remember,

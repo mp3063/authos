@@ -34,6 +34,10 @@ class MfaSetupController extends Controller
             return redirect()->route('login');
         }
 
+        if ($user->isDeactivated()) {
+            return $this->refuseDeactivated($request);
+        }
+
         $enrollment = $request->session()->get('login.mfa_setup_begun') ? $this->enrollment->pending($user) : null;
 
         if ($enrollment === null) {
@@ -61,6 +65,10 @@ class MfaSetupController extends Controller
             $this->forgetSetup($request);
 
             return redirect()->route('login')->withErrors(['email' => 'Your sign-in has expired. Please sign in again.']);
+        }
+
+        if ($user->isDeactivated()) {
+            return $this->refuseDeactivated($request);
         }
 
         $recoveryCodes = $this->enrollment->confirm($user, $validated['code']);
@@ -100,13 +108,27 @@ class MfaSetupController extends Controller
 
         $user = User::find($request->session()->get('login.mfa_setup_user_id'));
 
-        return $user?->mustSetUpMfa() ? $user : null;
+        if ($user === null || ! $user->mustSetUpMfa()) {
+            return null;
+        }
+
+        $isCurrent = $user->session_version === (int) $request->session()->get('login.mfa_setup_session_version');
+
+        return $isCurrent || $user->isDeactivated() ? $user : null;
+    }
+
+    private function refuseDeactivated(Request $request): RedirectResponse
+    {
+        $this->forgetSetup($request);
+
+        return redirect()->route('login')->withErrors(['email' => WebSignIn::DEACTIVATED_MESSAGE]);
     }
 
     private function forgetSetup(Request $request): void
     {
         $request->session()->forget([
             'login.mfa_setup_user_id',
+            'login.mfa_setup_session_version',
             'login.mfa_setup_begun',
             'login.mfa_setup_expires_at',
             'login.mfa_setup_attempts',

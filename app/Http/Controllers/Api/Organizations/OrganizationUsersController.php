@@ -54,7 +54,7 @@ class OrganizationUsersController extends BaseController
         if ($request->has('search')) {
             $search = $request->get('search');
             $query->where(function ($searchQuery) use ($search) {
-                $searchQuery->where('name', 'LIKE', "%$search%")
+                $searchQuery->whereLike('name', "%$search%")
                     ->orWhereLike('email', "%$search%");
             });
         }
@@ -118,10 +118,7 @@ class OrganizationUsersController extends BaseController
 
         if ($request->has('search')) {
             $search = $request->get('search');
-            $query->where(function ($searchQuery) use ($search) {
-                $searchQuery->where('name', 'LIKE', "%$search%")
-                    ->orWhere('description', 'LIKE', "%$search%");
-            });
+            $query->whereLike('name', "%$search%");
         }
 
         if ($request->has('filter.is_active')) {
@@ -189,10 +186,6 @@ class OrganizationUsersController extends BaseController
         /** @var Application $application */
         $application = Application::where('organization_id', $organization->id)->findOrFail($applicationId);
 
-        if (! $user->applications()->where('application_id', $application->id)->exists()) {
-            return $this->errorResponse('User does not have access to this application');
-        }
-
         $result = $this->userService->revokeApplicationAccess($user, $application->id);
 
         if ($result) {
@@ -202,6 +195,6 @@ class OrganizationUsersController extends BaseController
             );
         }
 
-        return $this->errorResponse('Failed to revoke user access from application');
+        return $this->errorResponse('User does not have access to this application');
     }
 }

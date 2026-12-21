@@ -49,7 +49,7 @@ class ApplicationRepository extends BaseRepository implements ApplicationReposit
         }
 
         if (isset($filters['search'])) {
-            $query->where('name', 'like', '%'.$filters['search'].'%');
+            $query->whereLike('name', '%'.$filters['search'].'%');
         }
 
         if (isset($filters['grant_type'])) {
@@ -129,7 +129,7 @@ class ApplicationRepository extends BaseRepository implements ApplicationReposit
     {
         return $this->model
             ->where('organization_id', $organization->id)
-            ->where('name', 'like', '%'.$query.'%')
+            ->whereLike('name', '%'.$query.'%')
             ->limit($limit)
             ->get();
     }

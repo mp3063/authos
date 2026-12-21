@@ -6,12 +6,16 @@ namespace App\Services\Auth0\Migration\Importers;
 
 use App\Models\CustomRole;
 use App\Models\Organization;
+use App\Models\Role;
 use App\Services\Auth0\DTOs\Auth0RoleDTO;
 use App\Services\Auth0\Migration\ImportResult;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class RoleImporter
 {
+    private const array ACTIONS = ['read', 'create', 'update', 'delete', 'write', 'manage', 'assign', 'export'];
+
     public function __construct(
         private ?Organization $defaultOrganization = null,
     ) {}
@@ -72,15 +76,6 @@ class RoleImporter
                 'organization_id' => $this->getOrganizationId(),
             ]);
 
-            // Store Auth0 metadata
-            $role->update([
-                'metadata' => [
-                    'auth0_role_id' => $auth0Role->id,
-                    'imported_from_auth0' => true,
-                    'imported_at' => now()->toIso8601String(),
-                ],
-            ]);
-
             // Import permissions
             $this->importPermissions($role, $auth0Role);
 
@@ -99,7 +94,7 @@ class RoleImporter
     }
 
     /**
-     * Map an Auth0 permission such as "users:read" to our permission names
+     * Map an Auth0 permission such as "read:users" or "users:read" to our permission names
      *
      * @return array<int, string>
      */
@@ -107,11 +102,14 @@ class RoleImporter
     {
         [$resource, $action] = [...explode(':', $auth0Permission, 2), ''];
 
+        if (in_array($resource, self::ACTIONS, true)) {
+            [$resource, $action] = [$action, $resource];
+        }
+
         return match ($action) {
-            'read', 'create', 'update', 'delete' => ["{$resource}.{$action}"],
             'write' => ["{$resource}.create"],
             'manage' => ["{$resource}.create", "{$resource}.read", "{$resource}.update", "{$resource}.delete"],
-            default => [],
+            default => ["{$resource}.{$action}"],
         };
     }
 
@@ -120,17 +118,12 @@ class RoleImporter
      */
     private function roleExists(string $name): bool
     {
-        // Check custom roles
-        if (CustomRole::where('name', $name)->exists()) {
-            return true;
-        }
+        $organizationId = $this->getOrganizationId();
 
-        // Check Spatie roles
-        if (config('permission.models.role')::where('name', $name)->exists()) {
-            return true;
-        }
-
-        return false;
+        return CustomRole::withTrashed()->where('name', $name)->where('organization_id', $organizationId)->exists()
+            || Role::where('name', $name)
+                ->where(fn (Builder $query): Builder => $query->whereNull('organization_id')->orWhere('organization_id', $organizationId))
+                ->exists();
     }
 
     /**

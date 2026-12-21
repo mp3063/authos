@@ -81,6 +81,11 @@
             "@php artisan config:clear --ansi",
             "@php artisan test --testsuite=Feature"
         ],
+        "test:pgsql": [
+            "@php artisan config:clear --ansi",
+            "Composer\\Config::disableProcessTimeout",
+            "./run-tests-pgsql.sh"
+        ],
         "test:coverage": [
             "@php artisan config:clear --ansi",
             "XDEBUG_MODE=coverage ./vendor/bin/phpunit --coverage-text --coverage-clover=coverage/clover.xml --coverage-html=coverage/html"

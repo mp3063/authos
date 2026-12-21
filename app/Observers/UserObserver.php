@@ -18,6 +18,13 @@ class UserObserver
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
 
+    public function saving(User $user): void
+    {
+        if ($user->mfa_setup_required && $user->hasMfaEnabled()) {
+            $user->mfa_setup_required = false;
+        }
+    }
+
     /**
      * Handle the User "created" event.
      */
@@ -56,6 +63,10 @@ class UserObserver
 
         if ($user->wasChanged('is_active') && ! $user->is_active) {
             $this->mfaEnforcementRevoker->revokeAllForUser($user);
+        }
+
+        if ($user->wasChanged('password')) {
+            $this->mfaEnforcementRevoker->revokeAfterPasswordChange($user);
         }
 
         // If permissions-related fields changed, invalidate permission caches

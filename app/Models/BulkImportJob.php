@@ -7,6 +7,7 @@ use App\Traits\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 
 class BulkImportJob extends Model
@@ -102,7 +103,7 @@ class BulkImportJob extends Model
 
         $currentErrors[] = [
             'row' => $row,
-            'data' => $data,
+            'data' => Arr::except($data, ['password']),
             'errors' => $errors,
             'timestamp' => now()->toDateTimeString(),
         ];

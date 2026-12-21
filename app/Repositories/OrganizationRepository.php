@@ -45,9 +45,8 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
 
         if (isset($filters['search'])) {
             $query->where(function (Builder $subQuery) use ($filters) {
-                $subQuery->where('name', 'like', '%'.$filters['search'].'%')
-                    ->orWhere('slug', 'like', '%'.$filters['search'].'%')
-                    ->orWhere('domain', 'like', '%'.$filters['search'].'%');
+                $subQuery->whereLike('name', '%'.$filters['search'].'%')
+                    ->orWhereLike('slug', '%'.$filters['search'].'%');
             });
         }
 
@@ -95,15 +94,14 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
     }
 
     /**
-     * Search organizations by name or domain
+     * Search organizations by name or slug
      */
     public function searchOrganizations(string $query, int $limit = 10): Collection
     {
         return $this->model
             ->where(function (Builder $subQuery) use ($query) {
-                $subQuery->where('name', 'like', '%'.$query.'%')
-                    ->orWhere('slug', 'like', '%'.$query.'%')
-                    ->orWhere('domain', 'like', '%'.$query.'%');
+                $subQuery->whereLike('name', '%'.$query.'%')
+                    ->orWhereLike('slug', '%'.$query.'%');
             })
             ->limit($limit)
             ->get();
@@ -178,16 +176,6 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
     }
 
     /**
-     * Get organizations by domain
-     */
-    public function getByDomain(string $domain): Collection
-    {
-        return $this->model
-            ->where('domain', $domain)
-            ->get();
-    }
-
-    /**
      * Check if slug is available
      */
     public function isSlugAvailable(string $slug, ?int $excludeId = null): bool
@@ -215,9 +203,9 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
         // Apply search (using LIKE for SQLite compatibility)
         if ($search) {
             $query->where(function ($subQuery) use ($search) {
-                $subQuery->where('name', 'LIKE', "%{$search}%")
-                    ->orWhere('slug', 'LIKE', "%{$search}%")
-                    ->orWhere('description', 'LIKE', "%{$search}%");
+                $subQuery->whereLike('name', "%{$search}%")
+                    ->orWhereLike('slug', "%{$search}%")
+                    ->orWhereLike('description', "%{$search}%");
             });
         }
 

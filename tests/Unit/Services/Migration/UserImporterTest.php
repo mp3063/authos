@@ -137,7 +137,7 @@ class UserImporterTest extends TestCase
         $this->assertEquals('github-456', $githubAccount->provider_id);
     }
 
-    public function test_migrates_mfa_settings(): void
+    public function test_a_user_with_auth0_mfa_must_enroll_again(): void
     {
         $auth0User = Auth0UserDTO::fromArray([
             'user_id' => 'auth0|123456',
@@ -156,10 +156,10 @@ class UserImporterTest extends TestCase
 
         $user = User::where('email', 'user@example.com')->first();
         $this->assertNotNull($user);
-        $this->assertTrue($user->mfa_enabled);
-        $this->assertNotNull($user->mfa_secret);
-        $this->assertNotNull($user->two_factor_recovery_codes);
-        $this->assertTrue($user->profile['mfa_requires_setup'] ?? false);
+        $this->assertFalse($user->hasMfaEnabled());
+        $this->assertNull($user->two_factor_secret);
+        $this->assertTrue($user->mustSetUpMfa());
+        $this->assertTrue($user->profile['mfa_migrated_from_auth0']);
     }
 
     public function test_preserves_email_verification_status(): void

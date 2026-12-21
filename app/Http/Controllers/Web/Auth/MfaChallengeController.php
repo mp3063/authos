@@ -44,7 +44,7 @@ class MfaChallengeController extends Controller
         ]);
 
         $challenge = $this->pendingChallenge($request);
-        $user = $challenge === null ? null : User::find($challenge['user_id']);
+        $user = $challenge === null ? null : $this->challenges->user($challenge);
 
         if ($user === null) {
             return $this->restart($request, 'Your sign-in has expired. Please sign in again.');

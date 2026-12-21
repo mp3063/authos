@@ -90,7 +90,7 @@ class UserController extends BaseController
         }
 
         $query->where(function ($searchQuery) use ($search) {
-            $searchQuery->where('name', 'LIKE', "%{$search}%")
+            $searchQuery->whereLike('name', "%{$search}%")
                 ->orWhereLike('email', "%{$search}%");
         });
     }

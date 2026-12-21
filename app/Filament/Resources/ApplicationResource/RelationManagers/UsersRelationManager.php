@@ -101,6 +101,7 @@ class UsersRelationManager extends RelationManager
             ->recordActions([
                 DetachAction::make()
                     ->label('Revoke access')
+                    ->using(fn (User $record): bool => (bool) $record->applications()->detach($this->getOwnerRecord()))
                     ->authorize(fn (User $record): bool => Gate::allows('update', $this->getOwnerRecord()) && Gate::allows('delete', $this->userApplicationFor($record)))
                     ->requiresConfirmation(),
             ])

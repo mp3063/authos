@@ -10,7 +10,9 @@ use App\Filament\Resources\OrganizationResource\Pages\EditOrganization;
 use App\Filament\Resources\OrganizationResource\RelationManagers\ApplicationsRelationManager;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
+use App\Models\Organization;
 use App\Models\User;
+use App\Services\OAuth\ApplicationOrigins;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
@@ -355,7 +357,6 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
         $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)
             ->assertUnauthorized()
             ->assertJsonPath('error', 'invalid_client');
-        $this->assertFalse($application->fresh()->is_active);
         $this->assertTrue(Client::find($application->client_id)->revoked);
     }
 
@@ -408,6 +409,25 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
         $application->refresh()->update(['is_active' => true]);
 
         $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)->assertOk();
+    }
+
+    #[Test]
+    public function it_brings_the_applications_back_with_their_organization(): void
+    {
+        $active = Application::factory()->withGrantTypes(['client_credentials'])->create(['allowed_origins' => ['https://active.example.com']]);
+        $inactive = Application::factory()->withGrantTypes(['client_credentials'])->create(['organization_id' => $active->organization_id, 'is_active' => false]);
+        $this->assertContains('https://active.example.com', app(ApplicationOrigins::class)->all());
+
+        $active->organization->delete();
+
+        $this->requestClientCredentialsToken($active->client_id, $active->plainSecret)->assertUnauthorized();
+        $this->assertNotContains('https://active.example.com', app(ApplicationOrigins::class)->all());
+
+        Organization::withTrashed()->findOrFail($active->organization_id)->restore();
+
+        $this->requestClientCredentialsToken($active->client_id, $active->plainSecret)->assertOk();
+        $this->assertContains('https://active.example.com', app(ApplicationOrigins::class)->all());
+        $this->requestClientCredentialsToken($inactive->client_id, $inactive->plainSecret)->assertUnauthorized();
     }
 
     private function apiAdmin(): User

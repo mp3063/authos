@@ -5,11 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedApplications;
 use App\Models\User;
+use App\Models\UserApplication;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Validation\Rule;
-use Laravel\Passport\Token;
 
 class ApplicationUserController extends BaseController
 {
@@ -86,6 +86,8 @@ class ApplicationUserController extends BaseController
         $application = $this->findApplicationWithOrgScope($id, 'update');
         $user = User::where('organization_id', $application->organization_id)->findOrFail($userId);
 
+        UserApplication::revokeTokens($user->id, [$application->id]);
+
         if (! $application->users()->where('user_id', $user->id)->exists()) {
             return response()->json([
                 'error' => 'resource_not_found',
@@ -94,11 +96,6 @@ class ApplicationUserController extends BaseController
         }
 
         $application->users()->detach($user->id);
-
-        // Revoke user's tokens for this application
-        Token::where('client_id', $application->passport_client_id)
-            ->where('user_id', $user->id)
-            ->delete();
 
         return response()->json([], 204);
     }

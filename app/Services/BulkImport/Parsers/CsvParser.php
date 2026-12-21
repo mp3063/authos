@@ -2,6 +2,7 @@
 
 namespace App\Services\BulkImport\Parsers;
 
+use App\Exports\SpreadsheetText;
 use App\Services\BulkImport\Contracts\FileParserInterface;
 use Generator;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +29,7 @@ class CsvParser implements FileParserInterface
 
         try {
             // Read header row
-            $headers = fgetcsv($handle);
+            $headers = fgetcsv($handle, escape: '');
             if ($headers === false) {
                 throw new RuntimeException('Unable to read CSV headers');
             }
@@ -39,7 +40,7 @@ class CsvParser implements FileParserInterface
             $rowNumber = 1; // Start at 1 for data rows (header is row 0)
 
             // Read and yield each data row
-            while (($row = fgetcsv($handle)) !== false) {
+            while (($row = fgetcsv($handle, escape: '')) !== false) {
                 $rowNumber++;
 
                 // Skip empty rows
@@ -87,11 +88,11 @@ class CsvParser implements FileParserInterface
         try {
             // Write header row
             $headers = array_keys($records[0]);
-            fputcsv($handle, $headers);
+            fputcsv($handle, $headers, escape: '');
 
             // Write data rows
             foreach ($records as $record) {
-                fputcsv($handle, $record);
+                fputcsv($handle, SpreadsheetText::escapeRow($record), escape: '');
             }
         } finally {
             fclose($handle);

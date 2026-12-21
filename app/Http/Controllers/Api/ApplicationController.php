@@ -58,8 +58,8 @@ class ApplicationController extends BaseController
         if ($request->has('search')) {
             $search = $request->search;
             $query->where(function ($searchQuery) use ($search) {
-                $searchQuery->where('name', 'LIKE', "%$search%")
-                    ->orWhere('client_id', 'LIKE', "%$search%");
+                $searchQuery->whereLike('name', "%$search%")
+                    ->orWhereLike('client_id', "%$search%");
             });
         }
 

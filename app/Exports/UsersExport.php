@@ -96,7 +96,7 @@ class UsersExport implements FromCollection, WithHeadings, WithMapping, WithStyl
             $row[] = $user->password_changed_at ? $user->password_changed_at->format('Y-m-d H:i:s') : 'Never';
         }
 
-        return $row;
+        return SpreadsheetText::escapeRow($row);
     }
 
     #[Override]

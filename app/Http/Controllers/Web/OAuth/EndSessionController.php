@@ -72,7 +72,7 @@ class EndSessionController extends Controller
     {
         $this->signOut($request, $application?->client_id);
 
-        $redirectUri = $application?->is_active ? $this->registeredRedirectUri($request, $application) : null;
+        $redirectUri = $application?->is_active && $application->organization !== null ? $this->registeredRedirectUri($request, $application) : null;
 
         if ($redirectUri === null) {
             return response()->view('auth.signed-out');

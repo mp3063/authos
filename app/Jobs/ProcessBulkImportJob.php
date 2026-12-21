@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Exports\SpreadsheetText;
 use App\Models\BulkImportJob;
 use App\Models\Role;
 use App\Models\User;
@@ -66,6 +67,13 @@ class ProcessBulkImportJob implements ShouldQueue
                     throw new RuntimeException('BulkImportService is required for file-based imports');
                 }
 
+                $this->importJob->update([
+                    'errors' => null,
+                    'processed_records' => 0,
+                    'successful_records' => 0,
+                    'failed_records' => 0,
+                ]);
+
                 // Get parser
                 $parser = $service->getParser($this->importJob->file_format);
 
@@ -106,21 +114,18 @@ class ProcessBulkImportJob implements ShouldQueue
                 // Process valid records in batches
                 if (! empty($validationResult->validRecords)) {
                     Log::info("Processing {$validationResult->getValidCount()} valid records");
-                    $this->processRecords($validationResult->validRecords, $options);
+                    $this->processRecords($validationResult->validRecords, $options, $this->importJob->processed_records);
                 }
 
-                // Generate error report if there are errors
-                if ($validationResult->hasErrors()) {
-                    $service->generateErrorReport($this->importJob);
-                }
+                $service->generateErrorReport($this->importJob);
             }
 
             // Determine final status
             $this->importJob->refresh();
+            $this->importJob->markAsCompleted();
+
             if ($this->importJob->failed_records > 0) {
                 $this->importJob->update(['status' => BulkImportJob::STATUS_COMPLETED_WITH_ERRORS]);
-            } else {
-                $this->importJob->markAsCompleted();
             }
 
             Log::info("Completed bulk import job {$this->importJob->id}");
@@ -194,15 +199,20 @@ class ProcessBulkImportJob implements ShouldQueue
      */
     private function generateSimpleErrorReport(array $invalidRecords): void
     {
-        $content = "Row,Email,Error\n";
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Row', 'Email', 'Error'], escape: '');
+
         foreach ($invalidRecords as $record) {
-            $content .= sprintf(
-                "%d,%s,%s\n",
+            fputcsv($handle, SpreadsheetText::escapeRow([
                 $record['row'],
                 $record['data']['email'] ?? 'N/A',
-                implode('; ', $record['errors'])
-            );
+                implode('; ', $record['errors']),
+            ]), escape: '');
         }
+
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
 
         $fileName = 'errors/import_'.$this->importJob->id.'_errors.csv';
         Storage::put($fileName, $content);
@@ -264,6 +274,7 @@ class ProcessBulkImportJob implements ShouldQueue
                         });
                         $successfulCount++;
                     } catch (\Exception $e) {
+                        $this->importJob->addValidationError($record['row'] ?? 0, $data, [$this->failureReason($data['email'])]);
                         $failedCount++;
                         Log::warning("Failed to create user {$data['email']}: ".$e->getMessage());
                     }
@@ -297,6 +308,17 @@ class ProcessBulkImportJob implements ShouldQueue
                 ]);
             }
         }
+    }
+
+    private function failureReason(string $email): string
+    {
+        $existing = User::withTrashed()->forEmail($email)->first();
+
+        return match (true) {
+            $existing === null => 'The user could not be created.',
+            $existing->trashed() => 'This email belongs to a deleted user.',
+            default => 'A user with this email already exists.',
+        };
     }
 
     private function grantableDefaultRole(string $name): ?Role

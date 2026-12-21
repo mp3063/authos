@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Integration\BulkOperations;
+
+use App\Jobs\ProcessBulkImportJob;
+use App\Models\BulkImportJob;
+use App\Models\Organization;
+use App\Models\User;
+use App\Services\BulkImport\BulkImportService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\IntegrationTestCase;
+
+class BulkImportFailureReasonsTest extends IntegrationTestCase
+{
+    private Organization $organization;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+        Validator::fakeDnsLookups();
+        $this->organization = Organization::factory()->create();
+    }
+
+    #[Test]
+    public function it_gives_a_reason_for_every_user_it_could_not_create(): void
+    {
+        User::factory()->create(['email' => 'taken@example.com']);
+        User::factory()->create(['email' => 'deleted@example.com', 'organization_id' => $this->organization->id])->delete();
+
+        $job = $this->import(['fresh@example.com', 'taken@example.com', 'deleted@example.com']);
+
+        $this->assertSame(BulkImportJob::STATUS_COMPLETED_WITH_ERRORS, $job->status);
+        $this->assertSame([1, 2, 3], [$job->successful_records, $job->failed_records, $job->processed_records]);
+        $this->assertSame([
+            'taken@example.com' => ['A user with this email already exists.'],
+            'deleted@example.com' => ['This email belongs to a deleted user.'],
+        ], array_column(array_map(fn (array $error): array => ['email' => $error['data']['email'], 'errors' => $error['errors']], $job->errors), 'errors', 'email'));
+        $this->assertStringNotContainsString('Password123!', (string) json_encode($job->getAttributes()));
+        $this->assertStringContainsString('This email belongs to a deleted user.', (string) Storage::get($job->error_file_path));
+    }
+
+    #[Test]
+    public function it_imports_every_valid_row_next_to_invalid_ones(): void
+    {
+        $job = $this->import(['not-an-email', 'also-wrong', 'first@example.com', 'second@example.com', 'third@example.com']);
+
+        $this->assertSame(3, User::where('organization_id', $this->organization->id)->count());
+        $this->assertSame([3, 2, 5], [$job->successful_records, $job->failed_records, $job->processed_records]);
+        $this->assertStringNotContainsString('Password123!', (string) json_encode($job->getAttributes()));
+    }
+
+    #[Test]
+    public function it_completes_on_a_retry_after_a_failed_attempt(): void
+    {
+        $job = $this->import(['first@example.com', 'second@example.com'], run: false);
+        $csv = Storage::get('imports/users.csv');
+        Storage::delete('imports/users.csv');
+        $this->assertThrows(fn () => (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class)));
+        Storage::put('imports/users.csv', $csv);
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $job->refresh();
+        $this->assertSame(BulkImportJob::STATUS_COMPLETED, $job->status);
+        $this->assertSame([2, 0, 2], [$job->successful_records, $job->failed_records, $job->processed_records]);
+    }
+
+    #[Test]
+    public function it_records_when_an_import_with_errors_finished(): void
+    {
+        $job = $this->import(['not-an-email', 'first@example.com']);
+
+        $this->assertNotNull($job->completed_at);
+        $this->assertNotNull($job->processing_time);
+    }
+
+    #[Test]
+    public function it_writes_rejected_text_as_text_in_the_report(): void
+    {
+        $job = $this->import([]);
+        $job->update(['records' => [['email' => 'x,=1+1', 'name' => 'Wrong']], 'errors' => null]);
+
+        (new ProcessBulkImportJob($job))->handle();
+
+        $rows = IOFactory::load(Storage::path($job->fresh()->error_file_path))->getActiveSheet()->toArray(calculateFormulas: false);
+        $this->assertSame([['Row', 'Email', 'Error'], ['1', 'x,=1+1', 'Invalid email address']], $rows);
+    }
+
+    /**
+     * @param  array<int, string>  $emails
+     */
+    private function import(array $emails, bool $run = true): BulkImportJob
+    {
+        Storage::put('imports/users.csv', "email,name,password\n".implode("\n", array_map(fn (string $email): string => "{$email},Imported User,Password123!", $emails)));
+        $job = BulkImportJob::factory()->create([
+            'organization_id' => $this->organization->id,
+            'type' => 'import',
+            'file_format' => 'csv',
+            'file_path' => 'imports/users.csv',
+            'status' => BulkImportJob::STATUS_PENDING,
+            'options' => ['skip_invalid' => true, 'organization_id' => $this->organization->id],
+            'records' => null,
+            'errors' => null,
+            'total_records' => 0,
+            'processed_records' => 0,
+            'successful_records' => 0,
+            'failed_records' => 0,
+        ]);
+
+        if ($run) {
+            (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+        }
+
+        return $job->fresh();
+    }
+}

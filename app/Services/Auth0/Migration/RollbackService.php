@@ -53,10 +53,7 @@ class RollbackService
             return;
         }
 
-        // Delete users imported from Auth0
-        User::whereIn('id', $userIds)
-            ->whereJsonContains('metadata->imported_from_auth0', true)
-            ->delete();
+        User::withTrashed()->whereIn('id', $userIds)->where('profile->imported_from_auth0', true)->get()->each(fn (User $user) => $user->forceDelete());
     }
 
     /**
@@ -70,12 +67,7 @@ class RollbackService
             return;
         }
 
-        // Delete applications imported from Auth0
-        Application::whereIn('id', $applicationIds)
-            ->whereNotNull('settings->auth0')
-            ->get()
-            ->each
-            ->delete();
+        Application::whereIn('id', $applicationIds)->whereNotNull('settings->auth0')->get()->each(fn (Application $application) => $application->delete());
     }
 
     /**
@@ -89,10 +81,7 @@ class RollbackService
             return;
         }
 
-        // Delete roles imported from Auth0
-        CustomRole::whereIn('id', $roleIds)
-            ->whereJsonContains('metadata->imported_from_auth0', true)
-            ->delete();
+        CustomRole::withTrashed()->whereIn('id', $roleIds)->get()->each(fn (CustomRole $role) => $role->forceDelete());
     }
 
     /**
@@ -106,10 +95,7 @@ class RollbackService
             return;
         }
 
-        // Delete organizations imported from Auth0
-        Organization::whereIn('id', $organizationIds)
-            ->whereJsonContains('metadata->imported_from_auth0', true)
-            ->delete();
+        Organization::withTrashed()->whereIn('id', $organizationIds)->whereNotNull('settings->auth0')->get()->each(fn (Organization $organization) => $organization->forceDelete());
     }
 
     /**

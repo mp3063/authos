@@ -37,7 +37,7 @@ interface OrganizationRepositoryInterface extends BaseRepositoryInterface
     public function getOrganizationsCreatedBetween(string $startDate, string $endDate): Collection;
 
     /**
-     * Search organizations by name or domain
+     * Search organizations by name or slug
      */
     public function searchOrganizations(string $query, int $limit = 10): Collection;
 
@@ -55,11 +55,6 @@ interface OrganizationRepositoryInterface extends BaseRepositoryInterface
      * Update organization settings
      */
     public function updateSettings(Organization $organization, array $settings): Organization;
-
-    /**
-     * Get organizations by domain
-     */
-    public function getByDomain(string $domain): Collection;
 
     /**
      * Check if slug is available

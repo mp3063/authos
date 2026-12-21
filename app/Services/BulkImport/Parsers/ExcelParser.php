@@ -2,6 +2,7 @@
 
 namespace App\Services\BulkImport\Parsers;
 
+use App\Exports\SpreadsheetText;
 use App\Services\BulkImport\Contracts\FileParserInterface;
 use Generator;
 use Illuminate\Http\UploadedFile;
@@ -107,7 +108,7 @@ class ExcelParser implements FileParserInterface
         foreach ($records as $record) {
             $col = 'A';
             foreach ($headers as $header) {
-                $value = $record[$header] ?? '';
+                $value = SpreadsheetText::escape($record[$header] ?? '');
                 $worksheet->setCellValue($col.$rowNumber, $value);
                 $col++;
             }

@@ -8,6 +8,7 @@ use App\Models\AuditExport;
 use App\Models\AuthenticationLog;
 use App\Models\User;
 use Exception;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -54,18 +55,19 @@ class AuditExportService
 
         try {
             // Validate export type
-            if (! in_array($export->type, ['json', 'csv', 'excel'])) {
+            if (! in_array($export->type, ['json', 'csv', 'xlsx', 'excel'])) {
                 throw new Exception("Invalid export type: {$export->type}");
             }
 
             $logs = $this->getFilteredLogs($export);
-            $filename = "audit-export-{$export->id}-".now()->format('Y-m-d-His').".{$export->type}";
+            $extension = $export->type === 'excel' ? 'xlsx' : $export->type;
+            $filename = "audit-export-{$export->id}-".now()->format('Y-m-d-His').".{$extension}";
             $path = "exports/{$filename}";
 
             // Export based on type
             if ($export->type === 'json') {
                 Storage::disk('local')->put($path, json_encode($logs->toArray(), JSON_PRETTY_PRINT));
-            } elseif ($export->type === 'csv' || $export->type === 'excel') {
+            } else {
                 Excel::store(new AuditLogsExport($logs), $path, 'local');
             }
 
@@ -104,10 +106,11 @@ class AuditExportService
                 $query->where('created_at', '>=', $filters['date_from']);
             }
             if (isset($filters['date_to'])) {
-                $query->where('created_at', '<=', $filters['date_to']);
+                $dateTo = Carbon::parse($filters['date_to']);
+                $query->where('created_at', '<=', $dateTo->isStartOfDay() ? $dateTo->endOfDay() : $dateTo);
             }
             if (isset($filters['event'])) {
-                $query->where('event', $filters['event']);
+                $query->whereIn('event', (array) $filters['event']);
             }
             if (isset($filters['user_id'])) {
                 $query->where('user_id', $filters['user_id']);

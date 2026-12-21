@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Organizations;
 
+use App\Exports\SpreadsheetText;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\CacheableResponse;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
@@ -480,15 +481,15 @@ class OrganizationAnalyticsController extends BaseController
         // Write header row from first element keys
         $firstRow = reset($data);
         if (is_array($firstRow)) {
-            fputcsv($output, array_keys($firstRow));
+            fputcsv($output, array_keys($firstRow), escape: '');
         }
 
         // Write data rows
         foreach ($data as $row) {
             if (is_array($row)) {
-                fputcsv($output, array_map(fn ($value) => is_array($value) ? json_encode($value) : $value, $row));
+                fputcsv($output, array_map(fn ($value) => is_array($value) ? json_encode($value) : SpreadsheetText::escape($value), $row), escape: '');
             } else {
-                fputcsv($output, [$row]);
+                fputcsv($output, [SpreadsheetText::escape($row)], escape: '');
             }
         }
 

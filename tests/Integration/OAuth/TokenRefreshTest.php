@@ -258,7 +258,7 @@ class TokenRefreshTest extends IntegrationTestCase
 
         // ARRANGE: Create an expired refresh token
         $expiredRefreshToken = RefreshToken::create([
-            'id' => Str::random(100),
+            'id' => Str::random(80),
             'access_token_id' => $expiredToken->id,
             'revoked' => false,
             'expires_at' => Carbon::now()->subDays(1), // Expired yesterday
