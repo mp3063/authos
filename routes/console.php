@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\SSOSession;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -25,4 +26,8 @@ Schedule::command('compliance:enforce-retention')
 
 Schedule::command('compliance:cleanup-expired-reports')
     ->dailyAt('03:30')
+    ->onOneServer();
+
+Schedule::command('model:prune', ['--model' => [SSOSession::class]])
+    ->daily()
     ->onOneServer();

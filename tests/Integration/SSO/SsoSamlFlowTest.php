@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Services\Saml\SamlMessageBuilder;
 use App\Services\SSO\SsoSessionManager;
 use App\Services\SSOService;
 use Illuminate\Support\Str;
@@ -861,5 +862,16 @@ class SsoSamlFlowTest extends IntegrationTestCase
         </saml:Subject>
     </saml:Assertion>
 </samlp:Response>', self::ACS_URL, null, $inResponseTo));
+    }
+
+    #[Test]
+    public function it_advertises_unsigned_authn_requests_and_no_encryption_key(): void
+    {
+        $xml = app(SamlMessageBuilder::class)->generateSpMetadataXml('https://sp.example.com', 'https://sp.example.com/acs', 'https://sp.example.com/slo', 'MIICertificate');
+
+        $this->assertStringContainsString('AuthnRequestsSigned="false"', $xml);
+        $this->assertStringContainsString('<md:KeyDescriptor use="signing">', $xml);
+        $this->assertStringNotContainsString('use="encryption"', $xml);
+        $this->assertNotFalse(simplexml_load_string($xml));
     }
 }

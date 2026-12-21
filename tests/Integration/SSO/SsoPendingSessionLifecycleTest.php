@@ -6,6 +6,8 @@ use App\Models\Application;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
@@ -284,5 +286,27 @@ class SsoPendingSessionLifecycleTest extends IntegrationTestCase
             .'<saml:Conditions NotOnOrAfter="'.$notOnOrAfter.'"><saml:AudienceRestriction><saml:Audience>'.self::SP_ENTITY_ID.'</saml:Audience></saml:AudienceRestriction></saml:Conditions>'
             .'</saml:Assertion>'
             .'</samlp:Response>';
+    }
+
+    #[Test]
+    public function it_prunes_expired_pending_sessions(): void
+    {
+        $old = SSOSession::factory()->create(['metadata' => ['pending' => true], 'expires_at' => now()->subDays(2)]);
+        $recent = SSOSession::factory()->create(['metadata' => ['pending' => true], 'expires_at' => now()->subHour()]);
+        $live = SSOSession::factory()->create(['metadata' => ['pending' => true], 'expires_at' => now()->addMinutes(5)]);
+        $issued = SSOSession::factory()->create(['metadata' => ['browser' => 'Firefox'], 'expires_at' => now()->subDays(2)]);
+
+        $this->artisan('model:prune', ['--model' => [SSOSession::class]])->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing([$recent->id, $live->id, $issued->id], SSOSession::pluck('id')->all());
+        $this->assertModelMissing($old);
+    }
+
+    #[Test]
+    public function it_schedules_sso_session_pruning(): void
+    {
+        $commands = array_map(fn (Event $event): string => (string) $event->command, app(Schedule::class)->events());
+
+        $this->assertNotEmpty(array_filter($commands, fn (string $command): bool => str_contains($command, 'model:prune') && str_contains($command, 'SSOSession')));
     }
 }

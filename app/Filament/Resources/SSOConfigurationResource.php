@@ -30,6 +30,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use UnitEnum;
 
@@ -58,6 +59,23 @@ class SSOConfigurationResource extends Resource
             self::samlAttributeMappingSection(),
             self::domainSessionSection(),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function toRecordData(array $data, ?SSOConfiguration $record = null): array
+    {
+        if ($data['provider'] === 'oidc') {
+            $data['configuration'] = $data['oidc_configuration'] ?? [];
+        } elseif ($record !== null && $record->provider !== 'oidc') {
+            foreach (['settings', 'configuration'] as $attribute) {
+                $data[$attribute] = [...($record->{$attribute} ?? []), ...($data[$attribute] ?? [])];
+            }
+        }
+
+        return Arr::except($data, ['oidc_configuration']);
     }
 
     private static function ssoConfigurationSection(): Section
@@ -97,6 +115,7 @@ class SSOConfigurationResource extends Resource
             TextInput::make('callback_url')
                 ->label('Callback URL')
                 ->url()
+                ->required()
                 ->maxLength(2048)
                 ->helperText('The URL to redirect to after successful authentication')
                 ->columnSpanFull(),
@@ -104,6 +123,7 @@ class SSOConfigurationResource extends Resource
             TextInput::make('logout_url')
                 ->label('Logout URL')
                 ->url()
+                ->required()
                 ->maxLength(2048)
                 ->helperText('The URL to redirect to after logout')
                 ->columnSpanFull(),
@@ -114,7 +134,7 @@ class SSOConfigurationResource extends Resource
     {
         return Section::make('OIDC Settings')
             ->schema([
-                KeyValue::make('configuration')
+                KeyValue::make('oidc_configuration')
                     ->label('OIDC Configuration')
                     ->keyLabel('Setting')
                     ->valueLabel('Value')
@@ -257,12 +277,12 @@ class SSOConfigurationResource extends Resource
                 ->columnSpanFull(),
 
             TextInput::make('session_lifetime')
-                ->label('Session Lifetime (minutes)')
+                ->label('Session Lifetime (seconds)')
                 ->numeric()
-                ->default(60)
-                ->minValue(1)
-                ->maxValue(43200)
-                ->helperText('Maximum session duration in minutes before re-authentication is required'),
+                ->default(3600)
+                ->minValue(60)
+                ->maxValue(2592000)
+                ->helperText('Maximum session duration in seconds before re-authentication is required'),
         ])->columns(2);
     }
 

@@ -7,6 +7,7 @@ use App\Models\Concerns\HasSessionTokens;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Crypt;
@@ -20,6 +21,7 @@ class SSOSession extends Model
     use HasFactory;
     use HasSessionLifecycle;
     use HasSessionTokens;
+    use MassPrunable;
 
     protected $table = 'sso_sessions';
 
@@ -96,6 +98,14 @@ class SSOSession extends Model
     public function scopePending(Builder $query): Builder
     {
         return $query->whereNotNull('metadata->pending');
+    }
+
+    /**
+     * @return Builder<SSOSession>
+     */
+    public function prunable(): Builder
+    {
+        return self::query()->pending()->where('expires_at', '<=', now()->subDay());
     }
 
     public function isPending(): bool
