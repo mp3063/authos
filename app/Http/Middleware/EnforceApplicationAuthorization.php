@@ -11,7 +11,6 @@ use App\Services\AuthenticationLogService;
 use App\Services\SSO\SsoAccessPolicy;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +36,7 @@ class EnforceApplicationAuthorization
         $user = $request->user(config('passport.guard'));
 
         if ($user instanceof User && WebSignIn::isDeactivated($user)) {
-            return $this->withSecurityHeaders($request, $this->signOutDeactivated($request));
+            return $this->withSecurityHeaders($request, WebSignIn::signOutDeactivated($request));
         }
 
         if (! $request->routeIs('passport.authorizations.authorize')) {
@@ -96,15 +95,6 @@ class EnforceApplicationAuthorization
         ], $request, false);
 
         return response()->view('oauth.access-denied', ['application' => $application], 403);
-    }
-
-    private function signOutDeactivated(Request $request): Response
-    {
-        Auth::guard(config('passport.guard'))->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('login')->withErrors(['email' => WebSignIn::DEACTIVATED_MESSAGE]);
     }
 
     private function rejectMissingS256Pkce(Request $request, Client $client): Response

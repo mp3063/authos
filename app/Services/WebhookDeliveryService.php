@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Http;
 
 class WebhookDeliveryService extends BaseService
 {
+    public const string INTERNAL_ERROR = 'Internal error during delivery';
+
     public function __construct(
         protected WebhookSignatureService $signatureService
     ) {}
@@ -136,7 +138,7 @@ class WebhookDeliveryService extends BaseService
                 'webhook_id' => $delivery->webhook_id,
             ]);
 
-            $this->handleFailure($delivery, 500, $e->getMessage());
+            $this->handleFailure($delivery, 500, self::INTERNAL_ERROR);
 
             return false;
         }

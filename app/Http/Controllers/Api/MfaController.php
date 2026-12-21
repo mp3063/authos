@@ -79,6 +79,8 @@ class MfaController extends BaseController
      */
     public function verifyTotp(Request $request): JsonResponse
     {
+        MfaCodeVerifier::normalizeInput($request, 'code');
+
         $request->validate([
             'code' => 'required|string|size:6',
         ]);
@@ -244,6 +246,8 @@ class MfaController extends BaseController
      */
     public function enableMfa(Request $request): JsonResponse
     {
+        MfaCodeVerifier::normalizeInput($request, 'code');
+
         $request->validate([
             'code' => 'required|string|size:6',
         ]);

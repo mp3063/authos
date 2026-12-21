@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Auth\MfaCodeVerifier;
 use App\Services\Auth\TotpEnrollment;
 use App\Services\Auth\WebSignIn;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -48,6 +49,8 @@ class MfaSetupController extends Controller
 
     public function store(Request $request): Response|RedirectResponse
     {
+        MfaCodeVerifier::normalizeInput($request, 'code');
+
         $validated = $request->validate([
             'code' => ['required', 'string', 'size:6'],
         ]);

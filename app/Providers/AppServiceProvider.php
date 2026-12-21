@@ -22,14 +22,18 @@ use App\Repositories\Contracts\OrganizationRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
+use App\Services\Auth\EmailUserProvider;
 use App\Services\Auth\LoginBrandingResolver;
 use App\Services\Auth\Socialite\StatelessPkceTwitterProvider;
 use App\Services\PerformanceMonitoringService;
 use Closure;
+use Filament\Forms\Components\TextInput;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application as ApplicationContract;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
@@ -86,6 +90,14 @@ class AppServiceProvider extends ServiceProvider
 
         Password::defaults(fn () => Password::min(8)->mixedCase()->numbers()->symbols()
             ->when(! app()->environment('testing'), fn (Password $rule) => $rule->uncompromised()));
+
+        Auth::provider('eloquent', fn (ApplicationContract $app, array $config) => new EmailUserProvider($app->make('hash'), $config['model']));
+
+        TextInput::configureUsing(function (TextInput $input): void {
+            if ($input->getName() === 'email') {
+                $input->mutateStateForValidationUsing(fn (mixed $state): mixed => is_string($state) ? User::normalizeEmail($state) : $state);
+            }
+        });
 
         View::composer('layouts.auth', function ($view) {
             $branding = app(LoginBrandingResolver::class)->forRequest(request());

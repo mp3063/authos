@@ -7,6 +7,7 @@ use App\Filament\Forms\JsonEncodedNestedValuesStateCast;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\Dashboard;
+use App\Http\Middleware\EndStaleWebSessions;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetPermissionContext;
@@ -114,6 +115,7 @@ class AdminPanelProvider extends PanelProvider
                     EncryptCookies::class,
                     AddQueuedCookiesToResponse::class,
                     StartSession::class,
+                    EndStaleWebSessions::class,
                     AuthenticateSession::class,
                     ShareErrorsFromSession::class,
                     PreventRequestForgery::class,

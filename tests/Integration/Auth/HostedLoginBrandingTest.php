@@ -137,6 +137,29 @@ class HostedLoginBrandingTest extends IntegrationTestCase
         $response->assertSee('<style nonce="'.$matches[1].'">', false);
     }
 
+    #[Test]
+    public function it_brands_the_consent_screen(): void
+    {
+        $application = $this->brandedApplication(['primary_color' => '#12ab34'], 'Acme Corp', [
+            'redirect_uris' => ['https://app.example.com/callback'],
+            'allowed_grant_types' => ['authorization_code', 'refresh_token'],
+        ]);
+        $user = User::factory()->create(['organization_id' => $application->organization_id]);
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
+
+        $response = $this->actingAs($user, 'web')->get('/oauth/authorize?'.http_build_query([
+            'client_id' => $application->client_id,
+            'code_challenge' => $this->generatePkceChallenge()['challenge'],
+            'code_challenge_method' => 'S256',
+            'redirect_uri' => 'https://app.example.com/callback',
+            'response_type' => 'code',
+            'scope' => 'openid',
+        ]));
+
+        $response->assertOk()->assertSee('--brand-primary: #12ab34', false);
+        $this->assertMatchesRegularExpression('/<button type="submit" class="[^"]*bg-\[var\(--brand-primary,#4f46e5\)\][^"]*">\s*Authorize/', $response->getContent());
+    }
+
     private function brandedApplication(array $branding, string $name = 'Org', array $application = []): Application
     {
         $organization = Organization::factory()->create(['name' => $name]);

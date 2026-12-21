@@ -21,11 +21,11 @@ class LdapUserMapper
     ];
 
     /**
-     * Map LDAP user to User model
+     * Map LDAP user to User model; null when the email belongs to a deleted user or a super admin
      *
      * @throws Exception
      */
-    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null, ?int $ldapConfigurationId = null): User
+    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null, ?int $ldapConfigurationId = null): ?User
     {
         $mapping = $attributeMapping ?? self::DEFAULT_ATTRIBUTE_MAPPING;
 
@@ -33,6 +33,14 @@ class LdapUserMapper
 
         if (! $email) {
             throw new Exception('No email found in LDAP user data');
+        }
+
+        $email = User::normalizeEmail($email);
+
+        $owner = User::withTrashed()->forEmail($email)->first();
+
+        if ($owner !== null && ($owner->trashed() || $owner->isSuperAdmin())) {
+            return null;
         }
 
         $name = $this->resolveMappedValue($ldapUser, $mapping, 'name', 'name_fallback');

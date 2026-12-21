@@ -9,6 +9,7 @@ use DOMElement;
 use DOMNode;
 use DOMXPath;
 use Exception;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
@@ -238,16 +239,16 @@ class SamlService
     public function applyAttributeMapping(array $userInfo, SSOConfiguration $config): array
     {
         $mapping = $config->configuration['attribute_mapping'] ?? null;
-
-        if (! $mapping || ! is_array($mapping)) {
-            return $userInfo;
-        }
-
         $attributes = $userInfo['attributes'] ?? [];
-        foreach ($mapping as $field => $samlAttribute) {
+
+        foreach (is_array($mapping) ? $mapping : [] as $field => $samlAttribute) {
             if (isset($attributes[$samlAttribute])) {
                 $userInfo[$field] = $attributes[$samlAttribute];
             }
+        }
+
+        if (is_array($userInfo['email'] ?? null)) {
+            $userInfo['email'] = Arr::first($userInfo['email']);
         }
 
         return $userInfo;

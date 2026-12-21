@@ -40,6 +40,8 @@ class SocialAccountsTest extends IntegrationTestCase
     {
         parent::setUp();
 
+        config(['services.google' => ['client_id' => 'google-client', 'client_secret' => 'secret', 'redirect' => 'http://localhost/callback']]);
+
         // Create test user with password
         $this->user = $this->createUser([
             'name' => 'Test User',

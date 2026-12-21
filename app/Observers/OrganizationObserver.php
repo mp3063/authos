@@ -7,14 +7,16 @@ use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
 use App\Jobs\RevokeOrganizationMemberCredentialsJob;
 use App\Models\Application;
 use App\Models\Organization;
+use App\Models\User;
 use App\Services\CacheInvalidationService;
 use App\Services\OAuth\ApplicationClientSync;
+use App\Services\OAuth\ApplicationOrigins;
 
 class OrganizationObserver
 {
     protected CacheInvalidationService $cacheInvalidationService;
 
-    public function __construct(CacheInvalidationService $cacheInvalidationService, private ApplicationClientSync $clientSync)
+    public function __construct(CacheInvalidationService $cacheInvalidationService, private ApplicationClientSync $clientSync, private ApplicationOrigins $origins)
     {
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
@@ -41,6 +43,10 @@ class OrganizationObserver
             RevokeCredentialsForOrganizationMfaJob::dispatch($organization)->afterCommit();
         }
 
+        if ($organization->wasChanged('is_active')) {
+            $this->syncApplications($organization);
+        }
+
         if ($organization->wasChanged('is_active') && ! $organization->is_active) {
             RevokeOrganizationMemberCredentialsJob::dispatch($organization)->afterCommit();
         }
@@ -55,9 +61,24 @@ class OrganizationObserver
             : $application->update(['is_active' => false]));
     }
 
+    public function forceDeleting(Organization $organization): void
+    {
+        User::withTrashed()->where('organization_id', $organization->id)->where('is_active', true)->eachById(function (User $user) {
+            if (! $user->isSuperAdmin()) {
+                $user->update(['is_active' => false]);
+            }
+        });
+    }
+
     public function restored(Organization $organization): void
     {
+        $this->syncApplications($organization);
+    }
+
+    private function syncApplications(Organization $organization): void
+    {
         $organization->applications()->each(fn (Application $application) => $this->clientSync->sync($application));
+        $this->origins->forget();
     }
 
     /**

@@ -40,6 +40,8 @@ class MfaVerificationController extends Controller
         $authenticatedUser = Auth::guard('api')->user();
         $isTestingScenario = $authenticatedUser && ! $request->has('challenge_token');
 
+        MfaCodeVerifier::normalizeInput($request, 'totp_code');
+
         $request->validate([
             'challenge_token' => $isTestingScenario ? 'nullable|string' : 'required|string',
             'totp_code' => 'nullable|string|size:6',

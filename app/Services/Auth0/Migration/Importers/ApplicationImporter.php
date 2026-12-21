@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Rules\RedirectUri;
 use App\Services\Auth0\DTOs\Auth0ClientDTO;
 use App\Services\Auth0\Migration\ImportResult;
+use App\Services\OAuth\ApplicationOrigins;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -72,38 +73,24 @@ class ApplicationImporter
             $settings = [
                 'description' => $auth0Client->settings->description ?? "Migrated from Auth0: {$auth0Client->name}",
                 'client_type' => $isPublicClient ? 'public' : 'confidential',
+                'auth0' => [
+                    'client_id' => $auth0Client->clientId,
+                    'app_type' => $auth0Client->appType,
+                    'grant_types' => $auth0Client->grantTypes,
+                    'client_metadata' => $auth0Client->clientMetadata,
+                ],
             ];
 
-            // Create application
-            $application = Application::create([
+            return Application::create([
                 'name' => $auth0Client->name,
                 'organization_id' => $this->getOrganizationId(),
                 'redirect_uris' => $this->validRedirectUris($auth0Client->callbacks, $isPublicClient, $auth0Client, $result),
                 'post_logout_redirect_uris' => $this->validRedirectUris($auth0Client->allowedLogoutUrls, $isPublicClient, $auth0Client, $result),
-                'allowed_origins' => $auth0Client->allowedOrigins,
+                'allowed_origins' => $this->validOrigins($auth0Client, $result),
                 'allowed_grant_types' => $this->mapGrantTypes($auth0Client),
                 'settings' => $settings,
                 'is_active' => true,
             ]);
-
-            // Generate OAuth credentials
-            // Note: This will create a new client_id and client_secret
-            // You may want to manually update these if you need to preserve the original values
-            $application->refresh();
-
-            // Store Auth0 metadata
-            $application->update([
-                'metadata' => [
-                    'auth0_client_id' => $auth0Client->clientId,
-                    'auth0_app_type' => $auth0Client->appType,
-                    'auth0_grant_types' => $auth0Client->grantTypes,
-                    'auth0_client_metadata' => $auth0Client->clientMetadata,
-                    'imported_from_auth0' => true,
-                    'imported_at' => now()->toIso8601String(),
-                ],
-            ]);
-
-            return $application;
         });
     }
 
@@ -128,6 +115,28 @@ class ApplicationImporter
         }
 
         return $valid;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function validOrigins(Auth0ClientDTO $auth0Client, ImportResult $result): array
+    {
+        $valid = [];
+
+        foreach (array_unique([...$auth0Client->allowedOrigins, ...$auth0Client->webOrigins]) as $origin) {
+            $strictOrigin = ApplicationOrigins::strictOrigin($origin);
+
+            if ($strictOrigin === null) {
+                $result->addSkipped("Skipped allowed origin {$origin} of {$auth0Client->name}");
+
+                continue;
+            }
+
+            $valid[] = $strictOrigin;
+        }
+
+        return array_values(array_unique($valid));
     }
 
     /**

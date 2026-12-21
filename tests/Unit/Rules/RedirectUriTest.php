@@ -29,6 +29,10 @@ class RedirectUriTest extends TestCase
             'vbscript' => ['vbscript:x', true, false],
             'comma' => ['https://a.example.com/cb,https://b.example.com/cb', false, false],
             'malformed' => ['not a url', false, false],
+            'reverse domain with nothing after the colon' => ['com.example.app:', true, false],
+            'reverse domain with an empty authority' => ['com.example.app://', true, false],
+            'reverse domain with a root path' => ['com.example.app:/', true, true],
+            'punycode host' => ['https://xn--mller-kva.example.com/cb', false, true],
         ];
     }
 
@@ -67,5 +71,16 @@ class RedirectUriTest extends TestCase
         });
 
         $this->assertSame(['The :attribute field must be a valid URL.'], $failures);
+    }
+
+    #[Test]
+    public function it_rejects_an_idn_host_and_asks_for_punycode(): void
+    {
+        $failures = [];
+        (new RedirectUri(false))->validate('uri', 'https://müller.example.com/cb', function (string $message) use (&$failures): void {
+            $failures[] = $message;
+        });
+
+        $this->assertSame(['Enter the host in punycode (xn--…).'], $failures);
     }
 }

@@ -21,6 +21,7 @@ class RevokeOrganizationMemberCredentialsJob implements ShouldQueue
 
         if ($organization !== null && ($organization->trashed() || ! $organization->is_active)) {
             $revoker->revokeAllForOrganizationMembers($organization);
+            $revoker->revokeClientTokens($organization);
         }
     }
 }

@@ -100,6 +100,9 @@
         "phpmd": [
             "./vendor/bin/phpmd analyze --format=text --ruleset=phpmd.xml app config database routes"
         ],
+        "phpmd:baseline": [
+            "./vendor/bin/phpmd analyze --format=text --ruleset=phpmd.xml --generate-baseline app config database routes"
+        ],
         "insights": [
             "@php artisan insights --no-interaction --min-quality=80 --min-complexity=80 --min-architecture=80 --min-style=80"
         ],
@@ -111,7 +114,8 @@
             "@composer audit"
         ],
         "quality": [
-            "@cs:check"
+            "@cs:check",
+            "@phpmd"
         ],
         "quality:fix": [
             "@cs:fix"

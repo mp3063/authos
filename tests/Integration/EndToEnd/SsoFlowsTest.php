@@ -215,8 +215,8 @@ class SsoFlowsTest extends EndToEndTestCase
         $callbackSessionToken = $callbackData['session']['session_token'] ?? $callbackData['session']['token'];
         $callbackSession = SSOSession::where('session_token', $callbackSessionToken)->first();
         $this->assertNotNull($callbackSession);
-        $this->assertArrayHasKey('access_token', $callbackSession->metadata);
-        $this->assertArrayHasKey('id_token', $callbackSession->metadata);
+        $this->assertArrayHasKey('access_token', $callbackSession->upstreamTokens());
+        $this->assertArrayHasKey('id_token', $callbackSession->upstreamTokens());
         $this->assertArrayHasKey('user_info', $callbackSession->metadata);
 
         // Step 4: Test session validation
@@ -487,7 +487,7 @@ class SsoFlowsTest extends EndToEndTestCase
                 'application_id' => $this->oidcApplication->id,
                 'ip_address' => '192.168.1.'.(100 + $i),
                 'user_agent' => "Test Browser {$i}",
-                'metadata' => ['refresh_token' => 'idp_refresh_token_'.$i],
+                'metadata' => (new SSOSession)->withUpstreamTokens(['refresh_token' => 'idp_refresh_token_'.$i]),
             ]);
         }
 
@@ -745,7 +745,7 @@ class SsoFlowsTest extends EndToEndTestCase
             'session_token' => $sharedToken,
             'metadata' => [
                 'shared_access_token' => 'shared_access_123',
-                'refresh_token' => 'idp_shared_refresh_token',
+                ...(new SSOSession)->withUpstreamTokens(['refresh_token' => 'idp_shared_refresh_token']),
                 'token_scope' => 'openid profile email',
                 'shared_apps' => array_map(fn ($app) => $app->id, $apps),
             ],

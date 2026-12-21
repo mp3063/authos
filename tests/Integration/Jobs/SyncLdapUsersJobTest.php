@@ -8,8 +8,10 @@ use App\Jobs\SyncLdapUsersJob;
 use App\Models\LdapConfiguration;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Ldap\LdapConnector;
 use App\Services\LdapAuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Mockery;
@@ -206,5 +208,58 @@ class SyncLdapUsersJobTest extends TestCase
     {
         Mockery::close();
         parent::tearDown();
+    }
+
+    #[Test]
+    public function it_skips_a_deleted_user_in_ldap_sync(): void
+    {
+        $deleted = User::factory()->create(['organization_id' => $this->organization->id, 'email' => 'gone@example.com', 'name' => 'Gone']);
+        $deleted->delete();
+
+        $stats = $this->syncDirectoryUsers([['dn' => 'cn=gone', 'mail' => ['Gone@example.com'], 'displayname' => ['Renamed']]]);
+
+        $this->assertSame(['created' => 0, 'updated' => 0, 'skipped' => 1, 'errors' => 0, 'total' => 1], $stats);
+        $this->assertSame('Gone', User::withTrashed()->find($deleted->id)->name);
+        $this->assertTrue($deleted->fresh()->trashed());
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $entries
+     * @return array<string, int>
+     */
+    private function syncDirectoryUsers(array $entries): array
+    {
+        $connector = Mockery::mock(LdapConnector::class);
+        $connector->shouldReceive('connect')->andReturn(ldap_connect('ldap://localhost'));
+        $connector->shouldReceive('searchUsers')->andReturn($entries);
+        $this->app->instance(LdapConnector::class, $connector);
+
+        return app(LdapAuthService::class)->syncUsers($this->ldapConfig, $this->organization);
+    }
+
+    #[Test]
+    public function it_leaves_a_super_admin_in_the_directory_untouched(): void
+    {
+        $superAdmin = $this->createSuperAdmin(['organization_id' => $this->organization->id, 'email' => 'root@example.com', 'name' => 'Root']);
+        $this->ldapConfig->update(['sync_settings' => ['group_role_mapping' => ['cn=admins' => 'Organization Admin']]]);
+        $rolesBefore = DB::table('model_has_roles')->where('model_id', $superAdmin->id)->count();
+
+        $stats = $this->syncDirectoryUsers([['dn' => 'cn=root', 'mail' => ['root@example.com'], 'displayname' => ['Renamed'], 'memberof' => ['cn=admins']]]);
+
+        $this->assertSame(1, $stats['skipped']);
+        $this->assertSame('Root', $superAdmin->fresh()->name);
+        $this->assertSame($rolesBefore, DB::table('model_has_roles')->where('model_id', $superAdmin->id)->count());
+    }
+
+    #[Test]
+    public function it_logs_only_the_dn_on_a_sync_error(): void
+    {
+        Log::spy();
+
+        $stats = $this->syncDirectoryUsers([['dn' => 'cn=nobody', 'telephonenumber' => ['555-0100']]]);
+
+        $this->assertSame(1, $stats['errors']);
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context['dn'] === 'cn=nobody'
+            && ! str_contains((string) json_encode($context), '555-0100'));
     }
 }

@@ -631,4 +631,31 @@ class ApplicationCrudTest extends IntegrationTestCase
 
         $this->assertDatabaseMissing('oauth_clients', ['name' => 'Panel App']);
     }
+
+    #[Test]
+    public function it_limits_redirect_uris_to_the_configured_maximum(): void
+    {
+        config(['oauth.clients.max_redirect_uris' => 2]);
+        $uris = ['https://a.example.com/cb', 'https://b.example.com/cb', 'https://c.example.com/cb'];
+        $admin = $this->createApiOrganizationAdmin();
+        $application = Application::factory()->create(['organization_id' => $admin->organization_id]);
+        $this->actingAsApiUserWithToken($admin);
+
+        $this->postJson('/api/v1/applications', [
+            'name' => 'Too many', 'redirect_uris' => $uris, 'post_logout_redirect_uris' => $uris, 'allowed_grant_types' => ['authorization_code'],
+        ])->assertStatus(422)->assertJsonValidationErrors(['redirect_uris', 'post_logout_redirect_uris']);
+        $this->putJson("/api/v1/applications/{$application->id}", ['redirect_uris' => $uris])
+            ->assertStatus(422)->assertJsonValidationErrors('redirect_uris');
+    }
+
+    #[Test]
+    public function it_rejects_an_allowed_origin_with_a_path(): void
+    {
+        $admin = $this->createApiOrganizationAdmin();
+        $application = Application::factory()->create(['organization_id' => $admin->organization_id]);
+        $this->actingAsApiUserWithToken($admin);
+
+        $this->putJson("/api/v1/applications/{$application->id}", ['allowed_origins' => ['https://spa.example.com', 'https://spa.example.com/app']])
+            ->assertStatus(422)->assertJsonValidationErrors('allowed_origins.1')->assertJsonMissingValidationErrors('allowed_origins.0');
+    }
 }

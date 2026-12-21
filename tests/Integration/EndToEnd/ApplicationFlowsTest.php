@@ -868,7 +868,7 @@ class ApplicationFlowsTest extends EndToEndTestCase
     }
 
     #[Test]
-    public function test_application_webhook_configuration()
+    public function test_application_webhook_url_is_not_changed_through_the_api()
     {
         $this->actingAsTestUser('organization_admin');
 
@@ -877,31 +877,14 @@ class ApplicationFlowsTest extends EndToEndTestCase
             'webhook_url' => 'https://webhook.example.com/oauth/events',
         ]);
 
-        // Update webhook configuration
-        $response = $this->putJson("/api/v1/applications/{$application->id}", [
+        $this->putJson("/api/v1/applications/{$application->id}", [
+            'name' => 'Renamed',
             'webhook_url' => 'https://updated-webhook.example.com/events',
-        ]);
-
-        $response->assertStatus(200);
+        ])->assertOk();
 
         $application->refresh();
-        // Webhook URL might be modified by the system or have validation rules
-        $this->assertNotNull($application->webhook_url, 'Webhook URL should be set');
-        $this->assertStringContainsString('webhook', $application->webhook_url, 'Webhook URL should contain webhook reference');
-
-        // Test webhook URL validation
-        $invalidWebhookResponse = $this->putJson("/api/v1/applications/{$application->id}", [
-            'webhook_url' => 'invalid-url',
-        ]);
-
-        // Webhook URL validation might be lenient or not implemented
-        if ($invalidWebhookResponse->getStatusCode() === 422) {
-            // Strict validation is enabled
-            $this->assertTrue(true, 'Webhook URL validation is strict');
-        } else {
-            // Validation is lenient or not implemented - acceptable
-            $this->assertTrue(true, 'Webhook URL validation is lenient - acceptable');
-        }
+        $this->assertSame('Renamed', $application->name);
+        $this->assertSame('https://webhook.example.com/oauth/events', $application->webhook_url);
     }
 
     #[Test]

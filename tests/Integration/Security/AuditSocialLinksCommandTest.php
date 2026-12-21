@@ -4,7 +4,10 @@ namespace Tests\Integration\Security;
 
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Auth\SocialLinkAuditor;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -129,5 +132,29 @@ class AuditSocialLinksCommandTest extends IntegrationTestCase
             'provider_data' => $providerData,
         ]);
         $link->forceFill(['created_at' => $createdAt])->saveQuietly();
+    }
+
+    #[Test]
+    public function it_audits_more_links_than_one_chunk(): void
+    {
+        foreach (range(1, 3) as $number) {
+            $this->linkCreatedAt($this->userCreatedDaysAgo("linked-{$number}@example.com", 3), 'facebook', now()->subDays(2));
+            $this->userCreatedDaysAgo("legacy-{$number}@example.com", 3, ['provider' => 'twitter', 'provider_id' => "twitter-{$number}"]);
+        }
+        $largestResult = 0;
+        Event::listen('eloquent.retrieved: '.SocialAccount::class, function () use (&$largestResult): void {
+            $largestResult++;
+        });
+        DB::listen(function (QueryExecuted $query) use (&$largestResult): void {
+            $this->assertLessThanOrEqual(2, $largestResult, 'One query loaded more than a chunk.');
+            $largestResult = 0;
+        });
+
+        $links = (new SocialLinkAuditor(2))->suspiciousLinks(now());
+
+        $this->assertEqualsCanonicalizing(
+            ['linked-1@example.com', 'linked-2@example.com', 'linked-3@example.com', 'legacy-1@example.com', 'legacy-2@example.com', 'legacy-3@example.com'],
+            $links->pluck('email')->all(),
+        );
     }
 }

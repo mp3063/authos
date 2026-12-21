@@ -196,7 +196,7 @@ class OidcCallbackFailureTest extends IntegrationTestCase
         $this->assertTrue($after->isActive());
         $this->assertSame($before->session_token, $after->session_token);
         $this->assertEquals($before->expires_at, $after->expires_at);
-        $this->assertArrayNotHasKey('access_token', $after->metadata ?? []);
+        $this->assertSame([], $after->upstreamTokens());
     }
 
     #[Test]
@@ -211,10 +211,64 @@ class OidcCallbackFailureTest extends IntegrationTestCase
         $response = $this->postCallback($state);
 
         $response->assertOk()->assertJsonPath('success', true);
-        $metadata = SSOSession::where('session_token', $response->json('session.session_token'))->sole()->metadata;
-        $this->assertSame('idp-access-token', $metadata['access_token']);
-        $this->assertNull($metadata['id_token']);
-        $this->assertNull($metadata['refresh_token']);
+        $session = SSOSession::where('session_token', $response->json('session.session_token'))->sole();
+        $this->assertSame(['access_token' => 'idp-access-token'], $session->upstreamTokens());
+    }
+
+    #[Test]
+    public function it_stores_upstream_tokens_encrypted(): void
+    {
+        $tokens = ['access_token' => 'idp-access-token', 'id_token' => 'idp-id-token', 'refresh_token' => 'idp-refresh-token'];
+        Http::fake([
+            self::TOKEN_ENDPOINT => Http::response($tokens),
+            self::USERINFO_ENDPOINT => Http::response(['sub' => 'idp-user', 'email' => $this->user->email]),
+        ]);
+
+        $response = $this->postCallback($this->initiate());
+
+        $response->assertOk();
+        $session = SSOSession::where('session_token', $response->json('session.session_token'))->sole();
+        $stored = $session->getRawOriginal('metadata');
+        foreach ($tokens as $token) {
+            $this->assertStringNotContainsString($token, $stored);
+        }
+        $this->assertEquals($tokens, $session->upstreamTokens());
+    }
+
+    #[Test]
+    public function it_sends_the_configured_client_id_to_the_upstream_idp(): void
+    {
+        $redirectUrl = $this->postJson('/api/v1/sso/initiate', [
+            'application_id' => $this->application->id,
+            'sso_configuration_id' => $this->application->ssoConfiguration->id,
+            'redirect_uri' => self::CALLBACK_URL,
+        ])->assertOk()->json('redirect_url');
+
+        parse_str((string) parse_url($redirectUrl, PHP_URL_QUERY), $query);
+        $this->assertSame('client', $query['client_id']);
+    }
+
+    #[Test]
+    public function it_refreshes_a_session_stored_before_encryption(): void
+    {
+        Http::fake([
+            self::TOKEN_ENDPOINT => Http::response(['access_token' => 'idp-refreshed-access-token']),
+        ]);
+        $session = SSOSession::factory()->forUser($this->user)->create([
+            'application_id' => $this->application->id,
+            'metadata' => ['browser' => 'Firefox', 'access_token' => 'idp-access-token', 'id_token' => null, 'refresh_token' => 'idp-refresh-token'],
+        ]);
+        $untouched = SSOSession::factory()->forUser($this->user)->create(['metadata' => null]);
+
+        (require database_path('migrations/2026_12_21_200334_encrypt_upstream_sso_tokens.php'))->up();
+
+        $migrated = $session->fresh();
+        $this->assertSame(['browser', 'upstream_tokens'], array_keys($migrated->metadata));
+        $this->assertStringNotContainsString('idp-refresh-token', $migrated->getRawOriginal('metadata'));
+        $this->assertNull($untouched->fresh()->metadata);
+
+        $this->postJson("/api/v1/sso/sessions/{$session->session_token}/refresh")->assertOk();
+        Http::assertSent(fn (Request $request) => $request['refresh_token'] === 'idp-refresh-token');
     }
 
     #[Test]
@@ -236,8 +290,8 @@ class OidcCallbackFailureTest extends IntegrationTestCase
             && $request['refresh_token'] === 'idp-refresh-token'
             && $request['client_id'] === 'client');
         $session = $session->fresh();
-        $this->assertSame('idp-refreshed-access-token', $session->metadata['access_token']);
-        $this->assertSame('idp-rotated-refresh-token', $session->metadata['refresh_token']);
+        $this->assertSame('idp-refreshed-access-token', $session->upstreamTokens()['access_token']);
+        $this->assertSame('idp-rotated-refresh-token', $session->upstreamTokens()['refresh_token']);
         $this->assertSame($localRefreshToken, $session->refresh_token);
     }
 
@@ -254,7 +308,7 @@ class OidcCallbackFailureTest extends IntegrationTestCase
 
         $response->assertOk()->assertJsonPath('access_token', 'idp-refreshed-access-token');
         $session = $session->fresh();
-        $this->assertSame('idp-refresh-token', $session->metadata['refresh_token']);
+        $this->assertSame('idp-refresh-token', $session->upstreamTokens()['refresh_token']);
         $this->assertSame($localRefreshToken, $session->refresh_token);
     }
 
@@ -288,7 +342,7 @@ class OidcCallbackFailureTest extends IntegrationTestCase
         Http::assertSentCount(1);
         $session = $session->fresh();
         $this->assertSame($refreshToken, $session->refresh_token);
-        $this->assertSame('idp-refresh-token', $session->metadata['refresh_token']);
+        $this->assertSame('idp-refresh-token', $session->upstreamTokens()['refresh_token']);
         $this->assertArrayNotHasKey('token_updated_at', $session->metadata ?? []);
     }
 
@@ -296,7 +350,7 @@ class OidcCallbackFailureTest extends IntegrationTestCase
     {
         return SSOSession::factory()->forUser($this->user)->create([
             'application_id' => $this->application->id,
-            'metadata' => ['refresh_token' => $idpRefreshToken],
+            'metadata' => (new SSOSession)->withUpstreamTokens(['refresh_token' => $idpRefreshToken]),
         ]);
     }
 
@@ -330,5 +384,23 @@ class OidcCallbackFailureTest extends IntegrationTestCase
         $this->assertDatabaseMissing('authentication_logs', ['user_id' => $this->user->id, 'event' => 'sso_login_success']);
 
         $this->postCallback($state)->assertStatus(400)->assertJsonPath('success', false)->assertJsonMissingPath('session');
+    }
+
+    #[Test]
+    public function it_reads_and_replaces_plain_tokens_written_during_a_deploy(): void
+    {
+        Http::fake([
+            self::TOKEN_ENDPOINT => Http::response(['access_token' => 'idp-refreshed-access-token']),
+        ]);
+        $session = SSOSession::factory()->forUser($this->user)->create([
+            'application_id' => $this->application->id,
+            'metadata' => ['browser' => 'Firefox', 'access_token' => 'idp-access-token', 'refresh_token' => 'idp-refresh-token'],
+        ]);
+
+        $this->postJson("/api/v1/sso/sessions/{$session->session_token}/refresh")->assertOk();
+
+        $session = $session->fresh();
+        $this->assertEqualsCanonicalizing(['browser', 'token_updated_at', 'upstream_tokens'], array_keys($session->metadata));
+        $this->assertEquals(['access_token' => 'idp-refreshed-access-token', 'refresh_token' => 'idp-refresh-token'], $session->upstreamTokens());
     }
 }

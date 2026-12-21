@@ -4,9 +4,12 @@ namespace Tests\Integration\Auth;
 
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Notifications\SocialAccountLinkedNotification;
 use App\Services\Auth\SocialIdentityResolver;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use PHPUnit\Framework\Attributes\Test;
@@ -174,7 +177,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     public function it_never_links_when_two_accounts_differ_only_in_case(): void
     {
         $user = User::factory()->create(['email' => 'alice@example.com']);
-        User::factory()->create(['email' => 'Alice@example.com']);
+        DB::table('users')->where('id', User::factory()->create()->id)->update(['email' => 'Alice@example.com']);
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('google', 'google-ambiguous', 'ALICE@example.com', ['email_verified' => true]);
 
@@ -202,5 +205,39 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $this->assertSame(0, $user->tokens()->count());
         $this->assertNull($user->fresh()->provider_id);
         $this->assertSame($usersBefore, User::count());
+    }
+
+    #[Test]
+    public function it_refuses_social_sign_up_for_the_email_of_a_deleted_user_with_the_inactive_response(): void
+    {
+        User::factory()->create(['email' => 'gone@example.com'])->delete();
+        $usersBefore = User::withTrashed()->count();
+
+        foreach (['google' => ['email_verified' => true], 'facebook' => []] as $provider => $raw) {
+            $this->signInThroughFakedSocialiteAs($provider, "{$provider}-gone", 'Gone@example.com', $raw);
+
+            $this->getJson("/api/v1/auth/social/{$provider}/callback?state=".$this->issueSocialState($provider))
+                ->assertForbidden()
+                ->assertJsonPath('error', 'account_inactive');
+        }
+
+        $this->assertSame($usersBefore, User::withTrashed()->count());
+        $this->assertDatabaseCount('social_accounts', 0);
+    }
+
+    #[Test]
+    public function it_notifies_when_sign_in_links_an_existing_account_but_not_on_later_sign_ins(): void
+    {
+        NotificationFacade::fake();
+        $user = User::factory()->create(['email' => 'alice@example.com']);
+        $signIn = function (): void {
+            $this->signInThroughFakedSocialiteAs('google', 'google-alice', 'alice@example.com', ['email_verified' => true]);
+            $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertOk();
+        };
+
+        $signIn();
+        $signIn();
+
+        NotificationFacade::assertSentToTimes($user, SocialAccountLinkedNotification::class, 1);
     }
 }

@@ -2,11 +2,13 @@
 
 namespace Tests\Integration\Auth;
 
+use App\Mail\MfaSetupConfirmation;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -248,5 +250,18 @@ class HostedMfaSetupTest extends IntegrationTestCase
             'scope' => 'openid',
             'state' => 'state-123',
         ]));
+    }
+
+    #[Test]
+    public function it_mails_a_setup_confirmation_on_hosted_enrollment_with_a_spaced_code(): void
+    {
+        Mail::fake();
+        $user = $this->userWhoMustEnrol();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
+        $this->get('/mfa/setup');
+
+        $this->post('/mfa/setup', ['code' => chunk_split($this->totpCodeFor($user->fresh()), 3, ' ')])->assertOk();
+
+        Mail::assertQueued(MfaSetupConfirmation::class, fn (MfaSetupConfirmation $mail): bool => $mail->hasTo($user->email));
     }
 }

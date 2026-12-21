@@ -14,6 +14,8 @@ class SocialLinkAuditor
 
     private const CREATED_WITH_ACCOUNT_SECONDS = 60;
 
+    public function __construct(private readonly int $chunkSize = 500) {}
+
     /**
      * @return Collection<int, array{user_id: int, email: string, provider: string, source: 'social_accounts'|'users.provider', reason: 'unverified_provider'|'google_unverified'|'legacy_column', linked_at: ?string, user_created_at: string, has_password: bool}>
      */
@@ -23,7 +25,7 @@ class SocialLinkAuditor
             ->with(['user' => fn (BelongsTo $user): BelongsTo => $user->withTrashed()])
             ->whereIn('provider', [...self::UNVERIFIED_PROVIDERS, 'google'])
             ->where('created_at', '<', $before)
-            ->get()
+            ->lazyById($this->chunkSize)
             ->filter(fn (SocialAccount $link): bool => $link->user !== null && $this->wasLinkedLater($link))
             ->filter(fn (SocialAccount $link): bool => $link->provider !== 'google' || ($link->provider_data['raw']['email_verified'] ?? null) !== true)
             ->map(fn (SocialAccount $link): array => [
@@ -41,7 +43,7 @@ class SocialLinkAuditor
             ->withTrashed()
             ->whereIn('provider', [...self::UNVERIFIED_PROVIDERS, 'google'])
             ->whereNotNull('password')
-            ->get()
+            ->lazyById($this->chunkSize)
             ->filter(fn (User $user): bool => $user->provider !== 'google' || ($user->provider_data['raw']['email_verified'] ?? null) !== true)
             ->map(fn (User $user): array => [
                 'user_id' => $user->id,
@@ -54,7 +56,7 @@ class SocialLinkAuditor
                 'has_password' => true,
             ]);
 
-        return $links->concat($legacyColumns)->values();
+        return $links->concat($legacyColumns)->values()->collect();
     }
 
     private function wasLinkedLater(SocialAccount $link): bool

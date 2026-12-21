@@ -13,6 +13,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Arr;
 
 class ViewSSOSession extends ViewRecord
 {
@@ -224,6 +225,7 @@ class ViewSSOSession extends ViewRecord
                         }
 
                         if (is_array($state)) {
+                            $state = Arr::except($state, ['upstream_tokens', 'access_token', 'refresh_token', 'id_token']);
                             $formatted = json_encode($state, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 
                             return ['json' => trim($formatted)];

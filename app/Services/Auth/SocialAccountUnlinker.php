@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Notifications\SocialAccountUnlinkedNotification;
 
 class SocialAccountUnlinker
 {
@@ -22,6 +23,12 @@ class SocialAccountUnlinker
             ]);
         }
 
-        return $deleted || $heldLegacyLink;
+        if (! $deleted && ! $heldLegacyLink) {
+            return false;
+        }
+
+        $user->notify(new SocialAccountUnlinkedNotification($provider));
+
+        return true;
     }
 }

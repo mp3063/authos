@@ -59,7 +59,7 @@ class SamlMessageBuilder
         $xml .= ' entityID="'.htmlspecialchars($entityId, ENT_XML1).'">';
         $xml .= "\n";
 
-        $xml .= '  <md:SPSSODescriptor AuthnRequestsSigned="true" WantAssertionsSigned="true"';
+        $xml .= '  <md:SPSSODescriptor AuthnRequestsSigned="false" WantAssertionsSigned="true"';
         $xml .= ' protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">';
         $xml .= "\n";
 
@@ -67,15 +67,6 @@ class SamlMessageBuilder
         if ($x509Certificate) {
             $certClean = SamlCertificate::clean($x509Certificate);
             $xml .= '    <md:KeyDescriptor use="signing">'."\n";
-            $xml .= '      <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">'."\n";
-            $xml .= '        <ds:X509Data>'."\n";
-            $xml .= '          <ds:X509Certificate>'.$certClean.'</ds:X509Certificate>'."\n";
-            $xml .= '        </ds:X509Data>'."\n";
-            $xml .= '      </ds:KeyInfo>'."\n";
-            $xml .= '    </md:KeyDescriptor>'."\n";
-
-            // Encryption key descriptor
-            $xml .= '    <md:KeyDescriptor use="encryption">'."\n";
             $xml .= '      <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">'."\n";
             $xml .= '        <ds:X509Data>'."\n";
             $xml .= '          <ds:X509Certificate>'.$certClean.'</ds:X509Certificate>'."\n";

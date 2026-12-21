@@ -45,9 +45,9 @@ async function generateRsaKey(): Promise<CryptoKeyPair> {
   )
 }
 
-async function idToken(claims: Record<string, unknown> = {}, key: CryptoKey = signingKey): Promise<string> {
+async function idToken(claims: Record<string, unknown> = {}, key: CryptoKey = signingKey, extraHeader: Record<string, unknown> = {}): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
-  const header = encodeJson({ alg: 'RS256', typ: 'JWT', kid: 'test-key' })
+  const header = encodeJson({ alg: 'RS256', typ: 'JWT', kid: 'test-key', ...extraHeader })
   const payload = encodeJson({ iss: ISSUER, aud: CLIENT_ID, sub: 'user-1', iat: now, exp: now + 3600, ...claims })
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(`${header}.${payload}`))
 
@@ -210,6 +210,63 @@ describe('createAuthosClient', () => {
     expect(storage.get()).toEqual(session)
     expect(authos.getSession()).toEqual(session)
     expect(sessionStorage.length).toBe(0)
+  })
+
+  it('handleRedirectCallback rejects an id_token with a crit header', async () => {
+    const { location } = stubBrowser()
+    const authos = client()
+    const url = await loginAndReadAuthorizeUrl(authos, location)
+    const nonce = url.searchParams.get('nonce')
+    routes[discovery.token_endpoint] = async () => tokenResponse({}, { id_token: await idToken({ nonce }, signingKey, { crit: ['exp'] }) })
+
+    const callback = authos.handleRedirectCallback(`${REDIRECT_URI}?code=abc&state=${url.searchParams.get('state')}`)
+
+    await expect(callback).rejects.toBeInstanceOf(AuthosError)
+    await expect(callback).rejects.toMatchObject({ code: 'invalid_id_token' })
+    expect(authos.getSession()).toBeNull()
+  })
+
+  it('handleRedirectCallback maps error=login_required', async () => {
+    const { location } = stubBrowser()
+    const authos = client()
+    const url = await loginAndReadAuthorizeUrl(authos, location)
+
+    const callback = authos.handleRedirectCallback(`${REDIRECT_URI}?error=login_required&state=${url.searchParams.get('state')}`)
+
+    await expect(callback).rejects.toMatchObject({ name: 'AuthosError', code: 'login_required' })
+  })
+
+  it('handleRedirectCallback passes access_denied through and removes the pending login', async () => {
+    const { location, sessionStorage } = stubBrowser()
+    const authos = client()
+    const url = await loginAndReadAuthorizeUrl(authos, location)
+    const callbackUrl = `${REDIRECT_URI}?error=access_denied&state=${url.searchParams.get('state')}`
+
+    const denied = authos.handleRedirectCallback(callbackUrl)
+
+    await expect(denied).rejects.not.toBeInstanceOf(AuthosError)
+    await expect(denied).rejects.toMatchObject({ error: 'access_denied' })
+    expect(sessionStorage.length).toBe(0)
+    await expect(authos.handleRedirectCallback(callbackUrl)).rejects.toMatchObject({ code: 'state_mismatch' })
+  })
+
+  it('fetch without a session throws login_required', async () => {
+    stubBrowser()
+
+    await expect(client().fetch(`${ISSUER}/api/me`)).rejects.toMatchObject({ code: 'login_required' })
+    expect(requests).toHaveLength(0)
+  })
+
+  it.each([
+    ['a network error', () => Promise.reject(new TypeError('offline'))],
+    ['another issuer', () => Response.json({ ...discovery, issuer: 'https://evil.example.com' })],
+    ['no authorization_endpoint', () => Response.json({ ...discovery, authorization_endpoint: undefined })],
+  ])('login throws discovery_failed on %s', async (_case, route) => {
+    const { location } = stubBrowser()
+    routes[`${ISSUER}/.well-known/openid-configuration`] = route
+
+    await expect(client().login()).rejects.toMatchObject({ name: 'AuthosError', code: 'discovery_failed' })
+    expect(location.assign).not.toHaveBeenCalled()
   })
 
   it('getAccessToken refreshes once for concurrent callers', async () => {

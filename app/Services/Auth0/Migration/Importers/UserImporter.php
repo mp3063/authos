@@ -49,7 +49,7 @@ class UserImporter
                 }
 
                 // Check if user already exists
-                if (User::where('email', $auth0User->email)->exists()) {
+                if (User::forEmail($auth0User->email)->exists()) {
                     $result->addSkipped("User with email {$auth0User->email} already exists");
 
                     continue;

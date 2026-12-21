@@ -116,7 +116,7 @@ class FailedLoginAttemptResource extends Resource
                 ->query(function (Builder $query, array $data): Builder {
                     return $query->when(
                         $data['email'],
-                        fn (Builder $query, $email): Builder => $query->where('email', 'like', "%$email%"),
+                        fn (Builder $query, $email): Builder => $query->whereLike('email', "%$email%"),
                     );
                 }),
 

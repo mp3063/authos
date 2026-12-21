@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Notifications\SocialAccountLinkedNotification;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
@@ -418,6 +419,8 @@ class SocialAuthService
             ],
             'avatar' => $socialUser->getAvatar() ?: $user->avatar,
         ]);
+
+        $user->notify(new SocialAccountLinkedNotification($provider));
 
         return $user;
     }

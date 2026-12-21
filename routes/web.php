@@ -8,6 +8,7 @@ use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Auth\MfaChallengeController;
 use App\Http\Controllers\Web\Auth\MfaSetupController;
 use App\Http\Controllers\Web\OAuth\EndSessionController;
+use App\Http\Middleware\SignOutDeactivatedUsers;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -35,7 +36,7 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', SignOutDeactivatedUsers::class])->group(function () {
     Route::get('/account/confirm-password', [ConfirmPasswordController::class, 'show'])->name('password.confirm');
     Route::post('/account/confirm-password', [ConfirmPasswordController::class, 'store'])->middleware('throttle:confirm-password')->name('password.confirm.store');
 

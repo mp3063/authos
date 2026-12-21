@@ -86,11 +86,6 @@ class SecurityHeaders
             $csp[] = "form-action 'self'";
         }
 
-        // Only upgrade insecure requests in production (breaks local HTTP dev)
-        if (app()->isProduction()) {
-            $csp[] = 'upgrade-insecure-requests';
-        }
-
         if ($request->is('admin', 'admin/*')) {
             $nonce = $request->attributes->get('csp_nonce');
 
@@ -105,6 +100,11 @@ class SecurityHeaders
                 "base-uri 'self'",
                 "form-action 'self'",
             ];
+        }
+
+        // Only upgrade insecure requests in production (breaks local HTTP dev)
+        if (app()->isProduction()) {
+            $csp[] = 'upgrade-insecure-requests';
         }
 
         return $csp;

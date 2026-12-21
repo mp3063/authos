@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<phpmd-baseline>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="app/Http/Controllers/Api/SocialAuthController.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Http/Controllers/Api/SocialAuthController.php" method="callback"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Http/Controllers/Api/SocialAuthController.php" method="webCallback"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Http/Controllers/Api/SocialAuthController.php" method="webCallback"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Http/Middleware/EnforceApplicationAuthorization.php" method="handle"/>
+  <violation rule="PHPMD\Rule\CyclomaticComplexity" file="app/Imports/UsersImport.php" method="processRow"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Imports/UsersImport.php" method="processRow"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="app/Models/Application.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="app/Models/SSOSession.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="app/Models/User.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/AccountLockoutPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/AuditExportPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/AuthenticationLogPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/FailedLoginAttemptPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/IpBlocklistPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/MigrationJobPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/SecurityIncidentPolicy.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="app/Policies/UserPolicy.php"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Policies/WebhookDeliveryPolicy.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Rules/RedirectUri.php" method="validate"/>
+  <violation rule="PHPMD\Rule\UnusedFormalParameter" file="app/Services/Auth/SocialLoginState.php"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="app/Services/SamlService.php"/>
+  <violation rule="PHPMD\Rule\Design\NPathComplexity" file="app/Services/SamlService.php" method="validateAssertion"/>
+  <violation rule="PHPMD\Rule\Design\ExcessiveClassComplexity" file="app/Services/SocialAuthService.php"/>
+  <violation rule="PHPMD\Rule\Design\TooManyPublicMethods" file="app/Services/UserRoleService.php"/>
+</phpmd-baseline>

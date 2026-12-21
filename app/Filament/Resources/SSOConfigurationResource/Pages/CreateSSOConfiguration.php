@@ -13,4 +13,9 @@ class CreateSSOConfiguration extends CreateRecord
     {
         return $this->getResource()::getUrl('view', ['record' => $this->getRecord()]);
     }
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        return SSOConfigurationResource::toRecordData($data);
+    }
 }

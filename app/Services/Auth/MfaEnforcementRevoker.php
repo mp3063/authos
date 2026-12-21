@@ -68,6 +68,8 @@ class MfaEnforcementRevoker
      */
     public function revokeAllForUser(User $user): array
     {
+        $this->endWebSessions([$user->getKey()]);
+
         return $this->revoke([$user->getKey()], false);
     }
 
@@ -82,11 +84,35 @@ class MfaEnforcementRevoker
             $userIds = $users->reject(fn (User $user) => $user->isSuperAdmin())->modelKeys();
 
             if ($userIds !== []) {
+                $this->endWebSessions($userIds);
                 $totals = $this->sum($totals, $this->revoke($userIds, false));
             }
         });
 
         return $totals;
+    }
+
+    /**
+     * @param  array<int, int|string>  $userIds
+     */
+    public function endWebSessions(array $userIds): void
+    {
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table'))->whereIn('user_id', $userIds)->delete();
+        }
+
+        DB::table('users')->whereIn('id', $userIds)->update([
+            'remember_token' => null,
+            'session_version' => DB::raw('session_version + 1'),
+        ]);
+    }
+
+    public function revokeClientTokens(Organization $organization): void
+    {
+        DB::table('oauth_access_tokens')
+            ->whereNull('user_id')
+            ->whereIn('client_id', $organization->applications()->whereNotNull('passport_client_id')->pluck('passport_client_id'))
+            ->update(['revoked' => true]);
     }
 
     /**

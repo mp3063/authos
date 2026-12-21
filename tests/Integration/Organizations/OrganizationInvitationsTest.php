@@ -751,4 +751,13 @@ class OrganizationInvitationsTest extends IntegrationTestCase
 
         $this->actingAs($userManager, 'api')->postJson($url)->assertSuccessful();
     }
+
+    #[Test]
+    public function it_answers_a_non_numeric_invitation_id_with_404(): void
+    {
+        $url = "/api/v1/organizations/{$this->organization->id}/invitations/not-a-number";
+
+        $this->actingAs($this->admin, 'api')->deleteJson($url)->assertNotFound();
+        $this->actingAs($this->admin, 'api')->postJson("{$url}/resend")->assertNotFound();
+    }
 }

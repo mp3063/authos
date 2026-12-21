@@ -9,6 +9,7 @@ use App\Filament\Resources\ApplicationResource\Pages\ListApplications;
 use App\Filament\Resources\ApplicationResource\Pages\ViewApplication;
 use App\Filament\Resources\ApplicationResource\RelationManagers\UsersRelationManager;
 use App\Models\Application;
+use App\Rules\AllowedOrigin;
 use App\Rules\RedirectUri;
 use BackedEnum;
 use Closure;
@@ -82,19 +83,22 @@ class ApplicationResource extends Resource
                     ->label('Redirect URIs')
                     ->placeholder('https://example.com/callback')
                     ->required()
+                    ->rules(['array', 'max:'.config('oauth.clients.max_redirect_uris')])
                     ->nestedRecursiveRules([fn (Get $get): RedirectUri => new RedirectUri($get('client_type') === 'public')])
                     ->helperText('Valid redirect URIs for OAuth authorization flows'),
 
                 TagsInput::make('post_logout_redirect_uris')
                     ->label('Post-Logout Redirect URIs')
                     ->placeholder('https://example.com/signed-out')
+                    ->rules(['array', 'max:'.config('oauth.clients.max_redirect_uris')])
                     ->nestedRecursiveRules([fn (Get $get): RedirectUri => new RedirectUri($get('client_type') === 'public')])
                     ->helperText('Where users may return after signing out; must match exactly'),
 
                 TagsInput::make('allowed_origins')
                     ->label('Allowed Origins')
                     ->placeholder('https://example.com')
-                    ->helperText('CORS allowed origins for API requests'),
+                    ->nestedRecursiveRules([new AllowedOrigin])
+                    ->helperText('Browser origins allowed to call the OAuth, OIDC discovery and token endpoints (scheme://host[:port])'),
 
                 CheckboxList::make('allowed_grant_types')
                     ->label('Allowed Grant Types')

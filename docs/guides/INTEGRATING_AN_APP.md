@@ -98,7 +98,7 @@ await authos.logout()
 
 Notes:
 
-- The SPA fetches discovery, the JWKS and `/oauth/token` cross-origin, so `CORS_ALLOWED_ORIGINS` on the AuthOS server (comma-separated, default `*`) must include the SPA's origin, e.g. `CORS_ALLOWED_ORIGINS=https://app.example.com`. Otherwise the browser blocks discovery and the SDK fails with `discovery_failed`.
+- The SPA fetches discovery, the JWKS and `/oauth/token` cross-origin, so add the SPA's origin (`https://app.example.com`) to the application's Allowed Origins; that is enough for the OAuth and discovery endpoints. Calling other AuthOS API endpoints from the browser also needs the origin in `CORS_ALLOWED_ORIGINS` on the AuthOS server (comma-separated, default `*`). Without either, the browser blocks discovery and the SDK fails with `discovery_failed`.
 - The default scope is `openid profile email`.
 - Tokens are kept in memory. A reload signs the user out of the app but not out of AuthOS. Pass `storage: sessionStorageAdapter('my-app.session')` to survive reloads, knowing any script on the page can then read the tokens.
 - `getAccessToken()` refreshes the token shortly before it expires. If the refresh token is rejected the session is cleared. A refreshed `id_token` for a different `sub` is rejected with `invalid_id_token`.
@@ -161,7 +161,7 @@ Point the library at the discovery URL, or configure it by hand:
 | Token endpoint auth | `client_secret_basic` or `client_secret_post` (confidential); `none` (public, send `client_id` in the body) |
 | ID token signature | RS256, keys from `jwks_uri` |
 
-The `id_token` carries `iss`, `aud` (the client ID), `sub`, `exp` and `iat`, plus your `nonce` when the authorize request sent one. `auth_time` is included only when AuthOS knows when the user signed in: it is set by the hosted login, and omitted when the session started elsewhere (for example the admin panel login, or a remember-me cookie re-authenticating the user). Send a `nonce` with the authorize request. An `id_token` returned from a refresh carries neither `nonce` nor `auth_time`. Refresh tokens rotate: every refresh returns a new refresh token and a new `id_token`, and the old refresh token stops working.
+The `id_token` carries `iss`, `aud` (the client ID), `sub`, `exp` and `iat`, plus your `nonce` when the authorize request sent one. `auth_time` is included only when AuthOS knows when the user signed in: it is set by the hosted login, and omitted when the session started elsewhere (for example the admin panel login, or a remember-me cookie re-authenticating the user). Send a `nonce` with the authorize request. An `id_token` returned from a refresh carries neither `nonce` nor `auth_time`. Only the authorization code and refresh token grants return an `id_token`; the password grant does not. If the application has a list of allowed scopes, it must include `openid`. Refresh tokens rotate: every refresh returns a new refresh token and a new `id_token`, and the old refresh token stops working.
 
 ## 6. Logout
 

@@ -55,7 +55,7 @@ class OrganizationUsersController extends BaseController
             $search = $request->get('search');
             $query->where(function ($searchQuery) use ($search) {
                 $searchQuery->where('name', 'LIKE', "%$search%")
-                    ->orWhere('email', 'LIKE', "%$search%");
+                    ->orWhereLike('email', "%$search%");
             });
         }
 

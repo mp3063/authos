@@ -29,7 +29,7 @@ class ApplicationUpdatedEvent implements ShouldDispatchAfterCommit
                 'id' => $this->application->id,
                 'name' => $this->application->name,
                 'organization_id' => $this->application->organization_id,
-                'type' => $this->application->type,
+                'type' => $this->application->isPublicClient() ? 'public' : 'confidential',
                 'updated_at' => $this->application->updated_at instanceof \DateTimeInterface
                     ? $this->application->updated_at->toIso8601String()
                     : $this->application->updated_at,

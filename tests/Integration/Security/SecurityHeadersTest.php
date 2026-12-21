@@ -518,4 +518,16 @@ class SecurityHeadersTest extends IntegrationTestCase
             $this->assertStringContainsString('preload', $hsts);
         }
     }
+
+    #[Test]
+    public function it_upgrades_insecure_requests_on_admin_pages_in_production(): void
+    {
+        $this->assertStringNotContainsString('upgrade-insecure-requests', (string) $this->get('/admin/login')->headers->get('Content-Security-Policy'));
+
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        foreach (['/admin/login', '/login'] as $uri) {
+            $this->assertStringContainsString('upgrade-insecure-requests', (string) $this->get($uri)->headers->get('Content-Security-Policy'), $uri);
+        }
+    }
 }

@@ -2,9 +2,13 @@
 
 namespace App\Http\Resources;
 
+use App\Models\WebhookEvent;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * @mixin WebhookEvent
+ */
 class WebhookEventResource extends JsonResource
 {
     /**

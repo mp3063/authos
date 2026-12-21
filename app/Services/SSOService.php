@@ -76,11 +76,12 @@ class SSOService
         if (in_array($ssoConfig->provider, ['saml', 'saml2'], true)) {
             [$redirectUrl, $samlRequestId] = $this->samlRedirect($ssoConfig, $state);
         } else {
+            /** @var array<string, mixed> $configuration */
             $configuration = $ssoConfig->configuration ?? $ssoConfig->settings ?? [];
             $authEndpoint = $configuration['authorization_endpoint'] ?? $ssoConfig->callback_url;
 
             $redirectUrl = $authEndpoint.'?'.http_build_query([
-                'client_id' => $application->client_id ?? $application->id,
+                'client_id' => $configuration['client_id'] ?? '',
                 'response_type' => 'code',
                 'scope' => implode(' ', $allowedScopes),
                 'redirect_uri' => $redirectUri ?? $ssoConfig->callback_url,
@@ -423,8 +424,8 @@ class SSOService
 
         // Try NameID first (raw identifier before attribute mapping), then mapped email
         $organizationUsers = User::where('organization_id', $application->organization_id);
-        $user = (clone $organizationUsers)->where('email', $userInfo['name_id'] ?? $userInfo['email'])->first()
-            ?? (clone $organizationUsers)->where('email', $userInfo['email'])->first();
+        $user = (clone $organizationUsers)->forEmail($userInfo['name_id'] ?? $userInfo['email'])->first()
+            ?? (clone $organizationUsers)->forEmail($userInfo['email'])->first();
 
         if (! $user) {
             throw new Exception('User not found: '.$userInfo['email']);

@@ -65,9 +65,11 @@ class UsersImport implements ToCollection, WithHeadingRow
             try {
                 $this->processRow($row);
             } catch (Exception $e) {
+                report($e);
+
                 $this->results['failed'][] = [
                     'row' => $row->toArray(),
-                    'reason' => $e->getMessage(),
+                    'reason' => 'This row could not be imported',
                 ];
             }
         }
@@ -118,7 +120,7 @@ class UsersImport implements ToCollection, WithHeadingRow
         }
 
         // Check if user already exists
-        $existingUser = User::where('email', $email)->first();
+        $existingUser = User::forEmail($email)->first();
 
         if ($existingUser) {
             if ($existingUser->organization_id !== $this->organization->id) {
@@ -138,6 +140,12 @@ class UsersImport implements ToCollection, WithHeadingRow
                     'reason' => 'User already exists and update_existing is false',
                 ];
             }
+
+            return;
+        }
+
+        if (User::onlyTrashed()->forEmail($email)->exists()) {
+            $this->results['failed'][] = ['row' => $rowData, 'reason' => 'An account with this email was deleted'];
 
             return;
         }
@@ -221,7 +229,7 @@ class UsersImport implements ToCollection, WithHeadingRow
     {
         // Check if invitation already exists
         $existingInvitation = Invitation::where('organization_id', $this->organization->id)
-            ->where('email', $email)
+            ->forEmail($email)
             ->pending()
             ->first();
 

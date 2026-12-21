@@ -64,7 +64,7 @@ trait ScopesToOrganization
         return static::organizationIdToScope() === false;
     }
 
-    private static function organizationIdToScope(): int|false|null
+    protected static function organizationIdToScope(): int|false|null
     {
         $user = Filament::auth()->user();
 

@@ -72,7 +72,9 @@ class RollbackService
 
         // Delete applications imported from Auth0
         Application::whereIn('id', $applicationIds)
-            ->whereJsonContains('metadata->imported_from_auth0', true)
+            ->whereNotNull('settings->auth0')
+            ->get()
+            ->each
             ->delete();
     }
 

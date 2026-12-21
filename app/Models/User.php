@@ -75,6 +75,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'two_factor_recovery_codes',
         'provider_token',
         'provider_refresh_token',
+        'session_version',
     ];
 
     /**
@@ -115,6 +116,29 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         }
 
         return 'web';
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        return strtolower(trim($email));
+    }
+
+    /**
+     * @return Attribute<string, string|null>
+     */
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $email): ?string => $email === null ? null : self::normalizeEmail($email));
+    }
+
+    public function scopeForEmail(Builder $query, ?string $email): Builder
+    {
+        return $query->where('email', self::normalizeEmail((string) $email));
+    }
+
+    public function findForPassport(string $username): ?self
+    {
+        return self::query()->forEmail($username)->first();
     }
 
     public function organization(): BelongsTo
@@ -251,8 +275,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      */
     public function validateForPassportPasswordGrant(string $password): bool
     {
-        // Check if user account is active
-        if (! $this->is_active) {
+        if ($this->isDeactivated()) {
             return false;
         }
 
@@ -274,7 +297,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function isDeactivated(): bool
     {
-        if (isset($this->is_active) && ! $this->is_active) {
+        if ($this->trashed() || (isset($this->is_active) && ! $this->is_active)) {
             return true;
         }
 

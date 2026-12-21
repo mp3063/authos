@@ -2,9 +2,11 @@
 
 namespace Tests\Integration\Profile;
 
+use App\Mail\MfaSetupConfirmation;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -225,5 +227,29 @@ class MfaSetupTokenTest extends IntegrationTestCase
         $response = $this->withBearer($token)->getJson('/api/v1/profile');
 
         $response->assertOk();
+    }
+
+    #[Test]
+    public function it_mails_a_setup_confirmation_on_api_verify_totp(): void
+    {
+        Mail::fake();
+        $user = $this->memberWhoMustSetUpMfa();
+        $token = $this->setupTokenFor($user);
+        $this->withBearer($token)->postJson('/api/v1/mfa/setup/totp')->assertOk();
+
+        $this->withBearer($token)->postJson('/api/v1/mfa/verify/totp', ['code' => chunk_split($this->totpCodeFor($user->fresh()), 3, ' ')])->assertOk();
+
+        Mail::assertQueued(MfaSetupConfirmation::class, fn (MfaSetupConfirmation $mail): bool => $mail->hasTo($user->email));
+    }
+
+    #[Test]
+    public function it_answers_a_deactivated_setup_token_holder_with_the_inactive_response(): void
+    {
+        $user = $this->memberWhoMustSetUpMfa();
+        $token = $this->setupTokenFor($user);
+        DB::table('users')->where('id', $user->id)->update(['is_active' => false]);
+
+        $this->withBearer($token)->getJson('/api/v1/profile')->assertForbidden()->assertJsonPath('error', 'account_inactive');
+        $this->withBearer($token)->getJson('/api/v1/mfa/status')->assertForbidden()->assertJsonPath('error', 'account_inactive');
     }
 }

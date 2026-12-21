@@ -3,27 +3,38 @@
 namespace Tests\Integration\Security;
 
 use App\Filament\Resources\LdapConfigurations\Pages\ListLdapConfigurations;
+use App\Imports\UsersImport;
+use App\Jobs\DeliverWebhookJob;
 use App\Jobs\ProcessBulkImportJob;
 use App\Models\BulkImportJob;
 use App\Models\CustomDomain;
 use App\Models\Invitation;
 use App\Models\LdapConfiguration;
+use App\Models\User;
+use App\Models\Webhook;
+use App\Models\WebhookDelivery;
 use App\Models\WebhookEvent;
 use App\Services\BrandingService;
 use App\Services\BulkOperationService;
 use App\Services\DomainVerificationService;
+use App\Services\InvitationService;
 use App\Services\LdapAuthService;
 use App\Services\SocialAuthService;
 use App\Services\SSO\OidcFlowService;
 use App\Services\SSO\SsoSessionManager;
+use App\Services\UserRoleService;
+use App\Services\WebhookDeliveryService;
 use App\Services\WebhookService;
+use App\Services\WebhookSignatureService;
 use Exception;
 use Filament\Notifications\Notification;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
 use Livewire\Livewire;
+use Mockery;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -214,5 +225,52 @@ class ExceptionTextIsNotLeakedTest extends IntegrationTestCase
             );
 
         Exceptions::assertReported(fn (Exception $e) => $e->getMessage() === self::SECRET);
+    }
+
+    #[Test]
+    public function it_answers_a_failed_import_row_with_a_fixed_reason(): void
+    {
+        User::creating(function (User $user): void {
+            throw_if($user->email === 'fails@example.com', new Exception(self::SECRET));
+        });
+        $owner = $this->createApiOrganizationOwner();
+        User::factory()->create(['email' => 'gone@example.com'])->delete();
+
+        $import = new UsersImport($owner->organization, $owner, false, 'User', false, app(InvitationService::class), app(UserRoleService::class));
+        $import->collection(new Collection([
+            collect(['name' => 'Fails', 'email' => 'fails@example.com', 'password' => 'Str0ng-Passw0rd!']),
+            collect(['name' => 'Gone', 'email' => 'Gone@example.com', 'password' => 'Str0ng-Passw0rd!']),
+        ]));
+
+        $this->assertSame(
+            ['This row could not be imported', 'An account with this email was deleted'],
+            array_column($import->getResults()['failed'], 'reason'),
+        );
+        Exceptions::assertReported(fn (Exception $e) => $e->getMessage() === self::SECRET);
+    }
+
+    #[Test]
+    public function it_stores_a_fixed_error_for_an_internal_webhook_delivery_failure(): void
+    {
+        $delivery = WebhookDelivery::factory()->create(['webhook_id' => Webhook::factory()->create()->id, 'status' => 'pending']);
+        $this->mock(WebhookSignatureService::class, fn (MockInterface $mock) => $mock->shouldReceive('generateSignature')->andThrow(new Exception(self::SECRET)));
+
+        app(WebhookDeliveryService::class)->deliver($delivery);
+
+        $this->assertSame(WebhookDeliveryService::INTERNAL_ERROR, $delivery->fresh()->error_message);
+    }
+
+    #[Test]
+    public function it_stores_a_fixed_error_for_a_failed_webhook_job(): void
+    {
+        $delivery = WebhookDelivery::factory()->create(['webhook_id' => Webhook::factory()->create()->id, 'status' => 'pending']);
+        $service = Mockery::mock(WebhookDeliveryService::class);
+        $service->shouldReceive('deliver')->andThrow(new Exception(self::SECRET));
+
+        rescue(fn () => (new DeliverWebhookJob($delivery))->handle($service), report: false);
+        $this->assertSame(WebhookDeliveryService::INTERNAL_ERROR, $delivery->fresh()->error_message);
+
+        (new DeliverWebhookJob($delivery->fresh()))->failed(new Exception(self::SECRET));
+        $this->assertSame(WebhookDeliveryService::INTERNAL_ERROR, $delivery->fresh()->error_message);
     }
 }

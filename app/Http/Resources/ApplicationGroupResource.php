@@ -2,10 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Models\ApplicationGroup;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
+/**
+ * @mixin ApplicationGroup
+ */
 class ApplicationGroupResource extends JsonResource
 {
     /**

@@ -4,17 +4,27 @@ namespace App\Models;
 
 use App\Models\Concerns\HasSessionLifecycle;
 use App\Models\Concerns\HasSessionTokens;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
+/**
+ * @property array<string, mixed>|null $metadata
+ */
 class SSOSession extends Model
 {
     use HasFactory;
     use HasSessionLifecycle;
     use HasSessionTokens;
+    use MassPrunable;
+
+    private const array PLAIN_TOKEN_KEYS = ['access_token', 'refresh_token', 'id_token'];
 
     protected $table = 'sso_sessions';
 
@@ -93,6 +103,14 @@ class SSOSession extends Model
         return $query->whereNotNull('metadata->pending');
     }
 
+    /**
+     * @return Builder<SSOSession>
+     */
+    public function prunable(): Builder
+    {
+        return self::query()->pending()->where('expires_at', '<=', now()->subDay());
+    }
+
     public function isPending(): bool
     {
         return isset($this->metadata['pending']);
@@ -120,6 +138,41 @@ class SSOSession extends Model
     public function scopeForApplication(Builder $query, int $applicationId): Builder
     {
         return $query->where('application_id', $applicationId);
+    }
+
+    /**
+     * Plain keys are what a release before the encryption wrote.
+     *
+     * @return array<string, string>
+     */
+    public function upstreamTokens(): array
+    {
+        $plain = array_filter(Arr::only($this->metadata ?? [], self::PLAIN_TOKEN_KEYS), is_string(...));
+        $encrypted = $this->metadata['upstream_tokens'] ?? null;
+
+        if (! is_string($encrypted)) {
+            return $plain;
+        }
+
+        try {
+            return [...$plain, ...(json_decode(Crypt::decryptString($encrypted), true) ?: [])];
+        } catch (DecryptException) {
+            return $plain;
+        }
+    }
+
+    /**
+     * Get the metadata with the given upstream IdP tokens merged in, encrypted
+     *
+     * @param  array<string, ?string>  $tokens
+     * @return array<string, mixed>
+     */
+    public function withUpstreamTokens(array $tokens): array
+    {
+        return [
+            ...Arr::except($this->metadata ?? [], self::PLAIN_TOKEN_KEYS),
+            'upstream_tokens' => Crypt::encryptString(json_encode([...$this->upstreamTokens(), ...array_filter($tokens)], JSON_THROW_ON_ERROR)),
+        ];
     }
 
     /**
