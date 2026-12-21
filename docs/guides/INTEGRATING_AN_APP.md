@@ -98,7 +98,7 @@ await authos.logout()
 
 Notes:
 
-- The SPA fetches discovery, the JWKS and `/oauth/token` cross-origin, so `CORS_ALLOWED_ORIGINS` on the AuthOS server (comma-separated, default `*`) must include the SPA's origin, e.g. `CORS_ALLOWED_ORIGINS=https://app.example.com`. Otherwise the browser blocks discovery and the SDK fails with `discovery_failed`.
+- The SPA fetches discovery, the JWKS and `/oauth/token` cross-origin, so add the SPA's origin (`https://app.example.com`) to the application's Allowed Origins; that is enough for the OAuth and discovery endpoints. Calling other AuthOS API endpoints from the browser also needs the origin in `CORS_ALLOWED_ORIGINS` on the AuthOS server (comma-separated, default `*`). Without either, the browser blocks discovery and the SDK fails with `discovery_failed`.
 - The default scope is `openid profile email`.
 - Tokens are kept in memory. A reload signs the user out of the app but not out of AuthOS. Pass `storage: sessionStorageAdapter('my-app.session')` to survive reloads, knowing any script on the page can then read the tokens.
 - `getAccessToken()` refreshes the token shortly before it expires. If the refresh token is rejected the session is cleared. A refreshed `id_token` for a different `sub` is rejected with `invalid_id_token`.

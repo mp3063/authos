@@ -43,7 +43,7 @@ class ApplicationsRelationManager extends RelationManager
                 Forms\Components\TagsInput::make('allowed_origins')
                     ->placeholder('https://example.com')
                     ->nestedRecursiveRules([new AllowedOrigin])
-                    ->helperText('CORS allowed origins'),
+                    ->helperText('Browser origins allowed to call the OAuth, OIDC discovery and token endpoints (scheme://host[:port])'),
 
                 Forms\Components\Select::make('allowed_grant_types')
                     ->multiple()

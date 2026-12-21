@@ -31,7 +31,7 @@
                 <input type="hidden" name="client_id" value="{{ $client->id }}">
                 <input type="hidden" name="auth_token" value="{{ $authToken }}">
 
-                <button type="submit" class="flex w-full justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                <button type="submit" class="flex w-full justify-center rounded-md border border-transparent bg-[var(--brand-primary,#4f46e5)] px-4 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
                     Authorize
                 </button>
             </form>

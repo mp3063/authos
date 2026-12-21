@@ -170,7 +170,7 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            ImageColumn::make('avatar')->circular()->defaultImageUrl(url('/images/default-avatar.png')),
+            ImageColumn::make('avatar')->circular()->defaultImageUrl(url('/images/default-avatar.svg')),
 
             TextColumn::make('name')->searchable()->sortable()->weight('bold'),
 

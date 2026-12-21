@@ -98,7 +98,7 @@ class ApplicationResource extends Resource
                     ->label('Allowed Origins')
                     ->placeholder('https://example.com')
                     ->nestedRecursiveRules([new AllowedOrigin])
-                    ->helperText('CORS allowed origins for API requests'),
+                    ->helperText('Browser origins allowed to call the OAuth, OIDC discovery and token endpoints (scheme://host[:port])'),
 
                 CheckboxList::make('allowed_grant_types')
                     ->label('Allowed Grant Types')
