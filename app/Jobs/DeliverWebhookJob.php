@@ -88,7 +88,7 @@ class DeliverWebhookJob implements ShouldQueue
             ]);
 
             // Mark delivery as failed
-            $this->delivery->markAsFailed(500, $e->getMessage());
+            $this->delivery->markAsFailed(500, WebhookDeliveryService::INTERNAL_ERROR);
 
             throw $e;
         }
@@ -107,7 +107,7 @@ class DeliverWebhookJob implements ShouldQueue
 
         // Ensure delivery is marked as failed
         if ($this->delivery->exists) {
-            $this->delivery->markAsFailed(500, 'Job failed: '.$exception->getMessage());
+            $this->delivery->markAsFailed(500, WebhookDeliveryService::INTERNAL_ERROR);
         }
     }
 }

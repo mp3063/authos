@@ -204,4 +204,22 @@ class SocialAccountLinkingTest extends IntegrationTestCase
         $this->assertNull($user->fresh()->provider_id);
         $this->assertSame($usersBefore, User::count());
     }
+
+    #[Test]
+    public function it_refuses_social_sign_up_for_the_email_of_a_deleted_user_with_the_inactive_response(): void
+    {
+        User::factory()->create(['email' => 'gone@example.com'])->delete();
+        $usersBefore = User::withTrashed()->count();
+
+        foreach (['google' => ['email_verified' => true], 'facebook' => []] as $provider => $raw) {
+            $this->signInThroughFakedSocialiteAs($provider, "{$provider}-gone", 'Gone@example.com', $raw);
+
+            $this->getJson("/api/v1/auth/social/{$provider}/callback?state=".$this->issueSocialState($provider))
+                ->assertForbidden()
+                ->assertJsonPath('error', 'account_inactive');
+        }
+
+        $this->assertSame($usersBefore, User::withTrashed()->count());
+        $this->assertDatabaseCount('social_accounts', 0);
+    }
 }

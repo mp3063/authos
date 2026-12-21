@@ -95,6 +95,7 @@ class LdapAuthService
         $stats = [
             'created' => 0,
             'updated' => 0,
+            'skipped' => 0,
             'errors' => 0,
             'total' => 0,
         ];
@@ -112,6 +113,12 @@ class LdapAuthService
 
                 try {
                     $user = $this->userMapper->map($ldapUser, $organization, $attributeMapping, $config->id);
+
+                    if ($user === null) {
+                        $stats['skipped']++;
+
+                        continue;
+                    }
 
                     if (! empty($groupRoleMapping)) {
                         $this->userMapper->assignRolesFromGroups($user, $ldapUser, $groupRoleMapping, $groupAttribute);
@@ -254,6 +261,14 @@ class LdapAuthService
             // Authentication successful - find or create user
             $attributeMapping = $config->sync_settings['attribute_mapping'] ?? null;
             $user = $this->userMapper->map($userEntry, $config->organization, $attributeMapping, $config->id);
+
+            if ($user === null) {
+                $this->logAuthenticationEvent($config->organization_id, null, 'ldap_auth_failed', false, [
+                    'username' => $username,
+                ]);
+
+                return null;
+            }
 
             // Assign roles based on LDAP group membership
             $groupRoleMapping = $config->sync_settings['group_role_mapping'] ?? [];

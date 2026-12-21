@@ -21,11 +21,11 @@ class LdapUserMapper
     ];
 
     /**
-     * Map LDAP user to User model
+     * Map LDAP user to User model; null when the email belongs to a deleted user
      *
      * @throws Exception
      */
-    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null, ?int $ldapConfigurationId = null): User
+    public function map(array $ldapUser, Organization $organization, ?array $attributeMapping = null, ?int $ldapConfigurationId = null): ?User
     {
         $mapping = $attributeMapping ?? self::DEFAULT_ATTRIBUTE_MAPPING;
 
@@ -36,6 +36,11 @@ class LdapUserMapper
         }
 
         $email = User::normalizeEmail($email);
+
+        if (User::onlyTrashed()->forEmail($email)->exists()) {
+            return null;
+        }
+
         $name = $this->resolveMappedValue($ldapUser, $mapping, 'name', 'name_fallback');
 
         // Fallback: combine first_name + last_name

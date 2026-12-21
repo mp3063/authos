@@ -23,7 +23,9 @@ class SocialIdentityResolver
         $emailOwners = $this->emailOwners($socialUser->getEmail());
 
         if ($emailOwners->isEmpty()) {
-            return new SocialResolution(null, false, $mayLinkByEmail, false);
+            $deletedOwner = filled($socialUser->getEmail()) ? User::onlyTrashed()->forEmail($socialUser->getEmail())->first() : null;
+
+            return new SocialResolution($deletedOwner, false, $mayLinkByEmail, $deletedOwner !== null);
         }
 
         $mayLinkToOwner = $mayLinkByEmail && $emailOwners->count() === 1;

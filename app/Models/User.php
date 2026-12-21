@@ -297,7 +297,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function isDeactivated(): bool
     {
-        if (isset($this->is_active) && ! $this->is_active) {
+        if ($this->trashed() || (isset($this->is_active) && ! $this->is_active)) {
             return true;
         }
 
