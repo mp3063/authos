@@ -5,6 +5,7 @@ use App\Http\Middleware\ApiResponseCache;
 use App\Http\Middleware\ApiVersioning;
 use App\Http\Middleware\ApplicationCorsOrigins;
 use App\Http\Middleware\CaptureOidcNonce;
+use App\Http\Middleware\EndStaleWebSessions;
 use App\Http\Middleware\EnforceApplicationAuthorization;
 use App\Http\Middleware\EnforceOrganizationBoundary;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
@@ -58,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             SecurityHeaders::class,
             NormalizeEmailInput::class,
+            EndStaleWebSessions::class,
         ]);
 
         $middleware->validateCsrfTokens(except: ['oauth/logout']);
@@ -80,6 +82,7 @@ return Application::configure(basePath: dirname(__DIR__))
             RejectInactiveApiUsers::class,
         ]);
 
+        $middleware->prependToPriorityList(AuthenticatesRequests::class, EndStaleWebSessions::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, SetPermissionContext::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RestrictMfaSetupTokens::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RejectInactiveApiUsers::class);

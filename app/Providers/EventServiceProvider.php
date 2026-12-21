@@ -30,9 +30,11 @@ use App\Listeners\Auth\EndSessionsOnPasswordReset;
 use App\Listeners\Auth\RecordFailedLoginAttempt;
 use App\Listeners\Auth\RegenerateSession;
 use App\Listeners\Auth\SendNewDeviceLoginAlert;
+use App\Listeners\Auth\StampSessionVersion;
 use App\Listeners\Auth\TriggerIntrusionDetection;
 use App\Listeners\ResourceWebhookEventSubscriber;
 use App\Listeners\WebhookEventSubscriber;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 
@@ -56,6 +58,10 @@ class EventServiceProvider extends ServiceProvider
         LoginSuccessful::class => [
             RegenerateSession::class,          // Clear failed attempts and security cleanup
             SendNewDeviceLoginAlert::class,    // Alert user about new device login
+        ],
+
+        Login::class => [
+            StampSessionVersion::class,
         ],
 
         PasswordReset::class => [

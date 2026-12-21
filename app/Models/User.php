@@ -75,6 +75,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'two_factor_recovery_codes',
         'provider_token',
         'provider_refresh_token',
+        'session_version',
     ];
 
     /**

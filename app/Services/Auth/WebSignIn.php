@@ -4,6 +4,7 @@ namespace App\Services\Auth;
 
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -15,6 +16,8 @@ class WebSignIn
     ) {}
 
     public const string DEACTIVATED_MESSAGE = 'This account has been deactivated.';
+
+    public const string SESSION_VERSION_KEY = 'auth.session_version';
 
     public const int MFA_SETUP_MINUTES = 10;
 
@@ -40,6 +43,15 @@ class WebSignIn
             'error' => 'account_inactive',
             'error_description' => self::DEACTIVATED_MESSAGE,
         ], 403);
+    }
+
+    public static function signOutDeactivated(Request $request): RedirectResponse
+    {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login')->withErrors(['email' => self::DEACTIVATED_MESSAGE]);
     }
 
     public static function isDeactivated(User $user): bool

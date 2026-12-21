@@ -101,7 +101,10 @@ class MfaEnforcementRevoker
             DB::connection(config('session.connection'))->table(config('session.table'))->whereIn('user_id', $userIds)->delete();
         }
 
-        DB::table('users')->whereIn('id', $userIds)->update(['remember_token' => null]);
+        DB::table('users')->whereIn('id', $userIds)->update([
+            'remember_token' => null,
+            'session_version' => DB::raw('session_version + 1'),
+        ]);
     }
 
     public function revokeClientTokens(Organization $organization): void
