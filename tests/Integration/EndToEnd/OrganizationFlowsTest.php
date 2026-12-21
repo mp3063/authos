@@ -417,12 +417,11 @@ class OrganizationFlowsTest extends EndToEndTestCase
         $this->assertNotNull($invitation->accepted_at);
 
         // Step 7: Verify user has role assigned
-        $userRole = Role::where('name', 'User')
+        $userRoleIds = Role::where('name', 'User')
             ->where('organization_id', $this->defaultOrganization->id)
-            ->first();
+            ->pluck('id');
 
-        $this->assertNotNull($userRole);
-        $this->assertTrue(app(UserRoleService::class)->assignedRoleIds($newUser)->contains($userRole->id));
+        $this->assertNotEmpty(app(UserRoleService::class)->assignedRoleIds($newUser)->intersect($userRoleIds));
 
         // Step 8: Verify user can access organization resources
         $response = $this->getJson('/api/v1/auth/user');

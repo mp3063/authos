@@ -2,6 +2,7 @@
 
 namespace App\Services\BulkImport\Parsers;
 
+use App\Exports\SpreadsheetText;
 use App\Services\BulkImport\Contracts\FileParserInterface;
 use Generator;
 use Illuminate\Http\UploadedFile;
@@ -91,7 +92,7 @@ class CsvParser implements FileParserInterface
 
             // Write data rows
             foreach ($records as $record) {
-                fputcsv($handle, $record);
+                fputcsv($handle, SpreadsheetText::escapeRow($record));
             }
         } finally {
             fclose($handle);

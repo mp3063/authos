@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Exports\SpreadsheetText;
 use App\Models\BulkImportJob;
 use App\Models\Role;
 use App\Models\User;
@@ -196,7 +197,7 @@ class ProcessBulkImportJob implements ShouldQueue
             $content .= sprintf(
                 "%d,%s,%s\n",
                 $record['row'],
-                $record['data']['email'] ?? 'N/A',
+                SpreadsheetText::escape($record['data']['email'] ?? 'N/A'),
                 implode('; ', $record['errors'])
             );
         }
