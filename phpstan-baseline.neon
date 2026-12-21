@@ -97,12 +97,6 @@ parameters:
 			path: app/Filament/Resources/AccountLockoutResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\AccountLockoutResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/AccountLockoutResource.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasChildren\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -115,21 +109,9 @@ parameters:
 			path: app/Filament/Resources/ApplicationGroupResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\ApplicationGroupResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/ApplicationGroupResource.php
-
-		-
 			message: '#^Method App\\Filament\\Resources\\ApplicationResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Filament/Resources/ApplicationResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\ApplicationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
 			path: app/Filament/Resources/ApplicationResource.php
 
 		-
@@ -143,24 +125,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Filament/Resources/ApplicationResource/RelationManagers/UsersRelationManager.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\AuditExportResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/AuditExportResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\AuthenticationLogResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\BulkImportJobResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/BulkImportJobResource.php
 
 		-
 			message: '#^Result of && is always false\.$#'
@@ -181,28 +145,10 @@ parameters:
 			path: app/Filament/Resources/ComplianceReportResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\ComplianceReportResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/ComplianceReportResource.php
-
-		-
 			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Filament/Resources/ComplianceReportResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\CustomDomains\\CustomDomainResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/CustomDomains/CustomDomainResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\CustomDomains\\Schemas\\CustomDomainForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/CustomDomains/Schemas/CustomDomainForm.php
 
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\CustomRole\)\: bool given\.$#'
@@ -211,28 +157,10 @@ parameters:
 			path: app/Filament/Resources/CustomRoleResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\CustomRoleResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/CustomRoleResource.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:pending\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Filament/Resources/Invitations/InvitationResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\Invitations\\InvitationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/Invitations/InvitationResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\Invitations\\Schemas\\InvitationForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/Invitations/Schemas/InvitationForm.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:accepted\(\)\.$#'
@@ -271,12 +199,6 @@ parameters:
 			path: app/Filament/Resources/LdapConfigurations/LdapConfigurationResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\LdapConfigurations\\LdapConfigurationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/LdapConfigurations/LdapConfigurationResource.php
-
-		-
 			message: '#^Cannot access property \$is_active on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
 			identifier: property.nonObject
 			count: 1
@@ -295,28 +217,10 @@ parameters:
 			path: app/Filament/Resources/LdapConfigurations/Pages/ViewLdapConfiguration.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\LdapConfigurations\\Schemas\\LdapConfigurationForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/LdapConfigurations/Schemas/LdapConfigurationForm.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>organization_id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Filament/Resources/LdapConfigurations/Schemas/LdapConfigurationForm.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\MigrationJobResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/MigrationJobResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\MigrationJobResource\\Pages\\ListMigrationJobs\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/MigrationJobResource/Pages/ListMigrationJobs.php
 
 		-
 			message: '#^Cannot access property \$id on Illuminate\\Database\\Eloquent\\Model\|int\|string\.$#'
@@ -409,21 +313,9 @@ parameters:
 			path: app/Filament/Resources/MigrationJobResource/Pages/ViewMigrationJob.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\OrganizationBrandingResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/OrganizationBrandingResource.php
-
-		-
 			message: '#^Method App\\Filament\\Resources\\OrganizationResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Filament/Resources/OrganizationResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\OrganizationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
 			path: app/Filament/Resources/OrganizationResource.php
 
 		-
@@ -475,12 +367,6 @@ parameters:
 			path: app/Filament/Resources/RoleResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\RoleResource\\RelationManagers\\UsersRelationManager\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/RoleResource/RelationManagers/UsersRelationManager.php
-
-		-
 			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
 			identifier: return.unusedType
 			count: 1
@@ -490,12 +376,6 @@ parameters:
 			message: '#^Parameter \#2 \$array of function implode expects array, string given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Filament/Resources/SSOConfigurationResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\SSOConfigurationResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
 			path: app/Filament/Resources/SSOConfigurationResource.php
 
 		-
@@ -514,12 +394,6 @@ parameters:
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\SSOSession\)\: void given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Filament/Resources/SSOSessionResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\SSOSessionResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
 			path: app/Filament/Resources/SSOSessionResource.php
 
 		-
@@ -559,45 +433,15 @@ parameters:
 			path: app/Filament/Resources/ScheduledComplianceReportResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\ScheduledComplianceReportResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/ScheduledComplianceReportResource.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\SecurityIncident\)\: void given\.$#'
 			identifier: argument.type
 			count: 2
 			path: app/Filament/Resources/SecurityIncidentResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\SecurityIncidentResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/SecurityIncidentResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\SocialAccounts\\Schemas\\SocialAccountForm\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/SocialAccounts/Schemas/SocialAccountForm.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\SocialAccounts\\SocialAccountResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/SocialAccounts/SocialAccountResource.php
-
-		-
 			message: '#^Method App\\Filament\\Resources\\UserResource\:\:getNavigationBadge\(\) should return string\|null but returns int\<0, max\>\.$#'
 			identifier: return.type
 			count: 1
-			path: app/Filament/Resources/UserResource.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\UserResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
 			path: app/Filament/Resources/UserResource.php
 
 		-
@@ -625,18 +469,6 @@ parameters:
 			path: app/Filament/Resources/UserResource/RelationManagers/ApplicationsRelationManager.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\UserResource\\RelationManagers\\ApplicationsRelationManager\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/UserResource/RelationManagers/ApplicationsRelationManager.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\WebhookDeliveryResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/WebhookDeliveryResource.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between string and App\\Enums\\WebhookDeliveryStatus\:\:RETRYING will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 1
@@ -655,12 +487,6 @@ parameters:
 			path: app/Filament/Resources/WebhookResource.php
 
 		-
-			message: '#^Unsafe call to private method App\\Filament\\Resources\\WebhookResource\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Resources/WebhookResource.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
 			identifier: property.notFound
 			count: 3
@@ -671,12 +497,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Filament/Widgets/ApplicationAccessMatrix.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Widgets\\LoginActivityChart\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Widgets/LoginActivityChart.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
@@ -719,24 +539,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: app/Filament/Widgets/PendingInvitationsWidget.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Widgets\\RecentAuthenticationLogs\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Widgets/RecentAuthenticationLogs.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Widgets\\UserActivityWidget\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Widgets/UserActivityWidget.php
-
-		-
-			message: '#^Unsafe call to private method App\\Filament\\Widgets\\WebhookActivityChart\:\:organizationIdToScope\(\) through static\:\:\.$#'
-			identifier: staticClassAccess.privateMethod
-			count: 4
-			path: app/Filament/Widgets/WebhookActivityChart.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
@@ -1747,84 +1549,6 @@ parameters:
 			path: app/Http/Middleware/RestrictMfaSetupTokens.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$applications_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$organization_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$parent_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$settings\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationGroupResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationGroupResource\:\:getDepth\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationGroupResource\:\:getFullPath\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationGroupResource\:\:hasChildren\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationGroupResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$active_sessions_count\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1837,18 +1561,6 @@ parameters:
 			path: app/Http/Resources/ApplicationResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$client_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$description\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1856,18 +1568,6 @@ parameters:
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$homepage_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$is_active\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/ApplicationResource.php
@@ -1885,25 +1585,7 @@ parameters:
 			path: app/Http/Resources/ApplicationResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$organization_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$privacy_policy_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$redirect_uris\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/ApplicationResource.php
@@ -1913,66 +1595,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$users\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationResource\:\:relationLoaded\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\ApplicationResource\:\:users\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$application_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$details\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$event\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$ip_address\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$location\.$#'
@@ -1999,52 +1621,16 @@ parameters:
 			path: app/Http/Resources/AuthenticationLogResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$user_agent\.$#'
-			identifier: property.notFound
+			message: '#^Offset ''device'' on string\|null in empty\(\) does not exist\.$#'
+			identifier: empty.offset
 			count: 1
 			path: app/Http/Resources/AuthenticationLogResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$user_id\.$#'
-			identifier: property.notFound
+			message: '#^Offset ''device'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$accepted_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$accepted_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$expires_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$invited_by\.$#'
@@ -2053,91 +1639,19 @@ parameters:
 			path: app/Http/Resources/InvitationResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$metadata\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$organization_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$role\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$token\.$#'
-			identifier: property.notFound
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
 			count: 2
 			path: app/Http/Resources/InvitationResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
+			message: '#^Using nullsafe method call on non\-nullable type string\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:canBeAccepted\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:daysUntilExpiry\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:isExpired\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\InvitationResource\:\:isPending\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$domain\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$is_active\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/OrganizationResource.php
@@ -2149,40 +1663,10 @@ parameters:
 			path: app/Http/Resources/OrganizationResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$name\.$#'
-			identifier: property.notFound
+			message: '#^Offset ''security'' on string\|null on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$settings\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$website\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PermissionResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$description\.$#'
@@ -2191,121 +1675,13 @@ parameters:
 			path: app/Http/Resources/PermissionResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$guard_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PermissionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PermissionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/PermissionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$roles_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PermissionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PermissionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/RoleResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$description\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/RoleResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$guard_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/RoleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/RoleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/RoleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$permissions_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/RoleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/RoleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$users_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/RoleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$applications_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$avatar_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$email\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$email_verified_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$is_active\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/UserResource.php
@@ -2335,24 +1711,6 @@ parameters:
 			path: app/Http/Resources/UserResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$organization_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$roles\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$social_providers\.$#'
 			identifier: property.notFound
 			count: 1
@@ -2365,123 +1723,27 @@ parameters:
 			path: app/Http/Resources/UserResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$updated_at\.$#'
+			message: '#^Access to an undefined property Illuminate\\Support\\HigherOrderCollectionProxy\<string, Illuminate\\Database\\Eloquent\\Model, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\>\>\:\:\$permissions\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/UserResource.php
 
 		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\UserResource\:\:relationLoaded\(\)\.$#'
-			identifier: method.notFound
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
 			count: 1
 			path: app/Http/Resources/UserResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$attempt_number\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$completed_at\.$#'
-			identifier: property.notFound
+			message: '#^Cannot access property \$value on string\.$#'
+			identifier: property.nonObject
 			count: 1
 			path: app/Http/Resources/WebhookDeliveryResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$error_message\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$event_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$http_status_code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 9
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$max_attempts\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$next_retry_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$payload\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$request_duration_ms\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$response_body\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$response_headers\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$sent_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$signature\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookDeliveryResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookDeliveryResource\:\:\$webhook_id\.$#'
-			identifier: property.notFound
-			count: 1
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 3
 			path: app/Http/Resources/WebhookDeliveryResource.php
 
 		-
@@ -2491,151 +1753,7 @@ parameters:
 			path: app/Http/Resources/WebhookDeliveryResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$category\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$payload_schema\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookEventResource\:\:\$version\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookEventResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$average_delivery_time_ms\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$deleted_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$events\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$failure_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$headers\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$ip_whitelist\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$last_delivered_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$last_failed_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$metadata\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$organization_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$secret\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/WebhookResource.php
@@ -2647,26 +1765,14 @@ parameters:
 			path: app/Http/Resources/WebhookResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$timeout_seconds\.$#'
-			identifier: property.notFound
-			count: 1
+			message: '#^Cannot call method toISOString\(\) on string\.$#'
+			identifier: method.nonObject
+			count: 2
 			path: app/Http/Resources/WebhookResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$total_deliveries\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$updated_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/WebhookResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\WebhookResource\:\:\$url\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$condition of method Illuminate\\Http\\Resources\\Json\\JsonResource\:\:when\(\) expects bool, Carbon\\Carbon\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Http/Resources/WebhookResource.php
 

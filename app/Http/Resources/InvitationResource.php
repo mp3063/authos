@@ -2,10 +2,14 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Invitation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Override;
 
+/**
+ * @mixin Invitation
+ */
 class InvitationResource extends JsonResource
 {
     /**
