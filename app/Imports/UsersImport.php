@@ -118,7 +118,7 @@ class UsersImport implements ToCollection, WithHeadingRow
         }
 
         // Check if user already exists
-        $existingUser = User::where('email', $email)->first();
+        $existingUser = User::forEmail($email)->first();
 
         if ($existingUser) {
             if ($existingUser->organization_id !== $this->organization->id) {
@@ -221,7 +221,7 @@ class UsersImport implements ToCollection, WithHeadingRow
     {
         // Check if invitation already exists
         $existingInvitation = Invitation::where('organization_id', $this->organization->id)
-            ->where('email', $email)
+            ->forEmail($email)
             ->pending()
             ->first();
 

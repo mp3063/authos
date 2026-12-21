@@ -41,7 +41,7 @@ class SocialIdentityResolver
         }
 
         if (! mb_check_encoding($email, 'ASCII')) {
-            return User::query()->where('email', $email)->get();
+            return User::query()->forEmail($email)->get();
         }
 
         return User::query()

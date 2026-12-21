@@ -25,13 +25,14 @@ class PasswordLogin
      */
     public function attempt(Request $request, string $email, string $password, ?string $clientId, array $attemptMetadata = []): LoginOutcome
     {
+        $email = User::normalizeEmail($email);
         $blockedResponse = $this->gate->blockedResponse($request, $email, $clientId, $attemptMetadata);
 
         if ($blockedResponse !== null) {
             return new LoginOutcome(LoginResult::Blocked, blockedResponse: $blockedResponse);
         }
 
-        $user = User::where('email', $email)->first();
+        $user = User::forEmail($email)->first();
 
         if (! $user || (! Hash::check($password, $user->password) && ! $this->ldapPasswords->verifies($user, $password))) {
             $this->failures->record($request, $email, $user, $clientId, 'invalid_credentials', 'login_failed');

@@ -57,7 +57,7 @@ class InvitationService
 
         // Check for existing pending invitation
         $existingInvitation = Invitation::where('organization_id', $organizationId)
-            ->where('email', $email)
+            ->forEmail($email)
             ->pending()
             ->first();
 
@@ -272,7 +272,7 @@ class InvitationService
 
     private function isUserInOrganization(string $email, int $organizationId): bool
     {
-        return User::where('email', $email)
+        return User::forEmail($email)
             ->where('organization_id', $organizationId)
             ->exists();
     }

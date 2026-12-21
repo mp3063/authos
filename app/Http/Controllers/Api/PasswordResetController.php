@@ -37,7 +37,7 @@ class PasswordResetController extends BaseController
         $email = $request->validated()['email'];
 
         // Find user by email
-        $user = User::where('email', $email)->first();
+        $user = User::forEmail($email)->first();
 
         // SECURITY: Always return success to prevent email enumeration
         // Don't reveal whether the email exists or not
@@ -130,7 +130,7 @@ class PasswordResetController extends BaseController
         }
 
         // Find user
-        $user = User::where('email', $email)->first();
+        $user = User::forEmail($email)->first();
 
         if (! $user) {
             // Clean up token even if user not found

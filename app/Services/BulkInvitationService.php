@@ -96,7 +96,7 @@ class BulkInvitationService
         }
 
         // Check if the user already exists
-        $existingUser = User::where('email', $invitationData['email'])->first();
+        $existingUser = User::forEmail($invitationData['email'])->first();
         if ($existingUser) {
             return [
                 'type' => 'already_exists',
@@ -109,7 +109,7 @@ class BulkInvitationService
 
         // Check if an invitation already exists
         $existingInvitation = Invitation::where('organization_id', $organization->id)
-            ->where('email', $invitationData['email'])
+            ->forEmail($invitationData['email'])
             ->pending()
             ->first();
 

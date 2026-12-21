@@ -6,6 +6,7 @@ use App\Models\Concerns\HasInvitationLifecycle;
 use App\Models\Concerns\HasInvitationToken;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -60,6 +61,16 @@ class Invitation extends Model
                 $invitation->status = 'pending';
             }
         });
+    }
+
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $email): ?string => $email === null ? null : User::normalizeEmail($email));
+    }
+
+    public function scopeForEmail(Builder $query, ?string $email): Builder
+    {
+        return $query->where('email', User::normalizeEmail((string) $email));
     }
 
     public function organization(): BelongsTo

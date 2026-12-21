@@ -228,7 +228,7 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
     {
         $result = $this->model
             ->where('organization_id', $organization->id)
-            ->where('email', $email)
+            ->where('email', User::normalizeEmail($email))
             ->first();
 
         return $result instanceof User ? $result : null;

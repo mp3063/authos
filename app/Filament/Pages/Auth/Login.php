@@ -51,7 +51,7 @@ class Login extends BaseLogin
     #[Exposed]
     public function authenticate(): ?LoginResponse
     {
-        $email = (string) ($this->data['email'] ?? '');
+        $email = User::normalizeEmail((string) ($this->data['email'] ?? ''));
         $blockedResponse = app(LoginGate::class)->blockedResponse(request(), $email, null);
 
         if ($blockedResponse !== null) {
@@ -87,7 +87,7 @@ class Login extends BaseLogin
 
         app(LoginFailureRecorder::class)->record(
             request(),
-            (string) ($credentials['email'] ?? ''),
+            User::normalizeEmail((string) ($credentials['email'] ?? '')),
             $user instanceof User ? $user : null,
             null,
             'invalid_credentials',
@@ -104,7 +104,7 @@ class Login extends BaseLogin
             return;
         }
 
-        $user = User::where('email', $email)->first();
+        $user = User::forEmail($email)->first();
 
         app(LoginFailureRecorder::class)->record(request(), $email, $user, null, 'mfa_invalid_code', 'mfa_verification_failed');
     }

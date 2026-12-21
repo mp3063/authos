@@ -35,6 +35,7 @@ class LdapUserMapper
             throw new Exception('No email found in LDAP user data');
         }
 
+        $email = User::normalizeEmail($email);
         $name = $this->resolveMappedValue($ldapUser, $mapping, 'name', 'name_fallback');
 
         // Fallback: combine first_name + last_name

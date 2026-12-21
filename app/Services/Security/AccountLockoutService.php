@@ -59,7 +59,7 @@ class AccountLockoutService
         ?int $durationMinutes = null,
         string $lockoutType = 'progressive'
     ): AccountLockout {
-        $user = User::where('email', $email)->first();
+        $user = User::forEmail($email)->first();
 
         $unlockAt = $durationMinutes ? now()->addMinutes($durationMinutes) : null;
 

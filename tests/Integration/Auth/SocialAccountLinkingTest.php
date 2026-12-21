@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\Auth\SocialIdentityResolver;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use PHPUnit\Framework\Attributes\Test;
@@ -174,7 +175,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     public function it_never_links_when_two_accounts_differ_only_in_case(): void
     {
         $user = User::factory()->create(['email' => 'alice@example.com']);
-        User::factory()->create(['email' => 'Alice@example.com']);
+        DB::table('users')->where('id', User::factory()->create()->id)->update(['email' => 'Alice@example.com']);
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('google', 'google-ambiguous', 'ALICE@example.com', ['email_verified' => true]);
 

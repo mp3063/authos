@@ -168,7 +168,7 @@ class ImportValidator
             return [];
         }
 
-        $exists = User::where('email', $email)
+        $exists = User::forEmail($email)
             ->when($this->options->organizationId, function ($query) {
                 $query->where('organization_id', $this->options->organizationId);
             })

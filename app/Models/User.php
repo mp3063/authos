@@ -117,6 +117,26 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return 'web';
     }
 
+    public static function normalizeEmail(string $email): string
+    {
+        return strtolower(trim($email));
+    }
+
+    protected function email(): Attribute
+    {
+        return Attribute::set(fn (?string $email): ?string => $email === null ? null : self::normalizeEmail($email));
+    }
+
+    public function scopeForEmail(Builder $query, ?string $email): Builder
+    {
+        return $query->where('email', self::normalizeEmail((string) $email));
+    }
+
+    public function findForPassport(string $username): ?self
+    {
+        return self::query()->forEmail($username)->first();
+    }
+
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class);

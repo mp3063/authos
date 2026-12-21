@@ -79,7 +79,7 @@ class ProcessOktaMigrationJob implements ShouldQueue
                             continue;
                         }
 
-                        if (User::where('email', $email)->exists()) {
+                        if (User::forEmail($email)->exists()) {
                             $stats['users']['skipped']++;
 
                             continue;

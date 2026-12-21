@@ -9,6 +9,7 @@ use App\Http\Middleware\EnforceApplicationAuthorization;
 use App\Http\Middleware\EnforceOrganizationBoundary;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\NormalizeEmailInput;
 use App\Http\Middleware\OAuthSecurity;
 use App\Http\Middleware\RejectInactiveApiUsers;
 use App\Http\Middleware\RestrictMfaSetupTokens;
@@ -56,6 +57,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SecurityHeaders::class,
+            NormalizeEmailInput::class,
         ]);
 
         $middleware->validateCsrfTokens(except: ['oauth/logout']);
@@ -73,6 +75,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             SetPermissionContext::class,
             SanitizeApiResponse::class,
+            NormalizeEmailInput::class,
             RestrictMfaSetupTokens::class,
             RejectInactiveApiUsers::class,
         ]);

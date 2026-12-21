@@ -423,8 +423,8 @@ class SSOService
 
         // Try NameID first (raw identifier before attribute mapping), then mapped email
         $organizationUsers = User::where('organization_id', $application->organization_id);
-        $user = (clone $organizationUsers)->where('email', $userInfo['name_id'] ?? $userInfo['email'])->first()
-            ?? (clone $organizationUsers)->where('email', $userInfo['email'])->first();
+        $user = (clone $organizationUsers)->forEmail($userInfo['name_id'] ?? $userInfo['email'])->first()
+            ?? (clone $organizationUsers)->forEmail($userInfo['email'])->first();
 
         if (! $user) {
             throw new Exception('User not found: '.$userInfo['email']);

@@ -134,7 +134,7 @@ class SamlController extends Controller
                 $this->samlService->validateLogoutRequest($logoutData, $request->url());
 
                 $user = User::where('organization_id', $ssoConfig->application->organization_id)
-                    ->where('email', $logoutData['name_id'])
+                    ->forEmail($logoutData['name_id'])
                     ->first();
 
                 if ($user) {
@@ -227,7 +227,7 @@ class SamlController extends Controller
 
             // Find or match user
             $user = User::where('organization_id', $application->organization_id)
-                ->where('email', $userInfo['email'])
+                ->forEmail($userInfo['email'])
                 ->first();
             if (! $user) {
                 Log::warning('SAML authentication rejected', ['reason' => 'User not found for SAML assertion', 'email' => $userInfo['email']]);
