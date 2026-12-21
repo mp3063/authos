@@ -17,4 +17,9 @@ class EmailUserProvider extends EloquentUserProvider
 
         return parent::retrieveByCredentials($credentials);
     }
+
+    public function rehashPasswordIfRequired(Authenticatable $user, #[SensitiveParameter] array $credentials, bool $force = false): void
+    {
+        User::withoutEvents(fn () => parent::rehashPasswordIfRequired($user, $credentials, $force));
+    }
 }

@@ -5,8 +5,13 @@ namespace App\Services\Auth;
 use App\Models\Organization;
 use App\Models\SSOSession;
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
+use Laravel\Passport\AccessToken;
+use Laravel\Passport\Token;
 
 class MfaEnforcementRevoker
 {
@@ -73,6 +78,19 @@ class MfaEnforcementRevoker
         return $this->revoke([$user->getKey()], false);
     }
 
+    public function revokeAfterPasswordChange(User $user): void
+    {
+        $this->endWebSessions([$user->getKey()]);
+
+        if (Auth::guard('web')->hasUser() && Auth::guard('web')->id() === $user->getKey()) {
+            Session::put(WebSignIn::SESSION_VERSION_KEY, (int) DB::table('users')->where('id', $user->getKey())->value('session_version'));
+        }
+
+        $token = $user->currentAccessToken();
+
+        $this->revoke([$user->getKey()], false, $token instanceof AccessToken || $token instanceof Token ? $token->id : null);
+    }
+
     /**
      * @return array{access: int, refresh: int, sso: int}
      */
@@ -119,13 +137,15 @@ class MfaEnforcementRevoker
      * @param  array<int, int|string>  $userIds
      * @return array{access: int, refresh: int, sso: int}
      */
-    private function revoke(array $userIds, bool $dryRun): array
+    private function revoke(array $userIds, bool $dryRun, ?string $keptTokenId = null): array
     {
         $accessTokens = DB::table('oauth_access_tokens')
             ->whereIn('user_id', $userIds)
+            ->when($keptTokenId, fn (Builder $query, string $id): Builder => $query->where('id', '!=', $id))
             ->where('revoked', false);
         $refreshTokens = DB::table('oauth_refresh_tokens')
             ->where('revoked', false)
+            ->when($keptTokenId, fn (Builder $query, string $id): Builder => $query->where('access_token_id', '!=', $id))
             ->whereIn('access_token_id', DB::table('oauth_access_tokens')->whereIn('user_id', $userIds)->select('id'));
         $sessions = SSOSession::query()->whereIn('user_id', $userIds)->active();
 

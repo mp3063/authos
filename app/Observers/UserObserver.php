@@ -58,6 +58,10 @@ class UserObserver
             $this->mfaEnforcementRevoker->revokeAllForUser($user);
         }
 
+        if ($user->wasChanged('password')) {
+            $this->mfaEnforcementRevoker->revokeAfterPasswordChange($user);
+        }
+
         // If permissions-related fields changed, invalidate permission caches
         if ($user->wasChanged(['mfa_methods', 'is_active'])) {
             $this->cacheInvalidationService->invalidateUserPermissionCaches($user->id);
