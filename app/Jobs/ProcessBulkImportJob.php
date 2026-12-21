@@ -67,6 +67,13 @@ class ProcessBulkImportJob implements ShouldQueue
                     throw new RuntimeException('BulkImportService is required for file-based imports');
                 }
 
+                $this->importJob->update([
+                    'errors' => null,
+                    'processed_records' => 0,
+                    'successful_records' => 0,
+                    'failed_records' => 0,
+                ]);
+
                 // Get parser
                 $parser = $service->getParser($this->importJob->file_format);
 
@@ -115,10 +122,10 @@ class ProcessBulkImportJob implements ShouldQueue
 
             // Determine final status
             $this->importJob->refresh();
+            $this->importJob->markAsCompleted();
+
             if ($this->importJob->failed_records > 0) {
                 $this->importJob->update(['status' => BulkImportJob::STATUS_COMPLETED_WITH_ERRORS]);
-            } else {
-                $this->importJob->markAsCompleted();
             }
 
             Log::info("Completed bulk import job {$this->importJob->id}");

@@ -45,6 +45,20 @@ class BulkAccessRevocationTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_revokes_tokens_of_a_user_without_an_access_row(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->organization->id]);
+        $token = $this->tokenFor($application);
+
+        $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/revoke-access", [
+            'user_ids' => [$this->member->id],
+            'application_ids' => [$application->id],
+        ])->assertOk();
+
+        $this->assertNull($token->fresh());
+    }
+
+    #[Test]
     public function it_asks_for_an_application_or_a_reason(): void
     {
         $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/revoke-access", [

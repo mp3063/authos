@@ -34,7 +34,9 @@ return new class extends Migration
         }
 
         foreach (self::JSON_COLUMNS as $table => $columns) {
-            $changes = array_map(fn (string $column): string => "alter column {$column} type {$type} using {$column}::{$type}", $columns);
+            // jsonb refuses the escaped null character that json accepts
+            $changes = array_map(fn (string $column): string => "alter column {$column} type {$type} using "
+                ."regexp_replace({$column}::text, '(?<!\\\\)((?:\\\\\\\\)*)\\\\u0000', '\\1', 'g')::{$type}", $columns);
 
             DB::statement("alter table {$table} ".implode(', ', $changes));
         }

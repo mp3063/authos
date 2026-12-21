@@ -172,10 +172,10 @@ class BulkImportService
 
         foreach ($job->errors as $error) {
             $records[] = [
-                'row' => $error['row'],
+                'row' => $error['row'] ?? '',
                 'email' => $error['data']['email'] ?? '',
                 'name' => $error['data']['name'] ?? '',
-                'errors' => implode('; ', $error['errors']),
+                'errors' => implode('; ', $error['errors'] ?? [$error['message'] ?? '']),
             ];
         }
 

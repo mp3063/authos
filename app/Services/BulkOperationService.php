@@ -6,6 +6,7 @@ use App\Models\CustomRole;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Models\UserApplication;
 use App\Services\Contracts\BulkOperationServiceInterface;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -222,6 +223,7 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         // Remove all application access for this organization
         $orgApplications = $organization->applications()->pluck('id');
         $user->applications()->detach($orgApplications);
+        UserApplication::revokeTokens($user->id, $orgApplications->all());
 
         // Remove all custom roles for this organization
         $customRoles = CustomRole::where('organization_id', $organization->id)->pluck('id');
@@ -242,6 +244,7 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
             // Validate applications belong to organization
             $validApplications = $organization->applications()->whereIn('id', $applicationIds)->pluck('id');
             $user->applications()->detach($validApplications);
+            UserApplication::revokeTokens($user->id, $validApplications->all());
         }
     }
 

@@ -55,6 +55,31 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_completes_on_a_retry_after_a_failed_attempt(): void
+    {
+        $job = $this->import(['first@example.com', 'second@example.com'], run: false);
+        $csv = Storage::get('imports/users.csv');
+        Storage::delete('imports/users.csv');
+        $this->assertThrows(fn () => (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class)));
+        Storage::put('imports/users.csv', $csv);
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $job->refresh();
+        $this->assertSame(BulkImportJob::STATUS_COMPLETED, $job->status);
+        $this->assertSame([2, 0, 2], [$job->successful_records, $job->failed_records, $job->processed_records]);
+    }
+
+    #[Test]
+    public function it_records_when_an_import_with_errors_finished(): void
+    {
+        $job = $this->import(['not-an-email', 'first@example.com']);
+
+        $this->assertNotNull($job->completed_at);
+        $this->assertNotNull($job->processing_time);
+    }
+
+    #[Test]
     public function it_writes_rejected_text_as_text_in_the_report(): void
     {
         $job = $this->import([]);
@@ -69,7 +94,7 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     /**
      * @param  array<int, string>  $emails
      */
-    private function import(array $emails): BulkImportJob
+    private function import(array $emails, bool $run = true): BulkImportJob
     {
         Storage::put('imports/users.csv', "email,name,password\n".implode("\n", array_map(fn (string $email): string => "{$email},Imported User,Password123!", $emails)));
         $job = BulkImportJob::factory()->create([
@@ -87,7 +112,9 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
             'failed_records' => 0,
         ]);
 
-        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+        if ($run) {
+            (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+        }
 
         return $job->fresh();
     }

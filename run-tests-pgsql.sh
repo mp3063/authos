@@ -21,6 +21,9 @@ if [[ "$(psql -d postgres -Atc "select 1 from pg_database where datname = '$DATA
     createdb "$DATABASE"
 fi
 
+# A cached configuration would win over the variables below and point the tests at another database.
+export APP_CONFIG_CACHE="/tmp/authos-no-config-cache-$$.php"
+
 export DB_CONNECTION=pgsql DB_URL= DB_HOST="$PGHOST" DB_PORT="$PGPORT" DB_DATABASE="$DATABASE" DB_USERNAME="$PGUSER" DB_PASSWORD="$PGPASSWORD"
 
 if [[ $# -eq 0 ]]; then

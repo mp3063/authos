@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exports\SpreadsheetText;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
 use App\Models\AuthenticationLog;
 use App\Models\Organization;
@@ -139,10 +140,14 @@ class OrganizationReportController extends BaseController
     {
         // Handle CSV format
         if ($format === 'csv') {
-            $csv = "user_id,name,email,login_count,last_login,activity_score\n";
+            $handle = fopen('php://temp', 'r+');
+            fputcsv($handle, ['user_id', 'name', 'email', 'login_count', 'last_login', 'activity_score'], escape: '');
             foreach ($formattedReport['users'] as $user) {
-                $csv .= "{$user['user_id']},{$user['name']},{$user['email']},{$user['login_count']},{$user['last_login']},{$user['activity_score']}\n";
+                fputcsv($handle, SpreadsheetText::escapeRow($user), escape: '');
             }
+            rewind($handle);
+            $csv = stream_get_contents($handle);
+            fclose($handle);
 
             return response()->make($csv, 200, [
                 'Content-Type' => 'text/csv',

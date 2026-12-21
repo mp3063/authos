@@ -347,6 +347,22 @@ class OrganizationReportsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_quotes_user_names_in_the_csv_report(): void
+    {
+        $member = User::factory()->create(['organization_id' => $this->organization->id, 'name' => '=HYPERLINK("https://evil.example","x"),y']);
+        $application = Application::factory()->create(['organization_id' => $this->organization->id]);
+        $member->applications()->attach($application, ['granted_at' => now(), 'last_login_at' => now(), 'login_count' => 3]);
+
+        $content = $this->actingAs($this->admin, 'api')
+            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/user-activity?format=csv")
+            ->assertOk()
+            ->getContent();
+
+        $names = array_map(fn (string $line): ?string => str_getcsv($line, escape: '')[1] ?? null, explode("\n", trim($content)));
+        $this->assertContains('\'=HYPERLINK("https://evil.example","x"),y', $names);
+    }
+
+    #[Test]
     public function test_can_download_report_as_json(): void
     {
         // ARRANGE: Create data

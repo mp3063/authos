@@ -81,10 +81,12 @@ class MfaEnforcementRevoker
 
     public function revokeAfterPasswordChange(User $user): void
     {
-        $this->endWebSessions([$user->getKey()]);
+        $isCurrentWebUser = Auth::guard('web')->hasUser() && Auth::guard('web')->id() === $user->getKey();
+
+        $this->endWebSessions([$user->getKey()], $isCurrentWebUser ? Session::getId() : null);
         Password::broker()->deleteToken($user);
 
-        if (Auth::guard('web')->hasUser() && Auth::guard('web')->id() === $user->getKey()) {
+        if ($isCurrentWebUser) {
             Session::put(WebSignIn::SESSION_VERSION_KEY, $user->currentSessionVersion());
         }
 
@@ -115,10 +117,13 @@ class MfaEnforcementRevoker
     /**
      * @param  array<int, int|string>  $userIds
      */
-    public function endWebSessions(array $userIds): void
+    public function endWebSessions(array $userIds, ?string $keptSessionId = null): void
     {
         if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))->table(config('session.table'))->whereIn('user_id', $userIds)->delete();
+            DB::connection(config('session.connection'))->table(config('session.table'))
+                ->whereIn('user_id', $userIds)
+                ->when($keptSessionId, fn (Builder $query, string $id): Builder => $query->where('id', '!=', $id))
+                ->delete();
         }
 
         DB::table('users')->whereIn('id', $userIds)->update([

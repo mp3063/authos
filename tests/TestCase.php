@@ -6,6 +6,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\UserRoleService;
 use Filament\Notifications\NotificationMailbox;
+use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Collection;
@@ -18,6 +19,7 @@ use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 use PragmaRX\Google2FA\Google2FA;
+use RuntimeException;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
@@ -35,6 +37,17 @@ abstract class TestCase extends BaseTestCase
 
     // Parallel execution support: Each process gets its own database
     protected static bool $databaseInitialized = false;
+
+    public function createApplication(): Application
+    {
+        $app = parent::createApplication();
+
+        if ($app->configurationIsCached()) {
+            throw new RuntimeException('The configuration is cached, so the tests would wipe the database it names. Run "php artisan config:clear" first.');
+        }
+
+        return $app;
+    }
 
     protected function setUp(): void
     {

@@ -7,6 +7,8 @@ use App\Services\Auth\WebSignIn;
 use Filament\Auth\Pages\EditProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -55,6 +57,35 @@ class PasswordChangeEndsAccessTest extends IntegrationTestCase
         session()->put(WebSignIn::SESSION_VERSION_KEY, 0);
         auth()->forgetGuards();
         $this->get('/account/connections')->assertRedirect('/login');
+    }
+
+    #[Test]
+    public function it_keeps_the_current_session_when_sessions_are_in_the_database(): void
+    {
+        config(['session.driver' => 'database']);
+        app()->forgetInstance('session.store');
+        app('session')->forgetDrivers();
+        Route::middleware('web')->post('/_test/own-password', function () {
+            auth('web')->user()->update(['password' => Hash::make(self::NEW_PASSWORD)]);
+        });
+        $user = $this->userWithPassword();
+        DB::table('sessions')->insert(['id' => Str::random(40), 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+        $current = $this->post('/login', ['email' => $user->email, 'password' => 'password123'])->getCookie(config('session.cookie'))->getValue();
+        $this->assertSame(2, DB::table('sessions')->where('user_id', $user->id)->count());
+
+        $this->freshRequest($current)->post('/_test/own-password')->assertOk();
+
+        $this->assertSame([$current], DB::table('sessions')->where('user_id', $user->id)->pluck('id')->all());
+        $this->freshRequest($current)->get('/account/connections')->assertOk();
+    }
+
+    private function freshRequest(string $sessionId): static
+    {
+        auth()->forgetGuards();
+        app('session')->forgetDrivers();
+        app()->forgetInstance('session.store');
+
+        return $this->withCookie(config('session.cookie'), $sessionId);
     }
 
     #[Test]
