@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Passport\Token;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
 
 class BulkAccessRevocationTest extends IntegrationTestCase
@@ -55,6 +56,25 @@ class BulkAccessRevocationTest extends IntegrationTestCase
             'application_ids' => [$application->id],
         ])->assertOk();
 
+        $this->assertNull($token->fresh());
+    }
+
+    #[Test]
+    #[TestWith(['/api/v1/users/{user}/applications/{application}'])]
+    #[TestWith(['/api/v1/organizations/{organization}/users/{user}/applications/{application}'])]
+    #[TestWith(['/api/v1/applications/{application}/users/{user}'])]
+    public function it_revokes_tokens_without_an_access_row_on_the_single_user_endpoints(string $uri): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->organization->id]);
+        $token = $this->tokenFor($application);
+
+        $response = $this->deleteJson(strtr($uri, [
+            '{user}' => $this->member->id,
+            '{application}' => $application->id,
+            '{organization}' => $this->organization->id,
+        ]));
+
+        $this->assertContains($response->status(), [400, 404]);
         $this->assertNull($token->fresh());
     }
 

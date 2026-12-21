@@ -186,10 +186,6 @@ class OrganizationUsersController extends BaseController
         /** @var Application $application */
         $application = Application::where('organization_id', $organization->id)->findOrFail($applicationId);
 
-        if (! $user->applications()->where('application_id', $application->id)->exists()) {
-            return $this->errorResponse('User does not have access to this application');
-        }
-
         $result = $this->userService->revokeApplicationAccess($user, $application->id);
 
         if ($result) {
@@ -199,6 +195,6 @@ class OrganizationUsersController extends BaseController
             );
         }
 
-        return $this->errorResponse('Failed to revoke user access from application');
+        return $this->errorResponse('User does not have access to this application');
     }
 }

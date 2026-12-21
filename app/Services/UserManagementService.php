@@ -7,6 +7,7 @@ use App\Models\CustomRole;
 use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\User;
+use App\Models\UserApplication;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Services\Contracts\UserManagementServiceInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -184,6 +185,8 @@ class UserManagementService extends BaseService implements UserManagementService
      */
     public function revokeApplicationAccess(User $user, int $applicationId, ?int $revokedBy = null): bool
     {
+        UserApplication::revokeTokens($user->id, [$applicationId]);
+
         if (! $user->applications()->where('application_id', $applicationId)->exists()) {
             return false;
         }
