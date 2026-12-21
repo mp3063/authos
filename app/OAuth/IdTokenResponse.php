@@ -30,7 +30,7 @@ class IdTokenResponse extends BearerTokenResponse
         $scopes = array_map(fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $accessToken->getScopes());
         $userId = $accessToken->getUserIdentifier();
 
-        if ($userId === null || ! in_array('openid', $scopes, true)) {
+        if ($userId === null || ! in_array('openid', $scopes, true) || ! in_array(request('grant_type'), ['authorization_code', 'refresh_token'], true)) {
             return [];
         }
 

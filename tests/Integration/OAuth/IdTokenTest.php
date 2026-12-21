@@ -341,4 +341,19 @@ class IdTokenTest extends IntegrationTestCase
         $this->assertSame($this->user->email, $response->json('email'));
         $this->assertSame($this->user->name, $response->json('name'));
     }
+
+    #[Test]
+    public function it_returns_no_id_token_for_the_password_grant(): void
+    {
+        $application = $this->createApp(['password']);
+
+        $this->postJson('/oauth/token', [
+            'grant_type' => 'password',
+            'client_id' => $application->client_id,
+            'client_secret' => $this->secret,
+            'username' => $this->user->email,
+            'password' => 'secret-password',
+            'scope' => 'openid profile',
+        ])->assertOk()->assertJsonStructure(['access_token'])->assertJsonMissingPath('id_token');
+    }
 }
