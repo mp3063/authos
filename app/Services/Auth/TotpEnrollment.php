@@ -3,9 +3,11 @@
 namespace App\Services\Auth;
 
 use App\Events\MfaEnabledEvent;
+use App\Mail\MfaSetupConfirmation;
 use App\Models\User;
 use App\Services\AuthenticationLogService;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Facades\Mail;
 use PragmaRX\Google2FA\Google2FA;
 
 class TotpEnrollment
@@ -62,6 +64,7 @@ class TotpEnrollment
         ]);
 
         MfaEnabledEvent::dispatch($user);
+        Mail::to($user)->send(new MfaSetupConfirmation($user, ['totp']));
         $this->authLogService->logAuthenticationEvent($user, 'mfa_enabled');
         $this->setupTokenIssuer->revokeOutstanding($user);
 

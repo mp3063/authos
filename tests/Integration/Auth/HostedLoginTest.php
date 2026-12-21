@@ -333,4 +333,16 @@ class HostedLoginTest extends IntegrationTestCase
     {
         return User::factory()->withMfa()->create(['password' => Hash::make($this->password)]);
     }
+
+    #[Test]
+    public function it_accepts_a_totp_code_typed_with_a_space_on_the_hosted_challenge(): void
+    {
+        $user = $this->mfaUser();
+        $this->post('/login', ['email' => $user->email, 'password' => $this->password]);
+
+        $this->post('/login/mfa', ['code' => chunk_split($this->totpCodeFor($user), 3, ' ')])->assertRedirect('/');
+
+        $this->assertAuthenticatedAs($user, 'web');
+        $this->assertDatabaseMissing('authentication_logs', ['user_id' => $user->id, 'event' => 'mfa_verification_failed']);
+    }
 }

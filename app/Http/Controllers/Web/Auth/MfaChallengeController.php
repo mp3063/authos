@@ -37,6 +37,8 @@ class MfaChallengeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        MfaCodeVerifier::normalizeInput($request, 'code');
+
         $validated = $request->validate([
             'code' => ['required', 'string', 'max:64'],
         ]);

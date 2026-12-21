@@ -938,4 +938,17 @@ class MfaFlowsTest extends EndToEndTestCase
             $response->assertJsonStructure(['error', 'error_description']);
         }
     }
+
+    #[Test]
+    public function it_accepts_a_spaced_totp_code_on_the_api(): void
+    {
+        $user = $this->regularUser;
+        $this->setupUserMfa($user);
+        $challengeToken = $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'password'])->json('challenge_token');
+
+        $this->postJson('/api/v1/auth/mfa/verify', [
+            'challenge_token' => $challengeToken,
+            'totp_code' => chunk_split($this->totpCodeFor($user->fresh()), 3, ' '),
+        ])->assertOk()->assertJsonStructure(['access_token']);
+    }
 }
