@@ -31,9 +31,7 @@ trait TracksBulkJobStatus
         $this->update([
             'status' => self::STATUS_COMPLETED,
             'completed_at' => now(),
-            'processing_time' => $this->started_at
-                ? now()->diffInSeconds($this->started_at)
-                : null,
+            'processing_time' => $this->processingTime(),
         ]);
     }
 
@@ -45,9 +43,7 @@ trait TracksBulkJobStatus
         $data = [
             'status' => self::STATUS_FAILED,
             'completed_at' => now(),
-            'processing_time' => $this->started_at
-                ? now()->diffInSeconds($this->started_at)
-                : null,
+            'processing_time' => $this->processingTime(),
         ];
 
         if ($error) {
@@ -70,10 +66,13 @@ trait TracksBulkJobStatus
         $this->update([
             'status' => self::STATUS_CANCELLED,
             'completed_at' => now(),
-            'processing_time' => $this->started_at
-                ? now()->diffInSeconds($this->started_at)
-                : null,
+            'processing_time' => $this->processingTime(),
         ]);
+    }
+
+    private function processingTime(): ?int
+    {
+        return $this->started_at === null ? null : (int) $this->started_at->diffInSeconds(now(), true);
     }
 
     /**
