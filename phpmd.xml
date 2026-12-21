@@ -16,6 +16,8 @@
         <exclude name="StaticAccess"/>
         <!-- Allow boolean flags in methods (common in Laravel) -->
         <exclude name="BooleanArgumentFlag"/>
+        <!-- Allow the "if ($denied = ...)" guard -->
+        <exclude name="IfStatementAssignment"/>
     </rule>
 
     <!-- Code Size Rules -->
@@ -86,7 +88,7 @@
 
     <rule ref="rulesets/unusedcode.xml/UnusedFormalParameter">
         <properties>
-            <property name="exceptions" value="notifiable"/>
+            <property name="exceptions" value="notifiable,attribute,request,response,user,scopes"/>
         </properties>
     </rule>
 

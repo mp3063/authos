@@ -27,53 +27,46 @@ class RedirectUri implements ValidationRule
             return;
         }
 
-        if (strlen($value) > self::MAX_LENGTH) {
-            $fail('The :attribute field must not be greater than 2048 characters.');
-
-            return;
-        }
-
-        if (str_contains($value, ',')) {
-            $fail('The :attribute field must not contain a comma.');
-
-            return;
-        }
-
-        if (str_contains($value, '#')) {
-            $fail('The :attribute field must not contain a fragment.');
-
-            return;
-        }
-
         $scheme = strtolower($matches[1]);
 
-        if (in_array($scheme, ['http', 'https'], true)) {
-            $host = parse_url($value, PHP_URL_HOST);
-            if (is_string($host) && ! mb_check_encoding($host, 'ASCII')) {
-                $fail('Enter the host in punycode (xn--…).');
+        $failure = match (true) {
+            strlen($value) > self::MAX_LENGTH => 'The :attribute field must not be greater than 2048 characters.',
+            str_contains($value, ',') => 'The :attribute field must not contain a comma.',
+            str_contains($value, '#') => 'The :attribute field must not contain a fragment.',
+            in_array($scheme, ['http', 'https'], true) => $this->webFailure($value),
+            default => $this->appSchemeFailure($value, $scheme),
+        };
 
-                return;
-            }
+        if ($failure !== null) {
+            $fail($failure);
+        }
+    }
 
-            if (! is_string($host) || $host === '' || filter_var($value, FILTER_VALIDATE_URL) === false) {
-                $fail('The :attribute field must be a valid URL.');
-            }
+    private function webFailure(string $value): ?string
+    {
+        $host = parse_url($value, PHP_URL_HOST);
 
-            return;
+        if (is_string($host) && ! mb_check_encoding($host, 'ASCII')) {
+            return 'Enter the host in punycode (xn--…).';
         }
 
+        return is_string($host) && $host !== '' && filter_var($value, FILTER_VALIDATE_URL) !== false
+            ? null
+            : 'The :attribute field must be a valid URL.';
+    }
+
+    private function appSchemeFailure(string $value, string $scheme): ?string
+    {
         if (
             ! $this->allowCustomScheme
             || in_array($scheme, self::FORBIDDEN_SCHEMES, true)
             || ! preg_match('/^[a-z][a-z0-9+.-]*\.[a-z0-9+.-]+$/', $scheme)
         ) {
-            $fail('The :attribute field must use https, http or, for public clients, a reverse-domain app scheme.');
-
-            return;
+            return 'The :attribute field must use https, http or, for public clients, a reverse-domain app scheme.';
         }
 
-        if (in_array(substr($value, strlen($matches[0])), ['', '//'], true)) {
-            $fail('The :attribute field must have a path after the app scheme, such as com.example.app:/callback.');
-        }
+        return in_array(substr($value, strlen($scheme) + 1), ['', '//'], true)
+            ? 'The :attribute field must have a path after the app scheme, such as com.example.app:/callback.'
+            : null;
     }
 }
