@@ -7465,16 +7465,16 @@
         },
         {
             "name": "robrichards/xmlseclibs",
-            "version": "3.1.6",
+            "version": "3.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/robrichards/xmlseclibs.git",
-                "reference": "2b010e1eb3019c04de129a2ffe48451b6482cfb0"
+                "reference": "72835d7824f9468caf13cc52b7178ee222b630fd"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/robrichards/xmlseclibs/zipball/2b010e1eb3019c04de129a2ffe48451b6482cfb0",
-                "reference": "2b010e1eb3019c04de129a2ffe48451b6482cfb0",
+                "url": "https://api.github.com/repos/robrichards/xmlseclibs/zipball/72835d7824f9468caf13cc52b7178ee222b630fd",
+                "reference": "72835d7824f9468caf13cc52b7178ee222b630fd",
                 "shasum": ""
             },
             "require": {
@@ -7501,10 +7501,10 @@
             ],
             "support": {
                 "issues": "https://github.com/robrichards/xmlseclibs/issues",
-                "source": "https://github.com/robrichards/xmlseclibs/tree/3.1.6"
+                "source": "https://github.com/robrichards/xmlseclibs/tree/3.2.0"
             },
-            "time": "2026-12-16T12:56:25+00:00",
-            "published-time": "2026-12-16T22:02:09+00:00"
+            "time": "2026-12-18T10:55:15+00:00",
+            "published-time": "2026-12-19T15:29:12+00:00"
         },
         {
             "name": "ryangjchandler/blade-capture-directive",
