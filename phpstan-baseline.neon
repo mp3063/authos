@@ -67,18 +67,6 @@ parameters:
 			path: app/Console/Commands/GenerateOpenAPISpec.php
 
 		-
-			message: '#^Call to method generate\(\) on an unknown class Tests\\Performance\\PerformanceReportGenerator\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Console/Commands/RunPerformanceTests.php
-
-		-
-			message: '#^Instantiated class Tests\\Performance\\PerformanceReportGenerator not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Console/Commands/RunPerformanceTests.php
-
-		-
 			message: '#^Instanceof between string\|null and DateTimeInterface will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1
@@ -1173,18 +1161,6 @@ parameters:
 		-
 			message: '#^Method App\\Http\\Controllers\\Api\\InvitationController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Http/Controllers/Api/InvitationController.php
-
-		-
-			message: '#^Parameter \#1 \$invitationId of method App\\Services\\InvitationService\:\:cancelInvitation\(\) expects int, \(object\|string\|null\) given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Api/InvitationController.php
-
-		-
-			message: '#^Parameter \#1 \$invitationId of method App\\Services\\InvitationService\:\:resendInvitation\(\) expects int, \(object\|string\|null\) given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Api/InvitationController.php
 
@@ -4127,30 +4103,6 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Services/PerformanceMonitoringService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 7
-			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pivot\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
-
-		-
-			message: '#^Call to an undefined method App\\Models\\ApplicationGroup\:\:childApplications\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/PermissionInheritance/ApplicationAccessInheritance.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\ApplicationGroup\:\:\$parent_application_id\.$#'

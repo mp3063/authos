@@ -199,9 +199,11 @@ class InvitationController extends BaseController
      */
     public function destroy(Request $request): JsonResponse
     {
+        $invitationId = $this->invitationId($request);
+
         try {
             $cancelled = $this->invitationService->cancelInvitation(
-                $request->route('invitationId'),
+                $invitationId,
                 $request->user(),
                 (int) $request->route('id')
             );
@@ -234,9 +236,11 @@ class InvitationController extends BaseController
      */
     public function resend(Request $request): JsonResponse
     {
+        $invitationId = $this->invitationId($request);
+
         try {
             $invitation = $this->invitationService->resendInvitation(
-                $request->route('invitationId'),
+                $invitationId,
                 $request->user(),
                 (int) $request->route('id')
             );
@@ -293,5 +297,14 @@ class InvitationController extends BaseController
         } catch (Exception $e) {
             return $this->errorResponse('Bulk invite failed');
         }
+    }
+
+    private function invitationId(Request $request): int
+    {
+        $invitationId = (string) $request->route('invitationId');
+
+        abort_unless(ctype_digit($invitationId), 404, 'Invitation not found');
+
+        return (int) $invitationId;
     }
 }
