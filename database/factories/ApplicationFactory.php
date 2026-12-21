@@ -32,7 +32,7 @@ class ApplicationFactory extends Factory
                 'https://'.fake()->domainName(),
             ],
             'allowed_grant_types' => ['authorization_code', 'refresh_token'],
-            'webhook_url' => fake()->optional()->url().'/webhook',
+            'webhook_url' => null,
             'settings' => [
                 'description' => fake()->sentence(),
                 'logo' => fake()->optional()->imageUrl(150, 150, 'technics'),
