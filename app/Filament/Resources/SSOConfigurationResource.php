@@ -330,7 +330,7 @@ class SSOConfigurationResource extends Resource
 
             TextColumn::make('session_lifetime')
                 ->label('Session Lifetime')
-                ->suffix(' min')
+                ->suffix(' s')
                 ->sortable()
                 ->alignCenter(),
 

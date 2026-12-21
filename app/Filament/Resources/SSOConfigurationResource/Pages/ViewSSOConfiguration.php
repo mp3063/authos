@@ -151,8 +151,8 @@ class ViewSSOConfiguration extends ViewRecord
                                     ->columnSpanFull(),
                                 TextEntry::make('session_lifetime')
                                     ->label('Session Lifetime')
-                                    ->suffix(' minutes')
-                                    ->placeholder('Default (60 minutes)'),
+                                    ->suffix(' seconds')
+                                    ->placeholder('Default (3600 seconds)'),
                             ]),
                     ]),
 
