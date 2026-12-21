@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use Laravel\Passport\Passport;
 
 class UserApplication extends Pivot
 {
@@ -18,6 +19,23 @@ class UserApplication extends Pivot
         'granted_at',
         'granted_by',
     ];
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (UserApplication $access) => $access->revokeTokens());
+    }
+
+    private function revokeTokens(): void
+    {
+        $clientId = Application::whereKey($this->application_id)->value('passport_client_id');
+
+        if ($clientId === null) {
+            return;
+        }
+
+        Passport::token()->newQuery()->where('user_id', $this->user_id)->where('client_id', $clientId)->delete();
+        Passport::authCode()->newQuery()->where('user_id', $this->user_id)->where('client_id', $clientId)->delete();
+    }
 
     protected function casts(): array
     {

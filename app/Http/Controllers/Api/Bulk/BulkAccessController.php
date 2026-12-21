@@ -45,9 +45,9 @@ class BulkAccessController extends BaseController
         $request->validate([
             'user_ids' => 'required|array|min:1|max:100',
             'user_ids.*' => 'required|integer',
-            'application_id' => ['sometimes', Rule::exists('applications', 'id')->where('organization_id', $organization->id)],
+            'application_id' => ['required_without_all:application_ids,reason', 'integer', Rule::exists('applications', 'id')->where('organization_id', $organization->id)],
             'application_ids' => 'sometimes|array|min:1',
-            'application_ids.*' => [Rule::exists('applications', 'id')->where('organization_id', $organization->id)],
+            'application_ids.*' => ['integer', Rule::exists('applications', 'id')->where('organization_id', $organization->id)],
             'reason' => 'sometimes|string|max:500',
         ]);
 
@@ -55,7 +55,7 @@ class BulkAccessController extends BaseController
             ->where('organization_id', $organization->id)
             ->pluck('id')
             ->all();
-        $applicationId = $request->input('application_id') ?: ($request->input('application_ids')[0] ?? null);
+        $applicationIds = array_values(array_unique(array_filter([$request->input('application_id'), ...$request->input('application_ids', [])])));
 
         try {
             if ($revokeAllRoles) {
@@ -90,7 +90,7 @@ class BulkAccessController extends BaseController
 
             $result = $this->bulkOperationService->bulkRevokeAccess(
                 $userIds,
-                $applicationId,
+                $applicationIds,
                 $organization,
                 $request->user()
             );

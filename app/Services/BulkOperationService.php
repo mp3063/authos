@@ -86,10 +86,12 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
 
     /**
      * Bulk revoke access for multiple users
+     *
+     * @param  array<int, int|string>  $applicationIds
      */
-    public function bulkRevokeAccess(array $userIds, int $applicationId, Organization $organization, User $caller): array
+    public function bulkRevokeAccess(array $userIds, array $applicationIds, Organization $organization, User $caller): array
     {
-        return $this->bulkRevokeAccessExtended($userIds, ['application_ids' => [$applicationId]], $organization, $caller);
+        return $this->bulkRevokeAccessExtended($userIds, ['application_ids' => $applicationIds], $organization, $caller);
     }
 
     /**
@@ -103,7 +105,6 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
     ): array {
         $users = User::whereIn('id', $userIds)->get();
         $applicationIds = $options['application_ids'] ?? [];
-        $revokeTokens = $options['revoke_tokens'] ?? true;
         $revokeAllAccess = $options['revoke_all_access'] ?? false;
 
         $results = [
@@ -111,13 +112,13 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
             'failed' => [],
         ];
 
-        return DB::transaction(function () use ($users, $organization, $applicationIds, $revokeTokens, $revokeAllAccess, $currentUser, &$results, $options) {
+        return DB::transaction(function () use ($users, $organization, $applicationIds, $revokeAllAccess, $currentUser, &$results, $options) {
             foreach ($users as $user) {
                 try {
                     if ($revokeAllAccess) {
-                        $this->revokeAllUserAccess($user, $organization, $revokeTokens);
+                        $this->revokeAllUserAccess($user, $organization);
                     } else {
-                        $this->revokeSpecificUserAccess($user, $organization, $applicationIds, $revokeTokens);
+                        $this->revokeSpecificUserAccess($user, $organization, $applicationIds);
                     }
 
                     $results['successful'][] = $this->formatUserResult($user);
@@ -129,7 +130,7 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
             }
 
             // Log bulk revocation activity
-            $this->logBulkRevocationActivity($organization, $currentUser, $results, $applicationIds, $revokeAllAccess, $revokeTokens, $options['reason'] ?? null);
+            $this->logBulkRevocationActivity($organization, $currentUser, $results, $applicationIds, $revokeAllAccess, $options['reason'] ?? null);
 
             return $results;
         });
@@ -216,7 +217,7 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
     /**
      * Revoke all access for a user in an organization
      */
-    private function revokeAllUserAccess(User $user, Organization $organization, bool $revokeTokens): void
+    private function revokeAllUserAccess(User $user, Organization $organization): void
     {
         // Remove all application access for this organization
         $orgApplications = $organization->applications()->pluck('id');
@@ -230,30 +231,17 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         $organizationRoleIds = Role::query()->where('organization_id', $organization->id)->pluck('id');
         $this->userRoleService->assignedRoleIds($user)->intersect($organizationRoleIds)
             ->each(fn (int $roleId) => $this->userRoleService->removeRole($user, (string) $roleId));
-
-        if ($revokeTokens) {
-            // Revoke all tokens for organization applications
-            $user->tokens()->whereHas('client', function ($query) use ($orgApplications) {
-                $query->whereIn('id', $orgApplications);
-            })->delete();
-        }
     }
 
     /**
      * Revoke specific application access for a user
      */
-    private function revokeSpecificUserAccess(User $user, Organization $organization, array $applicationIds, bool $revokeTokens): void
+    private function revokeSpecificUserAccess(User $user, Organization $organization, array $applicationIds): void
     {
         if (! empty($applicationIds)) {
             // Validate applications belong to organization
             $validApplications = $organization->applications()->whereIn('id', $applicationIds)->pluck('id');
             $user->applications()->detach($validApplications);
-
-            if ($revokeTokens) {
-                $user->tokens()->whereHas('client', function ($query) use ($validApplications) {
-                    $query->whereIn('id', $validApplications);
-                })->delete();
-            }
         }
     }
 
@@ -266,7 +254,6 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         array $results,
         array $applicationIds,
         bool $revokeAllAccess,
-        bool $revokeTokens,
         ?string $reason
     ): void {
         Activity::create([
@@ -280,7 +267,6 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
                 'user_count' => count($results['successful']),
                 'application_ids' => $applicationIds,
                 'revoke_all_access' => $revokeAllAccess,
-                'revoke_tokens' => $revokeTokens,
                 'reason' => $reason,
             ],
         ]);
