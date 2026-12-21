@@ -192,15 +192,20 @@ class ProcessBulkImportJob implements ShouldQueue
      */
     private function generateSimpleErrorReport(array $invalidRecords): void
     {
-        $content = "Row,Email,Error\n";
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Row', 'Email', 'Error'], escape: '');
+
         foreach ($invalidRecords as $record) {
-            $content .= sprintf(
-                "%d,%s,%s\n",
+            fputcsv($handle, SpreadsheetText::escapeRow([
                 $record['row'],
-                SpreadsheetText::escape($record['data']['email'] ?? 'N/A'),
-                implode('; ', $record['errors'])
-            );
+                $record['data']['email'] ?? 'N/A',
+                implode('; ', $record['errors']),
+            ]), escape: '');
         }
+
+        rewind($handle);
+        $content = stream_get_contents($handle);
+        fclose($handle);
 
         $fileName = 'errors/import_'.$this->importJob->id.'_errors.csv';
         Storage::put($fileName, $content);

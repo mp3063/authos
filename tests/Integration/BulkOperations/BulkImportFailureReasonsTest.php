@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\BulkImport\BulkImportService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -51,6 +52,18 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
         $this->assertSame(3, User::where('organization_id', $this->organization->id)->count());
         $this->assertSame([3, 2, 5], [$job->successful_records, $job->failed_records, $job->processed_records]);
         $this->assertStringNotContainsString('Password123!', (string) json_encode($job->getAttributes()));
+    }
+
+    #[Test]
+    public function it_writes_rejected_text_as_text_in_the_report(): void
+    {
+        $job = $this->import([]);
+        $job->update(['records' => [['email' => 'x,=1+1', 'name' => 'Wrong']], 'errors' => null]);
+
+        (new ProcessBulkImportJob($job))->handle();
+
+        $rows = IOFactory::load(Storage::path($job->fresh()->error_file_path))->getActiveSheet()->toArray(calculateFormulas: false);
+        $this->assertSame([['Row', 'Email', 'Error'], ['1', 'x,=1+1', 'Invalid email address']], $rows);
     }
 
     /**
