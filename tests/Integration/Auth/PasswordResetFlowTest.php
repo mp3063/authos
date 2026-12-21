@@ -310,6 +310,37 @@ class PasswordResetFlowTest extends TestCase
     }
 
     #[Test]
+    public function it_ends_web_sessions_on_password_reset_and_signs_in_normally_afterwards(): void
+    {
+        config(['session.driver' => 'database']);
+        $this->user->forceFill(['remember_token' => 'remember-me'])->saveQuietly();
+        DB::table('sessions')->insert([
+            'id' => Str::random(40),
+            'user_id' => $this->user->id,
+            'payload' => '',
+            'last_activity' => now()->timestamp,
+        ]);
+        DB::table('password_reset_tokens')->insert([
+            'email' => $this->user->email,
+            'token' => Hash::make('plain-reset-token'),
+            'created_at' => now(),
+        ]);
+
+        $this->postJson('/api/v1/auth/password/reset', [
+            'email' => $this->user->email,
+            'token' => 'plain-reset-token',
+            'password' => 'Wp3@fY7!hK9#mS5&',
+            'password_confirmation' => 'Wp3@fY7!hK9#mS5&',
+        ])->assertOk();
+
+        $this->assertDatabaseMissing('sessions', ['user_id' => $this->user->id]);
+        $this->assertNull($this->user->fresh()->remember_token);
+
+        $this->post('/login', ['email' => $this->user->email, 'password' => 'Wp3@fY7!hK9#mS5&'])->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($this->user->fresh(), 'web');
+    }
+
+    #[Test]
     public function it_validates_required_fields()
     {
         // Test email endpoint

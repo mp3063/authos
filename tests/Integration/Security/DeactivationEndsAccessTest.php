@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Once;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Client;
 use Laravel\Passport\Token;
@@ -256,6 +257,89 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
         $this->assertFalse((bool) $user->is_active);
         $this->assertTrue((bool) $superAdmin->fresh()->is_active);
         $this->assertRevoked($user, $credentials);
+    }
+
+    #[Test]
+    public function it_deletes_web_sessions_and_the_remember_token_when_a_user_is_deactivated(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->activeUser();
+        $user->forceFill(['remember_token' => 'remember-me'])->saveQuietly();
+        $this->webSessionFor($user);
+
+        $user->update(['is_active' => false]);
+
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+        $this->assertNull($user->fresh()->remember_token);
+    }
+
+    #[Test]
+    public function it_does_not_restore_a_web_session_after_reactivation(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->activeUser();
+        $sessionId = $this->webSessionFor($user);
+        $this->visitAccountWith($sessionId)->assertOk();
+
+        $user->update(['is_active' => false]);
+        $user->update(['is_active' => true]);
+
+        $this->visitAccountWith($sessionId)->assertRedirect('/login');
+    }
+
+    #[Test]
+    public function it_ends_member_web_sessions_when_an_organization_is_deactivated_but_keeps_the_acting_admins(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->activeUser();
+        $superAdmin = $this->createSuperAdmin(['organization_id' => $user->organization_id]);
+        $superAdmin->forceFill(['remember_token' => 'remember-me'])->saveQuietly();
+        $this->webSessionFor($user);
+        $this->webSessionFor($superAdmin);
+
+        $user->organization->update(['is_active' => false]);
+
+        $this->assertDatabaseMissing('sessions', ['user_id' => $user->id]);
+        $this->assertDatabaseHas('sessions', ['user_id' => $superAdmin->id]);
+        $this->assertSame('remember-me', $superAdmin->fresh()->remember_token);
+    }
+
+    #[Test]
+    public function it_keeps_the_acting_admins_session(): void
+    {
+        config(['session.driver' => 'database']);
+        $user = $this->activeUser();
+        $admin = $this->createUser(['organization_id' => $user->organization_id], 'Organization Admin', 'web');
+        $this->webSessionFor($user);
+        $sessionId = $this->webSessionFor($admin);
+
+        $user->update(['is_active' => false]);
+
+        $this->visitAccountWith($sessionId)->assertOk();
+    }
+
+    private function webSessionFor(User $user): string
+    {
+        $sessionId = Str::random(40);
+        $attributes = [auth()->guard('web')->getName() => $user->id];
+
+        DB::table('sessions')->insert([
+            'id' => $sessionId,
+            'user_id' => $user->id,
+            'payload' => base64_encode(config('session.serialization') === 'json' ? json_encode($attributes) : serialize($attributes)),
+            'last_activity' => now()->timestamp,
+        ]);
+
+        return $sessionId;
+    }
+
+    private function visitAccountWith(string $sessionId): TestResponse
+    {
+        auth()->forgetGuards();
+        app('session')->forgetDrivers();
+        app()->forgetInstance('session.store');
+
+        return $this->withCookie(config('session.cookie'), $sessionId)->get('/account/connections');
     }
 
     /**
