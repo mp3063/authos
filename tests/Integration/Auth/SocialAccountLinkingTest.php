@@ -4,10 +4,12 @@ namespace Tests\Integration\Auth;
 
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Notifications\SocialAccountLinkedNotification;
 use App\Services\Auth\SocialIdentityResolver;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification as NotificationFacade;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use PHPUnit\Framework\Attributes\Test;
@@ -221,5 +223,21 @@ class SocialAccountLinkingTest extends IntegrationTestCase
 
         $this->assertSame($usersBefore, User::withTrashed()->count());
         $this->assertDatabaseCount('social_accounts', 0);
+    }
+
+    #[Test]
+    public function it_notifies_when_sign_in_links_an_existing_account_but_not_on_later_sign_ins(): void
+    {
+        NotificationFacade::fake();
+        $user = User::factory()->create(['email' => 'alice@example.com']);
+        $signIn = function (): void {
+            $this->signInThroughFakedSocialiteAs('google', 'google-alice', 'alice@example.com', ['email_verified' => true]);
+            $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertOk();
+        };
+
+        $signIn();
+        $signIn();
+
+        NotificationFacade::assertSentToTimes($user, SocialAccountLinkedNotification::class, 1);
     }
 }

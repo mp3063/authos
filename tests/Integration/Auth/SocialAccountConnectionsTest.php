@@ -7,9 +7,13 @@ use App\Models\LdapConfiguration;
 use App\Models\Organization;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Notifications\SocialAccountLinkedNotification;
+use App\Notifications\SocialAccountUnlinkedNotification;
+use App\Services\Auth\SocialAccountUnlinker;
 use App\Services\LdapAuthService;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
@@ -223,5 +227,44 @@ class SocialAccountConnectionsTest extends IntegrationTestCase
         $this->assertIsString($query['state'] ?? null);
 
         return $query['state'];
+    }
+
+    #[Test]
+    public function it_notifies_the_user_when_a_provider_is_connected(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        $state = $this->beginLink($user, 'github');
+        $this->signInThroughFakedSocialiteAs('github', 'github-42', 'someone-else@example.com');
+
+        $this->get('/auth/social/github/callback?state='.$state)->assertRedirect('/account/connections');
+
+        Notification::assertSentTo($user, SocialAccountLinkedNotification::class, function (SocialAccountLinkedNotification $notification) use ($user): bool {
+            $mail = $notification->toMail($user);
+
+            return $notification->via($user) === ['mail'] && str_contains($mail->subject, 'GitHub') && $mail->actionUrl === route('account.connections');
+        });
+    }
+
+    #[Test]
+    public function it_notifies_the_user_when_a_provider_is_disconnected(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'github', 'provider_id' => 'github-42', 'email' => $user->email]);
+
+        app(SocialAccountUnlinker::class)->unlink($user, 'github');
+
+        Notification::assertSentTo($user, SocialAccountUnlinkedNotification::class, fn (SocialAccountUnlinkedNotification $notification): bool => str_contains($notification->toMail($user)->subject, 'GitHub'));
+    }
+
+    #[Test]
+    public function it_sends_nothing_when_disconnect_finds_no_link(): void
+    {
+        Notification::fake();
+
+        $this->assertFalse(app(SocialAccountUnlinker::class)->unlink(User::factory()->create(), 'github'));
+
+        Notification::assertNothingSent();
     }
 }
