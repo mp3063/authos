@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
-use PragmaRX\Google2FA\Google2FA;
 
 class UserImporter
 {
@@ -116,9 +115,8 @@ class UserImporter
                 $this->importSocialAccounts($user, $auth0User->getSocialConnections());
             }
 
-            // Enable MFA if user had it in Auth0
             if ($auth0User->hasMFA()) {
-                $this->enableMFA($user);
+                $this->markMfaForSetup($user);
             }
 
             // Import user metadata
@@ -255,41 +253,19 @@ class UserImporter
     }
 
     /**
-     * Enable MFA for user
+     * Auth0 does not export MFA secrets, so the user has to enroll again
      */
-    private function enableMFA(User $user): void
+    private function markMfaForSetup(User $user): void
     {
-        try {
-            $google2fa = new Google2FA;
-            $secret = $google2fa->generateSecretKey();
-
-            $user->update([
-                'mfa_methods' => ['totp'], // Set TOTP as MFA method
-                'mfa_secret' => encrypt($secret),
-                'profile' => array_merge(
-                    $user->profile ?? [],
-                    [
-                        'mfa_migrated_from_auth0' => true,
-                        'mfa_requires_setup' => true, // User needs to reconfigure MFA
-                    ]
-                ),
-            ]);
-
-            // Generate recovery codes
-            $recoveryCodes = collect(range(1, 8))
-                ->map(fn () => Str::upper(Str::random(8)))
-                ->toArray();
-
-            $user->update([
-                'mfa_backup_codes' => $recoveryCodes,
-            ]);
-        } catch (\Throwable $e) {
-            // Log error but don't fail the import
-            logger()->error('Failed to enable MFA for imported user', [
-                'user_id' => $user->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
+        $user->update([
+            'profile' => array_merge(
+                $user->profile ?? [],
+                [
+                    'mfa_migrated_from_auth0' => true,
+                    'mfa_requires_setup' => true,
+                ]
+            ),
+        ]);
     }
 
     /**
