@@ -83,12 +83,10 @@ class OidcFlowService
         $attributes = [
             'ip_address' => $session->ip_address,
             'user_agent' => $session->user_agent,
-            'metadata' => array_merge(Arr::except($session->metadata ?? [], ['pending']), [
-                'access_token' => $exchange['access_token'],
-                'id_token' => $exchange['id_token'],
-                'refresh_token' => $exchange['refresh_token'],
+            'metadata' => [
+                ...Arr::except($session->withUpstreamTokens(Arr::except($exchange, ['user_info'])), ['pending']),
                 'user_info' => $exchange['user_info'],
-            ]),
+            ],
         ];
 
         if ($user->requiresMfa()) {
@@ -125,7 +123,7 @@ class OidcFlowService
         }
 
         $application = $session->application;
-        $idpRefreshToken = $this->nonEmptyString($session->metadata['refresh_token'] ?? null);
+        $idpRefreshToken = $this->nonEmptyString($session->upstreamTokens()['refresh_token'] ?? null);
 
         try {
             $ssoConfig = $application->ssoConfiguration;
@@ -158,8 +156,7 @@ class OidcFlowService
         }
 
         $this->sessions->updateSessionMetadata($session, [
-            'access_token' => $newAccessToken,
-            'refresh_token' => $newRefreshToken,
+            ...$session->withUpstreamTokens(['access_token' => $newAccessToken, 'refresh_token' => $newRefreshToken]),
             'token_updated_at' => now()->toISOString(),
         ]);
 

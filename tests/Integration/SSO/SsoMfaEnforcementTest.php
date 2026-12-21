@@ -59,7 +59,7 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
         $this->assertSame($session->session_token, $response->json('session.session_token'));
         $this->assertSame($user->id, $session->user_id);
         $this->assertTrue($session->isActive());
-        $this->assertSame('idp-access-token', $session->metadata['access_token']);
+        $this->assertSame('idp-access-token', $session->upstreamTokens()['access_token']);
         $this->verifyChallenge($challengeToken, $user)->assertUnauthorized();
         $this->assertDatabaseCount('sso_sessions', 1);
     }

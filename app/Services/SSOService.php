@@ -80,7 +80,7 @@ class SSOService
             $authEndpoint = $configuration['authorization_endpoint'] ?? $ssoConfig->callback_url;
 
             $redirectUrl = $authEndpoint.'?'.http_build_query([
-                'client_id' => $application->client_id ?? $application->id,
+                'client_id' => $configuration['client_id'] ?? '',
                 'response_type' => 'code',
                 'scope' => implode(' ', $allowedScopes),
                 'redirect_uri' => $redirectUri ?? $ssoConfig->callback_url,

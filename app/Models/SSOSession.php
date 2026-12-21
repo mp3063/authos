@@ -4,10 +4,12 @@ namespace App\Models;
 
 use App\Models\Concerns\HasSessionLifecycle;
 use App\Models\Concerns\HasSessionTokens;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
 class SSOSession extends Model
@@ -120,6 +122,38 @@ class SSOSession extends Model
     public function scopeForApplication(Builder $query, int $applicationId): Builder
     {
         return $query->where('application_id', $applicationId);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function upstreamTokens(): array
+    {
+        $encrypted = $this->metadata['upstream_tokens'] ?? null;
+
+        if (! is_string($encrypted)) {
+            return [];
+        }
+
+        try {
+            return json_decode(Crypt::decryptString($encrypted), true) ?: [];
+        } catch (DecryptException) {
+            return [];
+        }
+    }
+
+    /**
+     * Get the metadata with the given upstream IdP tokens merged in, encrypted
+     *
+     * @param  array<string, ?string>  $tokens
+     * @return array<string, mixed>
+     */
+    public function withUpstreamTokens(array $tokens): array
+    {
+        return [
+            ...($this->metadata ?? []),
+            'upstream_tokens' => Crypt::encryptString(json_encode([...$this->upstreamTokens(), ...array_filter($tokens)], JSON_THROW_ON_ERROR)),
+        ];
     }
 
     /**
