@@ -95,7 +95,7 @@ export function createAuthosClient(options: AuthosClientOptions): AuthosClient {
 
       return tokens
     } catch (error) {
-      if (error instanceof oauth.OperationProcessingError) {
+      if (error instanceof oauth.OperationProcessingError || error instanceof oauth.UnsupportedOperationError) {
         throw new AuthosError('invalid_id_token', 'The token response did not carry a valid id_token.', { cause: error })
       }
 
