@@ -49,6 +49,12 @@ class RedirectUri implements ValidationRule
 
         if (in_array($scheme, ['http', 'https'], true)) {
             $host = parse_url($value, PHP_URL_HOST);
+            if (is_string($host) && ! mb_check_encoding($host, 'ASCII')) {
+                $fail('Enter the host in punycode (xn--…).');
+
+                return;
+            }
+
             if (! is_string($host) || $host === '' || filter_var($value, FILTER_VALIDATE_URL) === false) {
                 $fail('The :attribute field must be a valid URL.');
             }
@@ -62,6 +68,12 @@ class RedirectUri implements ValidationRule
             || ! preg_match('/^[a-z][a-z0-9+.-]*\.[a-z0-9+.-]+$/', $scheme)
         ) {
             $fail('The :attribute field must use https, http or, for public clients, a reverse-domain app scheme.');
+
+            return;
+        }
+
+        if (in_array(substr($value, strlen($matches[0])), ['', '//'], true)) {
+            $fail('The :attribute field must have a path after the app scheme, such as com.example.app:/callback.');
         }
     }
 }

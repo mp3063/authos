@@ -4,6 +4,7 @@ namespace App\Filament\Resources\OrganizationResource\RelationManagers;
 
 use App\Filament\Resources\ApplicationResource;
 use App\Models\Application;
+use App\Rules\AllowedOrigin;
 use App\Rules\RedirectUri;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
@@ -35,11 +36,13 @@ class ApplicationsRelationManager extends RelationManager
 
                 Forms\Components\TagsInput::make('redirect_uris')
                     ->placeholder('https://example.com/callback')
+                    ->rules(['array', 'max:'.config('oauth.clients.max_redirect_uris')])
                     ->nestedRecursiveRules([fn (?Application $record): RedirectUri => new RedirectUri($record?->isPublicClient() ?? false)])
                     ->helperText('Enter valid redirect URIs for OAuth flows'),
 
                 Forms\Components\TagsInput::make('allowed_origins')
                     ->placeholder('https://example.com')
+                    ->nestedRecursiveRules([new AllowedOrigin])
                     ->helperText('CORS allowed origins'),
 
                 Forms\Components\Select::make('allowed_grant_types')

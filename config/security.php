@@ -39,9 +39,4 @@ return [
         'auto_block_threshold' => env('IP_AUTO_BLOCK_THRESHOLD', 20),
         'default_block_duration_hours' => env('IP_BLOCK_DURATION', 24),
     ],
-
-    'security_headers' => [
-        'enabled' => env('SECURITY_HEADERS_ENABLED', true),
-        'csp_nonce_enabled' => env('CSP_NONCE_ENABLED', true),
-    ],
 ];

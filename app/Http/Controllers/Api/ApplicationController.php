@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedApplications;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
+use App\Rules\AllowedOrigin;
 use App\Rules\RedirectUri;
 use App\Services\AuthenticationLogService;
 use Closure;
@@ -113,17 +114,19 @@ class ApplicationController extends BaseController
         $caller = $request->user();
         abort_if(! $caller->isSuperAdmin() && $caller->organization_id === null, 403);
 
+        $maxUris = 'max:'.config('oauth.clients.max_redirect_uris');
+
         $request->validate([
             'organization_id' => $caller->isSuperAdmin()
                 ? 'required|exists:organizations,id'
                 : ['sometimes', Rule::in([$caller->organization_id])],
             'name' => 'required|string|max:255',
-            'redirect_uris' => 'required|array|min:1|max:10',
+            'redirect_uris' => ['required', 'array', 'min:1', $maxUris],
             'redirect_uris.*' => ['required', new RedirectUri($request->input('settings.client_type') === 'public')],
-            'post_logout_redirect_uris' => 'sometimes|array|max:10',
+            'post_logout_redirect_uris' => ['sometimes', 'array', $maxUris],
             'post_logout_redirect_uris.*' => ['required', new RedirectUri($request->input('settings.client_type') === 'public')],
             'allowed_origins' => 'sometimes|array|max:10',
-            'allowed_origins.*' => 'url',
+            'allowed_origins.*' => [new AllowedOrigin],
             'allowed_grant_types' => ['required', 'array', 'min:1', $this->publicClientGrantRule($request->input('settings.client_type') === 'public')],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
@@ -185,15 +188,17 @@ class ApplicationController extends BaseController
     {
         $application = $this->findApplicationWithOrgScope($id, 'update');
 
+        $maxUris = 'max:'.config('oauth.clients.max_redirect_uris');
+
         $request->validate([
             'name' => 'sometimes|string|max:255',
             'description' => 'sometimes|string|max:1000',
-            'redirect_uris' => 'sometimes|array|min:1|max:10',
+            'redirect_uris' => ['sometimes', 'array', 'min:1', $maxUris],
             'redirect_uris.*' => ['required', new RedirectUri($application->isPublicClient())],
-            'post_logout_redirect_uris' => 'sometimes|array|max:10',
+            'post_logout_redirect_uris' => ['sometimes', 'array', $maxUris],
             'post_logout_redirect_uris.*' => ['required', new RedirectUri($application->isPublicClient())],
             'allowed_origins' => 'sometimes|array|max:10',
-            'allowed_origins.*' => 'url',
+            'allowed_origins.*' => [new AllowedOrigin],
             'allowed_grant_types' => ['sometimes', 'array', 'min:1', $this->publicClientGrantRule($application->isPublicClient())],
             'allowed_grant_types.*' => 'in:authorization_code,client_credentials,refresh_token,password',
             'scopes' => 'sometimes|array',
