@@ -18,6 +18,13 @@ class UserObserver
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
 
+    public function saving(User $user): void
+    {
+        if ($user->mfa_setup_required && $user->hasMfaEnabled()) {
+            $user->mfa_setup_required = false;
+        }
+    }
+
     /**
      * Handle the User "created" event.
      */

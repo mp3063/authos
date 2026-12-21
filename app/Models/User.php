@@ -76,6 +76,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'provider_token',
         'provider_refresh_token',
         'session_version',
+        'mfa_setup_required',
     ];
 
     /**
@@ -94,6 +95,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'metadata' => 'array',
             'two_factor_confirmed_at' => 'datetime',
             'mfa_methods' => 'array',
+            'mfa_setup_required' => 'boolean',
             'provider_data' => 'array',
             'two_factor_recovery_codes' => 'array',
             'mfa_backup_codes' => 'array',
@@ -171,12 +173,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     public function requiresMfa(): bool
     {
-        return $this->hasMfaEnabled() || ($this->organization?->requiresMfa() ?? false);
+        return $this->hasMfaEnabled() || $this->mustSetUpMfa();
     }
 
     public function mustSetUpMfa(): bool
     {
-        return ! $this->hasMfaEnabled() && ($this->organization?->requiresMfa() ?? false);
+        return ! $this->hasMfaEnabled() && ($this->mfa_setup_required || ($this->organization?->requiresMfa() ?? false));
     }
 
     public function getMfaMethods(): array

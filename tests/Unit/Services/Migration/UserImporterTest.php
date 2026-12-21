@@ -158,7 +158,7 @@ class UserImporterTest extends TestCase
         $this->assertNotNull($user);
         $this->assertFalse($user->hasMfaEnabled());
         $this->assertNull($user->two_factor_secret);
-        $this->assertTrue($user->profile['mfa_requires_setup']);
+        $this->assertTrue($user->mustSetUpMfa());
         $this->assertTrue($user->profile['mfa_migrated_from_auth0']);
     }
 

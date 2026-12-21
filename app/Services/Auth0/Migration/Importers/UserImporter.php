@@ -257,15 +257,10 @@ class UserImporter
      */
     private function markMfaForSetup(User $user): void
     {
-        $user->update([
-            'profile' => array_merge(
-                $user->profile ?? [],
-                [
-                    'mfa_migrated_from_auth0' => true,
-                    'mfa_requires_setup' => true,
-                ]
-            ),
-        ]);
+        $user->forceFill([
+            'mfa_setup_required' => true,
+            'profile' => array_merge($user->profile ?? [], ['mfa_migrated_from_auth0' => true]),
+        ])->save();
     }
 
     /**
