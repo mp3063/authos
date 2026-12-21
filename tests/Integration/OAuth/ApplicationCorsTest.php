@@ -57,6 +57,29 @@ class ApplicationCorsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_stops_allowing_origins_of_a_deactivated_organization(): void
+    {
+        $application = $this->application(['https://spa.example.com']);
+        $this->preflight('/oauth/token', 'https://spa.example.com')->assertHeader('Access-Control-Allow-Origin', 'https://spa.example.com');
+
+        $application->organization->update(['is_active' => false]);
+
+        $this->assertNotAllowed($this->preflight('/oauth/token', 'https://spa.example.com'), 'https://spa.example.com');
+    }
+
+    #[Test]
+    public function it_allows_origins_again_after_an_organization_is_reactivated(): void
+    {
+        $application = $this->application(['https://spa.example.com']);
+        $application->organization->update(['is_active' => false]);
+        $this->assertNotAllowed($this->preflight('/oauth/token', 'https://spa.example.com'), 'https://spa.example.com');
+
+        $application->organization->update(['is_active' => true]);
+
+        $this->preflight('/oauth/token', 'https://spa.example.com')->assertHeader('Access-Control-Allow-Origin', 'https://spa.example.com');
+    }
+
+    #[Test]
     public function it_ignores_wildcard_and_malformed_application_origins(): void
     {
         $this->application(['https://*', '*.example.com', 'https://*.evil.example', 'https://spa.example.com/path', 'javascript:alert(1)']);

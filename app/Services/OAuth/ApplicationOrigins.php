@@ -3,11 +3,12 @@
 namespace App\Services\OAuth;
 
 use App\Models\Application;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 class ApplicationOrigins
 {
-    private const CACHE_KEY = 'cors:application-origins';
+    private const CACHE_KEY = 'cors:active-application-origins';
 
     /**
      * @return array<int, string>
@@ -16,6 +17,7 @@ class ApplicationOrigins
     {
         return Cache::rememberForever(self::CACHE_KEY, fn (): array => Application::query()
             ->where('is_active', true)
+            ->whereHas('organization', fn (Builder $query) => $query->where('is_active', true))
             ->pluck('allowed_origins')
             ->flatten()
             ->map(fn (mixed $origin): ?string => is_string($origin) ? self::strictOrigin($origin) : null)

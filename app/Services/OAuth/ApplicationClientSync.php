@@ -115,13 +115,15 @@ class ApplicationClientSync
      */
     private function attributes(Application $application): array
     {
+        $organization = $application->organization()->withTrashed()->first();
+
         return [
             'grant_types' => self::clientGrantTypes($application->allowed_grant_types ?? [], $application->isPublicClient()),
             'scopes' => self::clientScopes($application->scopes),
             'name' => $application->name,
             'redirect' => implode(',', $application->redirect_uris ?? []),
             'password_client' => ! $application->isPublicClient() && in_array('password', $application->allowed_grant_types ?? [], true),
-            'revoked' => ! $application->is_active || $application->organization()->withTrashed()->first()?->trashed() === true,
+            'revoked' => ! $application->is_active || $organization === null || ! $organization->is_active || $organization->trashed(),
         ];
     }
 

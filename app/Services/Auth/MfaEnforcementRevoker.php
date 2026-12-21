@@ -89,6 +89,14 @@ class MfaEnforcementRevoker
         return $totals;
     }
 
+    public function revokeClientTokens(Organization $organization): void
+    {
+        DB::table('oauth_access_tokens')
+            ->whereNull('user_id')
+            ->whereIn('client_id', $organization->applications()->whereNotNull('passport_client_id')->pluck('passport_client_id'))
+            ->update(['revoked' => true]);
+    }
+
     /**
      * @param  array<int, int|string>  $userIds
      * @return array{access: int, refresh: int, sso: int}
