@@ -59,17 +59,18 @@ class OrganizationImporter
             $organization = Organization::create([
                 'name' => $auth0Org->name,
                 'slug' => $this->uniqueSlug($auth0Org->name),
-                'display_name' => $auth0Org->displayName,
                 'is_active' => true,
+                'settings' => [
+                    'auth0' => [
+                        'organization_id' => $auth0Org->id,
+                        'display_name' => $auth0Org->displayName,
+                        'metadata' => $auth0Org->metadata,
+                        'branding' => $auth0Org->branding,
+                    ],
+                ],
             ]);
 
-            // Import metadata
-            $this->importMetadata($organization, $auth0Org);
-
-            // Import branding if available
-            if ($auth0Org->hasCustomBranding()) {
-                $this->importBranding($organization, $auth0Org);
-            }
+            $this->importBranding($organization, $auth0Org);
 
             return $organization;
         });
@@ -87,46 +88,12 @@ class OrganizationImporter
         return $slug;
     }
 
-    /**
-     * Import organization metadata
-     */
-    private function importMetadata(Organization $organization, Auth0OrganizationDTO $auth0Org): void
-    {
-        $organization->update([
-            'metadata' => [
-                'auth0_organization_id' => $auth0Org->id,
-                'auth0_metadata' => $auth0Org->metadata,
-                'imported_from_auth0' => true,
-                'imported_at' => now()->toIso8601String(),
-            ],
-        ]);
-    }
-
-    /**
-     * Import organization branding
-     */
     private function importBranding(Organization $organization, Auth0OrganizationDTO $auth0Org): void
     {
-        try {
-            // Check if branding already exists
-            $branding = OrganizationBranding::firstOrNew([
-                'organization_id' => $organization->id,
-            ]);
+        $primaryColor = $auth0Org->getPrimaryColor();
 
-            // Import branding data
-            $branding->fill([
-                'logo_url' => $auth0Org->getLogoUrl(),
-                'primary_color' => $auth0Org->getPrimaryColor(),
-                'background_color' => $auth0Org->getPageBackgroundColor(),
-            ]);
-
-            $branding->save();
-        } catch (\Throwable $e) {
-            // Log error but don't fail the import
-            logger()->error('Failed to import branding for organization', [
-                'organization_id' => $organization->id,
-                'error' => $e->getMessage(),
-            ]);
+        if ($primaryColor !== null && preg_match('/^#[0-9A-Fa-f]{6}$/', $primaryColor) === 1) {
+            OrganizationBranding::updateOrCreate(['organization_id' => $organization->id], ['primary_color' => $primaryColor]);
         }
     }
 }

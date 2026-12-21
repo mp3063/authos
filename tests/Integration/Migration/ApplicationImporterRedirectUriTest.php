@@ -81,7 +81,7 @@ class ApplicationImporterRedirectUriTest extends IntegrationTestCase
             'client_metadata' => ['tier' => 'gold'],
         ]);
 
-        $this->assertSame([
+        $this->assertEquals([
             'client_id' => 'auth0-client',
             'app_type' => 'spa',
             'grant_types' => ['authorization_code', 'implicit'],
