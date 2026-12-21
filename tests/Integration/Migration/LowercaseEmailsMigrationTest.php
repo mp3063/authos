@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Migration;
 
+use App\Models\AccountLockout;
 use App\Models\Invitation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -55,5 +56,28 @@ class LowercaseEmailsMigrationTest extends IntegrationTestCase
     private function migrate(): void
     {
         (require database_path(self::MIGRATION))->up();
+    }
+
+    #[Test]
+    public function it_keeps_lockouts_failed_attempts_and_the_newest_reset_link(): void
+    {
+        $user = User::factory()->create(['email' => 'alice@example.com']);
+        $lockout = AccountLockout::create([
+            'user_id' => $user->id, 'email' => 'Alice@Example.com', 'ip_address' => '127.0.0.1', 'lockout_type' => 'progressive',
+            'attempt_count' => 15, 'locked_at' => now(), 'unlock_at' => now()->addDay(), 'reason' => 'Too many failed attempts',
+        ]);
+        DB::table('failed_login_attempts')->insert(['email' => 'Alice@Example.com', 'ip_address' => '127.0.0.1', 'attempted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('password_reset_tokens')->insert([
+            ['email' => 'alice@example.com', 'token' => 'older', 'created_at' => now()->subMinutes(20)],
+            ['email' => 'Alice@Example.com', 'token' => 'newest', 'created_at' => now()->subMinute()],
+            ['email' => 'ALICE@example.com', 'token' => 'oldest', 'created_at' => now()->subMinutes(40)],
+            ['email' => 'Bob@example.com', 'token' => 'bob', 'created_at' => now()],
+        ]);
+
+        $this->migrate();
+
+        $this->assertSame('alice@example.com', $lockout->fresh()->email);
+        $this->assertSame(1, DB::table('failed_login_attempts')->where('email', 'alice@example.com')->count());
+        $this->assertEquals(['alice@example.com' => 'newest', 'bob@example.com' => 'bob'], DB::table('password_reset_tokens')->pluck('token', 'email')->all());
     }
 }

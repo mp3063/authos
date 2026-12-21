@@ -105,6 +105,7 @@ class SSOConfigurationResource extends Resource
                 ->searchable()
                 ->preload()
                 ->required()
+                ->unique(ignoreRecord: true)
                 ->helperText('The application this SSO configuration belongs to'),
 
             Toggle::make('is_active')
@@ -279,6 +280,7 @@ class SSOConfigurationResource extends Resource
             TextInput::make('session_lifetime')
                 ->label('Session Lifetime (seconds)')
                 ->numeric()
+                ->required()
                 ->default(3600)
                 ->minValue(60)
                 ->maxValue(2592000)

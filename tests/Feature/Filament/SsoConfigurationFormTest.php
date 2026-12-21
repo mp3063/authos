@@ -93,4 +93,17 @@ class SsoConfigurationFormTest extends IntegrationTestCase
 
         return Livewire::test(EditSSOConfiguration::class, ['record' => $configuration->getRouteKey()]);
     }
+
+    #[Test]
+    public function it_rejects_an_empty_session_lifetime_and_an_application_that_already_has_a_configuration(): void
+    {
+        $existing = $this->configuration('oidc', ['client_id' => 'client']);
+
+        $this->edit($existing)->fillForm(['session_lifetime' => null])->call('save')->assertHasFormErrors(['session_lifetime' => 'required']);
+        $this->edit($existing)->call('save')->assertHasNoFormErrors();
+        Livewire::test(CreateSSOConfiguration::class)
+            ->fillForm(['name' => 'Second', 'provider' => 'oidc', 'application_id' => $existing->application_id, 'callback_url' => 'https://app.example.com/callback', 'logout_url' => 'https://app.example.com/logout'])
+            ->call('create')
+            ->assertHasFormErrors(['application_id' => 'unique']);
+    }
 }

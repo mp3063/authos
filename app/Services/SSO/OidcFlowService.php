@@ -155,8 +155,8 @@ class OidcFlowService
             throw new Exception('Invalid or expired refresh token');
         }
 
+        $session->metadata = $session->withUpstreamTokens(['access_token' => $newAccessToken, 'refresh_token' => $newRefreshToken]);
         $this->sessions->updateSessionMetadata($session, [
-            ...$session->withUpstreamTokens(['access_token' => $newAccessToken, 'refresh_token' => $newRefreshToken]),
             'token_updated_at' => now()->toISOString(),
         ]);
 

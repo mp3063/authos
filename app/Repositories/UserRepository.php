@@ -88,7 +88,7 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
         if (isset($filters['search'])) {
             $query->where(function (Builder $subQuery) use ($filters) {
                 $subQuery->where('name', 'like', '%'.$filters['search'].'%')
-                    ->orWhere('email', 'like', '%'.$filters['search'].'%');
+                    ->orWhereLike('email', '%'.$filters['search'].'%');
             });
         }
 
@@ -148,7 +148,7 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
             ->where('organization_id', $organization->id)
             ->where(function (Builder $subQuery) use ($query) {
                 $subQuery->where('name', 'like', '%'.$query.'%')
-                    ->orWhere('email', 'like', '%'.$query.'%');
+                    ->orWhereLike('email', '%'.$query.'%');
             })
             ->limit($limit)
             ->get();

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
@@ -22,6 +23,8 @@ class SSOSession extends Model
     use HasSessionLifecycle;
     use HasSessionTokens;
     use MassPrunable;
+
+    private const array PLAIN_TOKEN_KEYS = ['access_token', 'refresh_token', 'id_token'];
 
     protected $table = 'sso_sessions';
 
@@ -138,20 +141,23 @@ class SSOSession extends Model
     }
 
     /**
+     * Plain keys are what a release before the encryption wrote.
+     *
      * @return array<string, string>
      */
     public function upstreamTokens(): array
     {
+        $plain = array_filter(Arr::only($this->metadata ?? [], self::PLAIN_TOKEN_KEYS), is_string(...));
         $encrypted = $this->metadata['upstream_tokens'] ?? null;
 
         if (! is_string($encrypted)) {
-            return [];
+            return $plain;
         }
 
         try {
-            return json_decode(Crypt::decryptString($encrypted), true) ?: [];
+            return [...$plain, ...(json_decode(Crypt::decryptString($encrypted), true) ?: [])];
         } catch (DecryptException) {
-            return [];
+            return $plain;
         }
     }
 
@@ -164,7 +170,7 @@ class SSOSession extends Model
     public function withUpstreamTokens(array $tokens): array
     {
         return [
-            ...($this->metadata ?? []),
+            ...Arr::except($this->metadata ?? [], self::PLAIN_TOKEN_KEYS),
             'upstream_tokens' => Crypt::encryptString(json_encode([...$this->upstreamTokens(), ...array_filter($tokens)], JSON_THROW_ON_ERROR)),
         ];
     }

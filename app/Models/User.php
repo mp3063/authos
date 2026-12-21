@@ -274,8 +274,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      */
     public function validateForPassportPasswordGrant(string $password): bool
     {
-        // Check if user account is active
-        if (! $this->is_active) {
+        if ($this->isDeactivated()) {
             return false;
         }
 

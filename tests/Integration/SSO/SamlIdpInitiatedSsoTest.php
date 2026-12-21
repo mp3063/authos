@@ -412,4 +412,24 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
         $response->assertBadRequest()->assertExactJson(['success' => false, 'message' => 'SAML authentication failed']);
         $this->assertContainsEquals(['warning', 'SAML authentication rejected', ['reason' => $reason]], array_map(fn (MessageLogged $event) => [$event->level, $event->message, $event->context], $this->logged));
     }
+
+    #[Test]
+    public function it_uses_the_first_of_several_email_values_on_both_sign_in_paths(): void
+    {
+        $user = $this->createUser();
+        $application = $this->createSamlApplication($user, $this->samlIdpCertificate());
+        $aliases = '<saml:AttributeStatement><saml:Attribute Name="mail"><saml:AttributeValue>'.$user->email.'</saml:AttributeValue><saml:AttributeValue>alias@example.com</saml:AttributeValue></saml:Attribute></saml:AttributeStatement></saml:Assertion>';
+        SSOSession::factory()->forUser($user)->create([
+            'application_id' => $application->id,
+            'metadata' => ['pending' => true, 'saml_request_id' => 'request-1'],
+        ]);
+
+        $this->postJson('/api/v1/sso/saml/acs', [
+            'SAMLResponse' => $this->signSamlResponse(str_replace('</saml:Assertion>', $aliases, $this->responseXml('persistent-name-id'))),
+        ])->assertOk()->assertJsonPath('user.id', $user->id);
+        $this->postJson('/api/v1/sso/saml/callback', [
+            'SAMLResponse' => $this->signSamlResponse(str_replace(['</saml:Assertion>', 'assertion-1'], [$aliases, 'assertion-2'], $this->spInitiatedResponseXml('persistent-name-id'))),
+            'RelayState' => 'request-1',
+        ])->assertOk()->assertJsonPath('user.id', $user->id);
+    }
 }

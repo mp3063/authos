@@ -385,4 +385,22 @@ class OidcCallbackFailureTest extends IntegrationTestCase
 
         $this->postCallback($state)->assertStatus(400)->assertJsonPath('success', false)->assertJsonMissingPath('session');
     }
+
+    #[Test]
+    public function it_reads_and_replaces_plain_tokens_written_during_a_deploy(): void
+    {
+        Http::fake([
+            self::TOKEN_ENDPOINT => Http::response(['access_token' => 'idp-refreshed-access-token']),
+        ]);
+        $session = SSOSession::factory()->forUser($this->user)->create([
+            'application_id' => $this->application->id,
+            'metadata' => ['browser' => 'Firefox', 'access_token' => 'idp-access-token', 'refresh_token' => 'idp-refresh-token'],
+        ]);
+
+        $this->postJson("/api/v1/sso/sessions/{$session->session_token}/refresh")->assertOk();
+
+        $session = $session->fresh();
+        $this->assertEqualsCanonicalizing(['browser', 'token_updated_at', 'upstream_tokens'], array_keys($session->metadata));
+        $this->assertEquals(['access_token' => 'idp-refreshed-access-token', 'refresh_token' => 'idp-refresh-token'], $session->upstreamTokens());
+    }
 }

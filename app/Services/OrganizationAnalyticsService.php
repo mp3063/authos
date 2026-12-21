@@ -306,7 +306,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
             $search = $filters['search'];
             $query->where(function ($subQuery) use ($search) {
                 $subQuery->where('name', 'LIKE', "%$search%")
-                    ->orWhere('email', 'LIKE', "%$search%");
+                    ->orWhereLike('email', "%$search%");
             });
         }
 

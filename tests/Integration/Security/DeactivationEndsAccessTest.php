@@ -173,6 +173,21 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_refuses_the_password_grant_for_a_member_of_a_deactivated_organization(): void
+    {
+        $user = $this->activeUser();
+        DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
+
+        $this->postJson('/oauth/token', [
+            'grant_type' => 'password',
+            'client_id' => $this->passwordClient->id,
+            'client_secret' => 'password-client-secret',
+            'username' => $user->email,
+            'password' => 'password123',
+        ])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+    }
+
+    #[Test]
     public function it_refuses_panel_access_for_a_member_of_a_deactivated_organization(): void
     {
         $owner = $this->createUser([], 'Organization Owner', 'web');
