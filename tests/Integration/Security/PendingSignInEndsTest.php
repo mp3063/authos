@@ -65,6 +65,24 @@ class PendingSignInEndsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_does_not_enroll_a_user_deactivated_during_the_setup(): void
+    {
+        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true]]);
+        $user = User::factory()->create(['organization_id' => $organization->id, 'password' => Hash::make('password123')]);
+        $this->post('/login', ['email' => $user->email, 'password' => 'password123'])->assertRedirect('/mfa/setup');
+        $this->get('/mfa/setup')->assertOk();
+        $secret = decrypt($user->fresh()->two_factor_secret);
+
+        $user->update(['is_active' => false]);
+
+        $this->post('/mfa/setup', ['code' => (new Google2FA)->getCurrentOtp($secret)])
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors(['email' => 'This account has been deactivated.']);
+        $this->assertFalse($user->fresh()->hasMfaEnabled());
+        $this->get('/mfa/setup')->assertRedirect('/login');
+    }
+
+    #[Test]
     public function it_drops_an_unused_reset_link_on_a_password_change(): void
     {
         $user = User::factory()->create();
