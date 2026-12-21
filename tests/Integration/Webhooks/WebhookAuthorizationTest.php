@@ -5,6 +5,7 @@ namespace Tests\Integration\Webhooks;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEvent;
+use App\Services\WebhookService;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -181,5 +182,20 @@ class WebhookAuthorizationTest extends IntegrationTestCase
         return WebhookDelivery::factory()->failed()->create([
             'webhook_id' => Webhook::factory()->create(['organization_id' => $organizationId])->id,
         ]);
+    }
+
+    #[Test]
+    public function it_reports_the_test_delivery_duration(): void
+    {
+        $owner = $this->createApiOrganizationOwner();
+        $webhook = Webhook::factory()->create(['organization_id' => $owner->organization_id]);
+        $this->actingAsApiUserWithToken($owner);
+        $this->mock(WebhookService::class)->shouldReceive('testWebhook')->andReturn(
+            WebhookDelivery::factory()->create(['webhook_id' => $webhook->id, 'request_duration_ms' => 123]),
+        );
+
+        $this->postJson("/api/v1/webhooks/{$webhook->id}/test")
+            ->assertOk()
+            ->assertJsonPath('data.response_time_ms', 123);
     }
 }

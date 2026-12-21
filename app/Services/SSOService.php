@@ -76,6 +76,7 @@ class SSOService
         if (in_array($ssoConfig->provider, ['saml', 'saml2'], true)) {
             [$redirectUrl, $samlRequestId] = $this->samlRedirect($ssoConfig, $state);
         } else {
+            /** @var array<string, mixed> $configuration */
             $configuration = $ssoConfig->configuration ?? $ssoConfig->settings ?? [];
             $authEndpoint = $configuration['authorization_endpoint'] ?? $ssoConfig->callback_url;
 

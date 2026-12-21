@@ -9,7 +9,6 @@ use App\Models\Organization;
 use App\Services\Auth0\DTOs\Auth0RoleDTO;
 use App\Services\Auth0\Migration\ImportResult;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Permission;
 
 class RoleImporter
 {
@@ -94,54 +93,25 @@ class RoleImporter
      */
     private function importPermissions(CustomRole $role, Auth0RoleDTO $auth0Role): void
     {
-        $permissions = [];
+        $permissions = array_merge(...array_map($this->mapPermission(...), $auth0Role->getPermissionNames()));
 
-        foreach ($auth0Role->getPermissionNames() as $permissionName) {
-            // Map Auth0 permission to our permission
-            $mappedPermission = $this->mapPermission($permissionName);
-
-            if (! $mappedPermission) {
-                continue;
-            }
-
-            // Find or create permission
-            $permission = Permission::firstOrCreate([
-                'name' => $mappedPermission,
-                'guard_name' => 'web',
-            ]);
-
-            $permissions[] = $permission->id;
-        }
-
-        // Sync permissions to role
-        if (! empty($permissions)) {
-            $role->permissions()->sync($permissions);
-        }
+        $role->syncPermissions(array_values(array_intersect(CustomRole::getAvailablePermissions(), $permissions)));
     }
 
     /**
-     * Map Auth0 permission to our permission system
+     * Map an Auth0 permission such as "users:read" to our permission names
+     *
+     * @return array<int, string>
      */
-    private function mapPermission(string $auth0Permission): ?string
+    private function mapPermission(string $auth0Permission): array
     {
-        // Auth0 permissions are typically in format: resource:action
-        // e.g., "users:read", "users:write", "applications:manage"
+        [$resource, $action] = [...explode(':', $auth0Permission, 2), ''];
 
-        // Extract action and resource
-        if (! str_contains($auth0Permission, ':')) {
-            return null;
-        }
-
-        [$resource, $action] = explode(':', $auth0Permission, 2);
-
-        // Map to our permission naming convention
         return match ($action) {
-            'read' => "view_{$resource}",
-            'write', 'create' => "create_{$resource}",
-            'update' => "update_{$resource}",
-            'delete' => "delete_{$resource}",
-            'manage' => "manage_{$resource}",
-            default => null,
+            'read', 'create', 'update', 'delete' => ["{$resource}.{$action}"],
+            'write' => ["{$resource}.create"],
+            'manage' => ["{$resource}.create", "{$resource}.read", "{$resource}.update", "{$resource}.delete"],
+            default => [],
         };
     }
 

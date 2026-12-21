@@ -79,18 +79,6 @@ parameters:
 			path: app/Console/Commands/RunPerformanceTests.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Application\:\:\$type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Events/ApplicationCreatedEvent.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Application\:\:\$type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Events/ApplicationUpdatedEvent.php
-
-		-
 			message: '#^Instanceof between string\|null and DateTimeInterface will always evaluate to false\.$#'
 			identifier: instanceof.alwaysFalse
 			count: 1
@@ -641,7 +629,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Filament/Resources/UserResource.php
-
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
@@ -1668,12 +1655,6 @@ parameters:
 			identifier: return.type
 			count: 1
 			path: app/Http/Controllers/Api/UserSessionController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\WebhookDelivery\:\:\$response_time_ms\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/WebhookController.php
 
 		-
 			message: '#^Cannot access property \$value on string\.$#'
@@ -3224,126 +3205,6 @@ parameters:
 			path: app/Models/SSOSession.php
 
 		-
-			message: '#^Offset ''browser'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''city'' on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''city'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''country'' on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''country'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''device'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''device_type'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''ip_history'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''location'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''os'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''pending'' on string\|null in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''platform'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''region'' on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''region'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''risk_factors'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''risk_score'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''suspicious_flags'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''timezone'' on array\{\} on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Offset ''timezone'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOSession.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 4
-			path: app/Models/SSOSession.php
-
-		-
 			message: '#^Return type \(string\) of method App\\Models\\SSOSession\:\:refresh\(\) should be compatible with return type \(\$this\(Illuminate\\Database\\Eloquent\\Model\)\) of method Illuminate\\Database\\Eloquent\\Model\:\:refresh\(\)$#'
 			identifier: method.childReturnType
 			count: 1
@@ -3834,12 +3695,6 @@ parameters:
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/Auth0/DTOs/Auth0RoleDTO.php
-
-		-
-			message: '#^Call to an undefined method App\\Models\\CustomRole\:\:permissions\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Services/Auth0/Migration/Importers/RoleImporter.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$login_background_path\.$#'
@@ -4430,18 +4285,6 @@ parameters:
 			path: app/Services/SSO/OidcFlowService.php
 
 		-
-			message: '#^Offset ''refresh_token'' on string\|null on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/SSO/OidcFlowService.php
-
-		-
-			message: '#^Offset ''state'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 2
-			path: app/Services/SSO/OidcFlowService.php
-
-		-
 			message: '#^Offset ''token_endpoint'' does not exist on string\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
@@ -4462,24 +4305,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$user of method App\\Services\\SSO\\SsoSessionIssuer\:\:issue\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
-			count: 1
-			path: app/Services/SSO/OidcFlowService.php
-
-		-
-			message: '#^Property App\\Models\\SSOSession\:\:\$metadata \(string\|null\) does not accept array\<string, string\|true\|null\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Services/SSO/OidcFlowService.php
-
-		-
-			message: '#^Strict comparison using \!\=\= between null and string will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
-			path: app/Services/SSO/OidcFlowService.php
-
-		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
 			count: 1
 			path: app/Services/SSO/OidcFlowService.php
 
@@ -4568,10 +4393,22 @@ parameters:
 			path: app/Services/SSO/SsoSessionManager.php
 
 		-
-			message: '#^Property App\\Models\\SSOSession\:\:\$metadata \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
-			identifier: assign.propertyType
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Services/SSO/SsoSessionManager.php
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SSOService.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
@@ -4580,9 +4417,21 @@ parameters:
 			path: app/Services/SSOService.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$ssoConfiguration\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
 			message: '#^Call to function is_string\(\) with null will always evaluate to false\.$#'
 			identifier: function.impossibleType
-			count: 2
+			count: 1
+			path: app/Services/SSOService.php
+
+		-
+			message: '#^Cannot access property \$timestamp on string\.$#'
+			identifier: property.nonObject
+			count: 1
 			path: app/Services/SSOService.php
 
 		-
@@ -4604,18 +4453,6 @@ parameters:
 			path: app/Services/SSOService.php
 
 		-
-			message: '#^Offset ''auth_code_expires'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Services/SSOService.php
-
-		-
-			message: '#^Offset ''authorization…'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/SSOService.php
-
-		-
 			message: '#^Offset ''idp_sso_url'' on string\|null on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
@@ -4623,12 +4460,6 @@ parameters:
 
 		-
 			message: '#^Offset ''provider'' on string\|null on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Services/SSOService.php
-
-		-
-			message: '#^Offset ''saml_request_id'' on string\|null on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/SSOService.php
@@ -4652,18 +4483,6 @@ parameters:
 			path: app/Services/SSOService.php
 
 		-
-			message: '#^Parameter \#2 \$config of method App\\Services\\SamlService\:\:applyAttributeMapping\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/SSOService.php
-
-		-
-			message: '#^Parameter \#2 \$config of method App\\Services\\SamlService\:\:validateAssertion\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/SSOService.php
-
-		-
 			message: '#^Parameter \#2 \$configuration of method App\\Services\\SSO\\SsoSessionIssuer\:\:challenge\(\) expects App\\Models\\SSOConfiguration, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -4678,19 +4497,19 @@ parameters:
 		-
 			message: '#^Result of \|\| is always true\.$#'
 			identifier: booleanOr.alwaysTrue
-			count: 3
+			count: 1
 			path: app/Services/SSOService.php
 
 		-
 			message: '#^Strict comparison using \=\=\= between \*NEVER\* and '''' will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
-			count: 2
+			count: 1
 			path: app/Services/SSOService.php
 
 		-
 			message: '#^Unreachable statement \- code above always terminates\.$#'
 			identifier: deadCode.unreachable
-			count: 2
+			count: 1
 			path: app/Services/SSOService.php
 
 		-

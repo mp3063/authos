@@ -122,6 +122,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return strtolower(trim($email));
     }
 
+    /**
+     * @return Attribute<string, string|null>
+     */
     protected function email(): Attribute
     {
         return Attribute::set(fn (?string $email): ?string => $email === null ? null : self::normalizeEmail($email));

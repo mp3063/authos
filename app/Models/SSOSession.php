@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Str;
 
+/**
+ * @property array<string, mixed>|null $metadata
+ */
 class SSOSession extends Model
 {
     use HasFactory;

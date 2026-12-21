@@ -239,7 +239,7 @@ class WebhookController extends BaseController
                     'delivery_id' => $delivery->id,
                     'status' => $delivery->status?->value ?? $delivery->status,
                     'status_code' => $delivery->http_status_code,
-                    'response_time_ms' => $delivery->response_time_ms,
+                    'response_time_ms' => $delivery->request_duration_ms,
                     'sent_at' => $delivery->sent_at?->toISOString(),
                 ],
                 'Test webhook sent successfully'

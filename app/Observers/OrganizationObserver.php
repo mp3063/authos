@@ -63,7 +63,7 @@ class OrganizationObserver
 
     public function forceDeleting(Organization $organization): void
     {
-        $organization->organizationUsers()->withTrashed()->where('is_active', true)->eachById(function (User $user) {
+        User::withTrashed()->where('organization_id', $organization->id)->where('is_active', true)->eachById(function (User $user) {
             if (! $user->isSuperAdmin()) {
                 $user->update(['is_active' => false]);
             }

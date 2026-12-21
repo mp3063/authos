@@ -29,7 +29,7 @@ class ApplicationCreatedEvent implements ShouldDispatchAfterCommit
                 'id' => $this->application->id,
                 'name' => $this->application->name,
                 'organization_id' => $this->application->organization_id,
-                'type' => $this->application->type,
+                'type' => $this->application->isPublicClient() ? 'public' : 'confidential',
                 'created_at' => $this->application->created_at instanceof \DateTimeInterface
                     ? $this->application->created_at->toIso8601String()
                     : $this->application->created_at,

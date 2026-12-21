@@ -63,6 +63,9 @@ class Invitation extends Model
         });
     }
 
+    /**
+     * @return Attribute<string, string|null>
+     */
     protected function email(): Attribute
     {
         return Attribute::set(fn (?string $email): ?string => $email === null ? null : User::normalizeEmail($email));
