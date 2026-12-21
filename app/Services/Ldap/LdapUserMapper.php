@@ -21,7 +21,7 @@ class LdapUserMapper
     ];
 
     /**
-     * Map LDAP user to User model; null when the email belongs to a deleted user
+     * Map LDAP user to User model; null when the email belongs to a deleted user or a super admin
      *
      * @throws Exception
      */
@@ -37,7 +37,9 @@ class LdapUserMapper
 
         $email = User::normalizeEmail($email);
 
-        if (User::onlyTrashed()->forEmail($email)->exists()) {
+        $owner = User::withTrashed()->forEmail($email)->first();
+
+        if ($owner !== null && ($owner->trashed() || $owner->isSuperAdmin())) {
             return null;
         }
 

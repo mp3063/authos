@@ -138,7 +138,7 @@ class LdapAuthService
                 } catch (Exception $e) {
                     $stats['errors']++;
                     Log::error('Failed to sync LDAP user', [
-                        'ldap_user' => $ldapUser,
+                        'dn' => $ldapUser['dn'] ?? null,
                         'error' => $e->getMessage(),
                     ]);
                 }
