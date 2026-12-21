@@ -309,7 +309,7 @@ class UserCrudTest extends TestCase
         $searchResponse->assertStatus(200);
         $searchData = $searchResponse->json('data');
         $this->assertNotEmpty($searchData);
-        $this->assertStringContainsString('Active', $searchData[0]['name']);
+        $this->assertContains('Active User', array_column($searchData, 'name'));
 
         // ACT - Test is_active filter
         $activeResponse = $this->getJson('/api/v1/users?filter[is_active]=true');

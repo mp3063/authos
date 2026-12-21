@@ -2,6 +2,8 @@
 
 namespace App\Models\Concerns;
 
+use Illuminate\Support\Carbon;
+
 trait TracksBulkJobStatus
 {
     /**
@@ -72,7 +74,7 @@ trait TracksBulkJobStatus
 
     private function processingTime(): ?int
     {
-        return $this->started_at === null ? null : (int) $this->started_at->diffInSeconds(now(), true);
+        return $this->started_at === null ? null : (int) Carbon::parse($this->started_at)->diffInSeconds(now(), true);
     }
 
     /**

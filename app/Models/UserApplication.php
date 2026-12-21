@@ -22,19 +22,16 @@ class UserApplication extends Pivot
 
     protected static function booted(): void
     {
-        static::deleted(fn (UserApplication $access) => $access->revokeTokens());
-    }
+        static::deleted(function (UserApplication $access): void {
+            $clientId = Application::whereKey($access->application_id)->value('passport_client_id');
 
-    private function revokeTokens(): void
-    {
-        $clientId = Application::whereKey($this->application_id)->value('passport_client_id');
+            if ($clientId === null) {
+                return;
+            }
 
-        if ($clientId === null) {
-            return;
-        }
-
-        Passport::token()->newQuery()->where('user_id', $this->user_id)->where('client_id', $clientId)->delete();
-        Passport::authCode()->newQuery()->where('user_id', $this->user_id)->where('client_id', $clientId)->delete();
+            Passport::token()->newQuery()->where('user_id', $access->user_id)->where('client_id', $clientId)->delete();
+            Passport::authCode()->newQuery()->where('user_id', $access->user_id)->where('client_id', $clientId)->delete();
+        });
     }
 
     protected function casts(): array

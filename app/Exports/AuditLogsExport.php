@@ -36,7 +36,7 @@ class AuditLogsExport implements FromCollection, WithHeadings, WithMapping
         $values = $row->toArray();
 
         return SpreadsheetText::escapeRow(array_map(
-            fn (string $column): mixed => is_array($values[$column] ?? null) ? json_encode($values[$column]) : $values[$column] ?? null,
+            fn (string $column): mixed => in_array($column, ['details', 'metadata'], true) && $values[$column] !== null ? json_encode($values[$column]) : $values[$column],
             self::COLUMNS,
         ));
     }
