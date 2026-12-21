@@ -110,7 +110,7 @@ class MetricsCollectionTest extends IntegrationTestCase
         // Create active tokens manually (Token doesn't have factory)
         for ($i = 0; $i < 3; $i++) {
             $token = new Token;
-            $token->id = Str::random(100);
+            $token->id = Str::random(80);
             $token->user_id = $this->user->id;
             $token->client_id = $app->client_id;
             $token->name = 'Test Token '.$i;
@@ -122,7 +122,7 @@ class MetricsCollectionTest extends IntegrationTestCase
 
         // Create revoked token
         $revokedToken = new Token;
-        $revokedToken->id = Str::random(100);
+        $revokedToken->id = Str::random(80);
         $revokedToken->user_id = $this->user->id;
         $revokedToken->client_id = $app->client_id;
         $revokedToken->name = 'Revoked Token';

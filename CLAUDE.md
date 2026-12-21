@@ -54,6 +54,7 @@ herd php artisan passport:keys
 ./run-tests.sh                             # All tests (parallel, timeout protected)
 ./run-tests.sh tests/Unit/                 # Unit tests only (~8 seconds)
 ./run-tests.sh tests/Integration/OAuth/    # OAuth integration tests
+./run-tests-pgsql.sh                       # All tests on PostgreSQL, as in production (own database authos_testing)
 herd composer test                         # All tests via composer
 herd composer test:unit                    # Unit tests only
 herd composer test:feature                 # Feature tests only
@@ -120,7 +121,7 @@ Authorization follows one permission matrix, `ManagesOrganizationRoles::getDefau
 ### Overview
 - **3,300+ tests** in ~220 files: `tests/Unit`, `tests/Feature` and `tests/Integration` (~140 files across Security, SSO, OAuth, Webhooks, Cache, BulkOperations, Monitoring, Models, Profile, Applications, Jobs, Organizations, Users, Enterprise, EndToEnd and more)
 - The full suite passes; a handful of tests are skipped or marked incomplete
-- Tests run against in-memory SQLite, in parallel via ParaTest
+- Tests run against in-memory SQLite, in parallel via ParaTest; run `./run-tests-pgsql.sh` too when a change touches queries, casts or migrations, because SQLite accepts what PostgreSQL refuses
 
 ### Running Tests
 ```bash
