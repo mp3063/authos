@@ -56,9 +56,9 @@ class OrganizationObserver
 
     public function deleting(Organization $organization): void
     {
-        $organization->applications()->each(fn (Application $application) => $organization->isForceDeleting()
-            ? $application->delete()
-            : $application->update(['is_active' => false]));
+        if ($organization->isForceDeleting()) {
+            $organization->applications()->each(fn (Application $application) => $application->delete());
+        }
     }
 
     public function forceDeleting(Organization $organization): void
@@ -86,6 +86,10 @@ class OrganizationObserver
      */
     public function deleted(Organization $organization): void
     {
+        if (! $organization->isForceDeleting()) {
+            $this->syncApplications($organization);
+        }
+
         RevokeOrganizationMemberCredentialsJob::dispatch($organization)->afterCommit();
 
         $this->cacheInvalidationService->invalidateOrganizationCaches($organization->id);
