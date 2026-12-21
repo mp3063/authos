@@ -9,6 +9,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Session;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\Token;
@@ -81,9 +82,10 @@ class MfaEnforcementRevoker
     public function revokeAfterPasswordChange(User $user): void
     {
         $this->endWebSessions([$user->getKey()]);
+        Password::broker()->deleteToken($user);
 
         if (Auth::guard('web')->hasUser() && Auth::guard('web')->id() === $user->getKey()) {
-            Session::put(WebSignIn::SESSION_VERSION_KEY, (int) DB::table('users')->where('id', $user->getKey())->value('session_version'));
+            Session::put(WebSignIn::SESSION_VERSION_KEY, $user->currentSessionVersion());
         }
 
         $token = $user->currentAccessToken();

@@ -96,6 +96,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'two_factor_confirmed_at' => 'datetime',
             'mfa_methods' => 'array',
             'mfa_setup_required' => 'boolean',
+            'session_version' => 'integer',
             'provider_data' => 'array',
             'two_factor_recovery_codes' => 'array',
             'mfa_backup_codes' => 'array',
@@ -295,6 +296,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function canAccessPanel(Panel $panel): bool
     {
         return ! $this->isDeactivated() && ($this->isSuperAdmin() || $this->hasOrganizationPermission('admin.access'));
+    }
+
+    public function currentSessionVersion(): int
+    {
+        return (int) self::withTrashed()->whereKey($this->getKey())->value('session_version');
     }
 
     public function isDeactivated(): bool

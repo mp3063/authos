@@ -19,6 +19,7 @@ class MfaChallengeStore
             $this->key($token),
             encrypt([
                 'user_id' => $user->id,
+                'session_version' => $user->currentSessionVersion(),
                 'ip_address' => request()->ip(),
                 'user_agent' => request()->userAgent(),
                 'created_at' => now()->toISOString(),
@@ -37,6 +38,19 @@ class MfaChallengeStore
     public function get(string $token): mixed
     {
         return cache()->get($this->key($token));
+    }
+
+    /**
+     * The user of a decrypted challenge, unless their sessions were ended after it was created.
+     * A deactivated user is returned, so that the caller can say why the sign-in is refused.
+     *
+     * @param  array<string, mixed>  $challenge
+     */
+    public function user(array $challenge): ?User
+    {
+        $user = User::find($challenge['user_id']);
+
+        return $user?->isDeactivated() || $user?->session_version === ($challenge['session_version'] ?? 0) ? $user : null;
     }
 
     public function recordAttempt(string $token): int

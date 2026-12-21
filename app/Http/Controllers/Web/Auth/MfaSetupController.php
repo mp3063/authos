@@ -100,13 +100,20 @@ class MfaSetupController extends Controller
 
         $user = User::find($request->session()->get('login.mfa_setup_user_id'));
 
-        return $user?->mustSetUpMfa() ? $user : null;
+        if ($user === null || ! $user->mustSetUpMfa()) {
+            return null;
+        }
+
+        $isCurrent = $user->session_version === (int) $request->session()->get('login.mfa_setup_session_version');
+
+        return $isCurrent || $user->isDeactivated() ? $user : null;
     }
 
     private function forgetSetup(Request $request): void
     {
         $request->session()->forget([
             'login.mfa_setup_user_id',
+            'login.mfa_setup_session_version',
             'login.mfa_setup_begun',
             'login.mfa_setup_expires_at',
             'login.mfa_setup_attempts',

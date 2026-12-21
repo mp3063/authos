@@ -102,7 +102,7 @@ class MfaVerificationController extends Controller
             return $challengeData;
         }
 
-        $user = User::find($challengeData['user_id']);
+        $user = $this->challenges->user($challengeData);
 
         if (! $user) {
             $this->challenges->forget($request->challenge_token);
