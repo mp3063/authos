@@ -29,7 +29,7 @@ class ApplicationFactory extends Factory
             'allowed_origins' => [
                 'http://localhost:3000',
                 'http://localhost:8000',
-                fake()->url(),
+                'https://'.fake()->domainName(),
             ],
             'allowed_grant_types' => ['authorization_code', 'refresh_token'],
             'webhook_url' => fake()->optional()->url().'/webhook',
