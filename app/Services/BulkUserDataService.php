@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Exports\SpreadsheetText;
+use App\Exports\UserColumns;
 use App\Exports\UsersExport;
 use App\Imports\UsersImport;
 use App\Models\Organization;
@@ -39,8 +41,10 @@ class BulkUserDataService
     public function exportUsersExtended(Organization $organization, array $options): array
     {
         $format = $options['format'] ?? 'csv';
-        $includeRoles = $options['include_roles'] ?? true;
-        $includeApplications = $options['include_applications'] ?? true;
+        $fields = $options['fields'] ?? null;
+        $columns = new UserColumns($fields);
+        $includeRoles = ($options['include_roles'] ?? true) || in_array('roles', $fields ?? [], true);
+        $includeApplications = ($options['include_applications'] ?? true) || in_array('applications', $fields ?? [], true);
         $includeActivity = $options['include_activity'] ?? false;
 
         // Build user query - filter by organization
@@ -94,11 +98,11 @@ class BulkUserDataService
         $exportPath = 'exports/'.$filename;
 
         if ($format === 'xlsx') {
-            Excel::store(new UsersExport($users, $includeRoles, $includeApplications, $includeActivity), $exportPath);
+            Excel::store(new UsersExport($users, $includeRoles, $includeApplications, $includeActivity, $columns), $exportPath);
         } elseif ($format === 'json') {
-            Storage::put($exportPath, $this->jsonExport($users, $includeRoles, $includeApplications));
+            Storage::put($exportPath, $this->jsonExport($users, $columns, $includeRoles, $includeApplications));
         } else {
-            $this->generateCsvExport($users, $exportPath, $includeRoles, $includeApplications);
+            $this->generateCsvExport($users, $exportPath, $columns, $includeRoles, $includeApplications);
         }
 
         $downloadUrl = Storage::url($exportPath);
@@ -167,16 +171,10 @@ class BulkUserDataService
     /**
      * @param  Collection<int, User>  $users
      */
-    private function jsonExport(Collection $users, bool $includeRoles, bool $includeApplications): string
+    private function jsonExport(Collection $users, UserColumns $columns, bool $includeRoles, bool $includeApplications): string
     {
         return $users->map(fn (User $user): array => [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'created_at' => $user->created_at,
-            'last_login_at' => $user->getAttribute('last_login_at'),
-            'mfa_enabled' => $user->hasMfaEnabled(),
-            'is_active' => $user->is_active,
+            ...$columns->values($user),
             ...($includeRoles ? ['roles' => $user->roles->pluck('name'), 'custom_roles' => $user->customRoles->pluck('name')] : []),
             ...($includeApplications ? ['applications' => $user->applications->pluck('name')] : []),
         ])->values()->toJson();
@@ -185,12 +183,12 @@ class BulkUserDataService
     /**
      * Generate CSV export
      */
-    private function generateCsvExport(Collection $users, string $exportPath, bool $includeRoles, bool $includeApplications): void
+    private function generateCsvExport(Collection $users, string $exportPath, UserColumns $columns, bool $includeRoles, bool $includeApplications): void
     {
         $csv = Writer::createFromFileObject(new SplTempFileObject);
 
         // Headers
-        $headers = ['ID', 'Name', 'Email', 'Created At', 'Last Login', 'MFA Enabled', 'Status'];
+        $headers = $columns->headings();
         if ($includeRoles) {
             $headers[] = 'Roles';
             $headers[] = 'Custom Roles';
@@ -203,15 +201,7 @@ class BulkUserDataService
 
         // Data rows
         foreach ($users as $user) {
-            $row = [
-                $user->id,
-                $user->name,
-                $user->email,
-                $user->created_at->format('Y-m-d H:i:s'),
-                $user->last_login_at ? $user->last_login_at->format('Y-m-d H:i:s') : 'Never',
-                $user->hasMfaEnabled() ? 'Yes' : 'No',
-                $user->is_active ? 'Active' : 'Inactive',
-            ];
+            $row = $columns->texts($user);
 
             if ($includeRoles) {
                 $row[] = $user->roles->pluck('name')->join(', ');
@@ -222,7 +212,7 @@ class BulkUserDataService
                 $row[] = $user->applications->pluck('name')->join(', ');
             }
 
-            $csv->insertOne($row);
+            $csv->insertOne(SpreadsheetText::escapeRow($row));
         }
 
         $csvContent = $csv->toString();
