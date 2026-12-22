@@ -40,6 +40,8 @@ class OrganizationAnalyticsTest extends IntegrationTestCase
     {
         parent::setUp();
 
+        Storage::fake('local');
+
         $this->organization = $this->createOrganization();
         $this->admin = $this->createApiOrganizationAdmin([
             'organization_id' => $this->organization->id,

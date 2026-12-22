@@ -8,6 +8,7 @@ use App\Models\ScheduledComplianceReport;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -20,6 +21,8 @@ class ScheduledComplianceReportTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Storage::fake('local');
         $this->organization = Organization::factory()->create();
         $this->admin = $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
     }
