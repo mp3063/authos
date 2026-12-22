@@ -94,6 +94,19 @@ class PurgeBulkJobFilesTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_removes_the_row_data_from_the_errors_of_old_jobs_only(): void
+    {
+        $old = $this->travelTo(now()->subDays(31), fn (): BulkImportJob => $this->jobWithRejectedRow());
+        $recent = $this->jobWithRejectedRow();
+
+        $this->artisan('bulk-jobs:purge-files')->assertSuccessful();
+
+        $this->assertStringNotContainsString('ann@example.com', (string) json_encode($old->fresh()->errors));
+        $this->assertSame([3, ['Invalid email format']], [$old->fresh()->errors[0]['row'], $old->fresh()->errors[0]['errors']]);
+        $this->assertSame('ann@example.com', $recent->fresh()->errors[0]['data']['email']);
+    }
+
+    #[Test]
     public function a_dry_run_deletes_nothing(): void
     {
         $this->bulkJob(BulkImportJob::TYPE_IMPORT, BulkImportJob::STATUS_FAILED, 31);
@@ -121,6 +134,14 @@ class PurgeBulkJobFilesTest extends IntegrationTestCase
         $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains((string) $event->command, 'bulk-jobs:purge-files'));
 
         $this->assertSame('0 4 * * *', $event->expression);
+    }
+
+    private function jobWithRejectedRow(): BulkImportJob
+    {
+        $job = BulkImportJob::factory()->create(['status' => BulkImportJob::STATUS_COMPLETED_WITH_ERRORS, 'file_path' => null, 'errors' => null]);
+        $job->addValidationError(3, ['email' => 'ann@example.com', 'name' => 'Ann'], ['Invalid email format']);
+
+        return $job;
     }
 
     private function bulkJob(string $type, string $status, int $daysOld): BulkImportJob

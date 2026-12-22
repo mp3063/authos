@@ -15,7 +15,7 @@ class PurgeBulkJobFiles extends Command
                             {--days=30 : Keep the files of jobs that changed within this many days}
                             {--dry-run : Report what would be deleted without writing}';
 
-    protected $description = 'Delete the files of old bulk jobs and direct user exports older than a day; the job rows stay';
+    protected $description = 'Delete the files and rejected rows of old bulk jobs and direct user exports older than a day; the job rows stay';
 
     public function handle(BulkUserDataService $userData): int
     {
@@ -30,7 +30,7 @@ class PurgeBulkJobFiles extends Command
         $cutoff = now()->subDays($days);
         $files = $userData->purgeExpiredExports($dryRun);
 
-        BulkImportJob::query()->withPurgeableFiles($cutoff)->select('id')->chunkById(100, function (Collection $jobs) use ($cutoff, $dryRun, &$files): void {
+        BulkImportJob::query()->withPurgeableData($cutoff)->select('id')->chunkById(100, function (Collection $jobs) use ($cutoff, $dryRun, &$files): void {
             foreach ($jobs as $job) {
                 $files += DB::transaction(fn (): int => $this->purge($job->id, $cutoff, $dryRun));
             }
@@ -43,7 +43,7 @@ class PurgeBulkJobFiles extends Command
 
     private function purge(int $jobId, CarbonInterface $cutoff, bool $dryRun): int
     {
-        $job = BulkImportJob::query()->withPurgeableFiles($cutoff)->lockForUpdate()->find($jobId);
+        $job = BulkImportJob::query()->withPurgeableData($cutoff)->lockForUpdate()->find($jobId);
         if ($job === null) {
             return 0;
         }
@@ -53,6 +53,12 @@ class PurgeBulkJobFiles extends Command
             return ($job->file_path !== null ? 1 : 0) + ($old && $job->error_file_path !== null ? 1 : 0);
         }
 
-        return $old ? $job->discardFiles() : $job->discardUpload();
+        if (! $old) {
+            return $job->discardUpload();
+        }
+
+        $job->forgetRejectedRows();
+
+        return $job->discardFiles();
     }
 }

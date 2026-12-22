@@ -6,11 +6,13 @@ use App\Models\BulkImportJob;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Filesystem\FilesystemAdapter;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 
 trait OwnsBulkJobFiles
 {
+    use DiscardsFiles;
+
     protected static function bootOwnsBulkJobFiles(): void
     {
         static::deleting(function (self $job): void {
@@ -43,36 +45,28 @@ trait OwnsBulkJobFiles
         return $this->discard('file_path', $this->fileDisk()) + $this->discardErrorReport();
     }
 
-    private function discard(string $column, FilesystemAdapter $disk): int
+    public function forgetRejectedRows(): void
     {
-        $path = $this->getAttribute($column);
-        if ($path === null) {
-            return 0;
+        if ($this->errors !== null) {
+            $this->update(['errors' => array_map(fn (array $error): array => Arr::except($error, ['data']), $this->errors)]);
         }
-
-        if (! $disk->delete($path)) {
-            Log::warning('A bulk job file could not be deleted', ['job_id' => $this->id, 'path' => $path]);
-
-            return 0;
-        }
-
-        $this->update([$column => null]);
-
-        return 1;
     }
 
     /**
      * @param  Builder<BulkImportJob>  $query
      * @return Builder<BulkImportJob>
      */
-    public function scopeWithPurgeableFiles(Builder $query, CarbonInterface $cutoff): Builder
+    public function scopeWithPurgeableData(Builder $query, CarbonInterface $cutoff): Builder
     {
         return $query
             ->whereNotIn('status', [self::STATUS_PENDING, self::STATUS_PROCESSING])
             ->where(fn (Builder $jobs): Builder => $jobs
                 ->where(fn (Builder $old): Builder => $old
                     ->where('updated_at', '<', $cutoff)
-                    ->where(fn (Builder $files): Builder => $files->whereNotNull('file_path')->orWhereNotNull('error_file_path')))
+                    ->where(fn (Builder $data): Builder => $data
+                        ->whereNotNull('file_path')
+                        ->orWhereNotNull('error_file_path')
+                        ->orWhereRaw('CAST(errors AS TEXT) LIKE ?', ['%"data":%'])))
                 ->orWhere(fn (Builder $uploads): Builder => $uploads
                     ->where('type', self::TYPE_IMPORT)
                     ->where('status', '!=', self::STATUS_FAILED)

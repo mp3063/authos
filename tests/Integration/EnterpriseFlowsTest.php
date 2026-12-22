@@ -208,21 +208,6 @@ class EnterpriseFlowsTest extends TestCase
         $exports = $auditService->getExports($this->organization->id);
 
         $this->assertGreaterThan(0, $exports->count());
-
-        // Step 5: Cleanup old exports
-        $oldExport = AuditExport::factory()->create([
-            'organization_id' => $this->organization->id,
-            'user_id' => $this->adminUser->id,
-            'created_at' => now()->subDays(40),
-            'file_path' => 'exports/old-export.json',
-        ]);
-
-        Storage::disk('local')->put($oldExport->file_path, 'test');
-
-        $deleted = $auditService->cleanupOldExports(30);
-
-        $this->assertGreaterThan(0, $deleted);
-        $this->assertDatabaseMissing('audit_exports', ['id' => $oldExport->id]);
     }
 
     #[Test]

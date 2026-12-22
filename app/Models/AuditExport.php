@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\DiscardsFiles;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class AuditExport extends Model
 {
+    use DiscardsFiles;
     use HasFactory;
 
     protected $fillable = [
@@ -41,6 +44,11 @@ class AuditExport extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function discardFile(): int
+    {
+        return $this->discard('file_path', Storage::disk('local'));
     }
 
     /**

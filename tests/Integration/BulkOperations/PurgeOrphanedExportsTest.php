@@ -1,0 +1,77 @@
+<?php
+
+namespace Tests\Integration\BulkOperations;
+
+use App\Models\AuditExport;
+use App\Models\BulkImportJob;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\IntegrationTestCase;
+
+class PurgeOrphanedExportsTest extends IntegrationTestCase
+{
+    private const array ORPHANS = [
+        'exports/audit-export-7-2026-10-07-135641.json',
+        'exports/errors_7.csv',
+        'exports/errors_7_20261007135641.csv',
+        'exports/org-7-users-2026-10-07_135645.xlsx',
+        'exports/users_export_7.csv',
+        'exports/users_export_7_20261007135641.csv',
+        'imports/abc.csv',
+    ];
+
+    private const array UNKNOWN = ['exports/keep-me.csv', 'compliance_reports/1.pdf', 'avatars/1.png'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+        foreach ([...self::ORPHANS, ...self::UNKNOWN] as $path) {
+            Storage::disk('local')->put($path, 'data');
+        }
+    }
+
+    #[Test]
+    public function it_deletes_known_files_without_a_row(): void
+    {
+        $this->travel(31)->days();
+
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 7 files')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing(self::UNKNOWN, Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function it_keeps_files_a_row_refers_to(): void
+    {
+        BulkImportJob::factory()->create(['file_path' => 'imports/abc.csv', 'error_file_path' => 'exports/errors_7.csv']);
+        AuditExport::factory()->create(['file_path' => 'exports/audit-export-7-2026-10-07-135641.json']);
+        $this->travel(31)->days();
+
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 4 files')->assertSuccessful();
+
+        Storage::disk('local')->assertExists(['imports/abc.csv', 'exports/errors_7.csv', 'exports/audit-export-7-2026-10-07-135641.json']);
+    }
+
+    #[Test]
+    public function it_keeps_recent_files_and_deletes_nothing_in_a_dry_run(): void
+    {
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 0 files')->assertSuccessful();
+        $this->artisan('exports:purge-orphans', ['--days' => '0'])->assertFailed();
+        $this->travel(31)->days();
+        $this->artisan('exports:purge-orphans', ['--dry-run' => true])->expectsOutputToContain('Would delete 7 files')->assertSuccessful();
+
+        $this->assertCount(10, Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function it_runs_every_day(): void
+    {
+        $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains((string) $event->command, 'exports:purge-orphans'));
+
+        $this->assertSame('20 4 * * *', $event->expression);
+    }
+}
