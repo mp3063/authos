@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\AuditExport;
 use App\Models\BulkImportJob;
+use App\Services\OrganizationReportingService;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Collection;
@@ -17,9 +18,9 @@ class PurgeOrphanedExports extends Command
                             {--days=30 : Keep files younger than this many days}
                             {--dry-run : Report what would be deleted without writing}';
 
-    protected $description = 'Delete old uploads, exports and error reports that no job or export row refers to';
+    protected $description = 'Delete old uploads, exports and error reports that no job or export row refers to, and PDF reports older than a day';
 
-    public function handle(): int
+    public function handle(OrganizationReportingService $reports): int
     {
         $days = (int) $this->option('days');
         if ($days < 1) {
@@ -30,7 +31,7 @@ class PurgeOrphanedExports extends Command
 
         $dryRun = (bool) $this->option('dry-run');
         $cutoff = now()->subDays($days)->getTimestamp();
-        $files = 0;
+        $files = $reports->purgeExpiredReports($dryRun);
 
         foreach (array_unique(['local', (string) config('filesystems.default')]) as $name) {
             $disk = Storage::disk($name);

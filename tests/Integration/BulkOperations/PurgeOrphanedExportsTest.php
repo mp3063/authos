@@ -68,6 +68,21 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_deletes_pdf_reports_after_a_day(): void
+    {
+        Storage::disk('local')->put('reports/acme_user_activity_report_2026-10-07_13-56-41.pdf', 'pdf');
+        Storage::disk('local')->put('reports/other.pdf', 'pdf');
+        $this->artisan('exports:purge-orphans')->assertSuccessful();
+        Storage::disk('local')->assertExists('reports/acme_user_activity_report_2026-10-07_13-56-41.pdf');
+        $this->travel(25)->hours();
+
+        $this->artisan('exports:purge-orphans')->assertSuccessful();
+
+        Storage::disk('local')->assertMissing('reports/acme_user_activity_report_2026-10-07_13-56-41.pdf');
+        Storage::disk('local')->assertExists('reports/other.pdf');
+    }
+
+    #[Test]
     public function it_runs_every_day(): void
     {
         $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains((string) $event->command, 'exports:purge-orphans'));

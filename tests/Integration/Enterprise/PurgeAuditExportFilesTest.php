@@ -37,6 +37,18 @@ class PurgeAuditExportFilesTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_also_deletes_a_copy_left_on_the_public_disk(): void
+    {
+        Storage::fake('public');
+        $old = $this->export('completed', 31);
+        Storage::disk('public')->put($old->file_path, 'id');
+
+        $this->artisan('audit-exports:purge-files')->assertSuccessful();
+
+        Storage::disk('public')->assertMissing($old->file_path);
+    }
+
+    #[Test]
     public function a_dry_run_or_a_period_below_one_day_deletes_nothing(): void
     {
         $this->export('completed', 31);

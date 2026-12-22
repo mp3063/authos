@@ -17,6 +17,8 @@ class PurgeBulkJobFiles extends Command
 
     protected $description = 'Delete the files and rejected rows of old bulk jobs and direct user exports older than a day; the job rows stay';
 
+    private int $jobsWithRejectedRows = 0;
+
     public function handle(BulkUserDataService $userData): int
     {
         $days = (int) $this->option('days');
@@ -29,6 +31,7 @@ class PurgeBulkJobFiles extends Command
         $dryRun = (bool) $this->option('dry-run');
         $cutoff = now()->subDays($days);
         $files = $userData->purgeExpiredExports($dryRun);
+        $this->jobsWithRejectedRows = 0;
 
         BulkImportJob::query()->withPurgeableData($cutoff)->select('id')->chunkById(100, function (Collection $jobs) use ($cutoff, $dryRun, &$files): void {
             foreach ($jobs as $job) {
@@ -36,7 +39,7 @@ class PurgeBulkJobFiles extends Command
             }
         });
 
-        $this->info(($dryRun ? 'Would delete' : 'Deleted')." {$files} files");
+        $this->info(($dryRun ? 'Would delete' : 'Deleted')." {$files} files and the rejected rows of {$this->jobsWithRejectedRows} jobs");
 
         return self::SUCCESS;
     }
@@ -49,6 +52,7 @@ class PurgeBulkJobFiles extends Command
         }
 
         $old = $job->updated_at->lt($cutoff);
+        $this->jobsWithRejectedRows += $old && $job->hasRejectedRows() ? 1 : 0;
         if ($dryRun) {
             return ($job->file_path !== null ? 1 : 0) + ($old && $job->error_file_path !== null ? 1 : 0);
         }

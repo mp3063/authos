@@ -48,6 +48,10 @@ class AuditExport extends Model
 
     public function discardFile(): int
     {
+        if ($this->file_path !== null) {
+            Storage::disk('public')->delete($this->file_path);
+        }
+
         return $this->discard('file_path', Storage::disk('local'));
     }
 

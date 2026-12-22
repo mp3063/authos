@@ -45,12 +45,17 @@ trait OwnsBulkJobFiles
         return $this->discard('file_path', $this->fileDisk()) + $this->discardErrorReport();
     }
 
+    public function hasRejectedRows(): bool
+    {
+        return collect($this->getAttribute('errors'))->contains(fn (mixed $error): bool => is_array($error) && array_key_exists('data', $error));
+    }
+
     public function forgetRejectedRows(): void
     {
         $errors = $this->getAttribute('errors');
 
         if (is_array($errors)) {
-            $this->update(['errors' => array_map(fn (array $error): array => Arr::except($error, ['data']), $errors)]);
+            static::withoutTimestamps(fn (): bool => $this->update(['errors' => array_map(fn (array $error): array => Arr::except($error, ['data']), $errors)]));
         }
     }
 
