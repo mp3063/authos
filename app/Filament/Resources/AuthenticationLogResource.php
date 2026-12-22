@@ -116,9 +116,9 @@ class AuthenticationLogResource extends Resource
                 'suspicious_activity' => 'Suspicious Activity',
             ])->multiple(),
 
-            SelectFilter::make('user')->relationship('user', 'name')->searchable()->preload(),
+            SelectFilter::make('user')->relationship('user', 'name', fn (Builder $query) => static::scopeToOrganization($query))->searchable()->preload(),
 
-            SelectFilter::make('application')->relationship('application', 'name')->searchable()->preload(),
+            SelectFilter::make('application')->relationship('application', 'name', fn (Builder $query) => static::scopeToOrganization($query))->searchable()->preload(),
 
             Filter::make('ip_address')->schema([
                 TextInput::make('ip')->label('IP Address'),

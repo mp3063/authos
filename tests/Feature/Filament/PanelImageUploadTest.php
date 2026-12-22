@@ -39,6 +39,51 @@ class PanelImageUploadTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function saving_a_user_keeps_the_avatar_of_their_social_login(): void
+    {
+        $user = User::factory()->create(['avatar' => 'https://lh3.example.com/me.png']);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->fillForm(['name' => 'Renamed'])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['Renamed', 'https://lh3.example.com/me.png'], [$user->fresh()->name, $user->fresh()->avatar]);
+    }
+
+    #[Test]
+    public function a_replaced_image_is_deleted(): void
+    {
+        Storage::disk('public')->put('avatars/old.png', 'old');
+        Storage::disk('public')->put('branding/logos/old.png', 'old');
+        $user = User::factory()->create(['avatar' => 'avatars/old.png']);
+        $branding = $this->branding();
+        $branding->update(['logo_path' => 'branding/logos/old.png']);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])->fillForm(['name' => 'Renamed'])->call('save')->assertHasNoFormErrors();
+        Storage::disk('public')->assertExists('avatars/old.png');
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])->set('data.avatar', [])->fillForm(['avatar' => UploadedFile::fake()->image('new.png')])->call('save')->assertHasNoFormErrors();
+        Livewire::test(EditOrganizationBranding::class, ['record' => $branding->getRouteKey()])->set('data.logo_path', [])->fillForm(['logo_path' => UploadedFile::fake()->image('new.png')])->call('save')->assertHasNoFormErrors();
+
+        Storage::disk('public')->assertMissing(['avatars/old.png', 'branding/logos/old.png']);
+        Storage::disk('public')->assertExists([(string) $user->fresh()->avatar, (string) $branding->fresh()->logo_path]);
+    }
+
+    #[Test]
+    public function a_client_cannot_point_an_avatar_at_another_file(): void
+    {
+        Storage::disk('public')->put('branding/logos/foreign.png', 'logo');
+        $user = User::factory()->create(['avatar' => null]);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+            ->set('data.avatar', ['x' => 'branding/logos/foreign.png'])
+            ->call('save');
+
+        $this->assertNull($user->fresh()->avatar);
+    }
+
+    #[Test]
     #[DataProvider('brandingImages')]
     public function a_branding_image_is_stored_where_the_login_page_links_to(string $field): void
     {

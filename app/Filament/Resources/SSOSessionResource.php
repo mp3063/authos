@@ -133,7 +133,7 @@ class SSOSessionResource extends Resource
 
             SelectFilter::make('application_id')
                 ->label('Application')
-                ->options(fn () => Application::pluck('name', 'id')->toArray())
+                ->options(fn () => static::scopeToOrganization(Application::query())->pluck('name', 'id')->toArray())
                 ->searchable(),
         ])->recordActions([
             ViewAction::make(),

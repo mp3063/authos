@@ -84,7 +84,7 @@ class UserResource extends Resource
                     ->required(fn (string $context): bool => $context === 'create')
                     ->helperText('Leave blank to keep current password'),
 
-                FileUpload::make('avatar')->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif'])->disk('public')->directory('avatars')->visibility('public')->helperText('Upload user profile picture'),
+                FileUpload::make('avatar')->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif'])->disk('public')->directory('avatars')->visibility('public')->preventFilePathTampering()->helperText('Upload user profile picture'),
 
                 DateTimePicker::make('email_verified_at')->label('Email Verified At')->helperText('Set to mark email as verified'),
             ])->columns(2),
@@ -190,7 +190,7 @@ class UserResource extends Resource
 
             TextColumn::make('roles.name')->label('Roles')->badge()->separator(',')->limit(2),
 
-            TextColumn::make('applications_count')->counts('applications')->label('Apps')->sortable()->alignCenter(),
+            TextColumn::make('applications_count')->counts(['applications' => fn (Builder $query) => static::scopeToOrganization($query)])->label('Apps')->sortable()->alignCenter(),
 
             TextColumn::make('created_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
 

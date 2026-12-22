@@ -10,6 +10,7 @@ use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
 use Filament\Actions\DetachBulkAction;
+use Filament\Facades\Filament;
 use Filament\Forms;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -60,6 +61,7 @@ class ApplicationsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('name')
+            ->modifyQueryUsing(fn (Builder $query) => static::scopeToOrganization($query))
             ->columns(components: [
                 TextColumn::make('name')
                     ->searchable()
@@ -102,7 +104,8 @@ class ApplicationsRelationManager extends RelationManager
             ->filters(filters: [
                 SelectFilter::make('organization')
                     ->relationship('organization', 'name')
-                    ->preload(),
+                    ->preload()
+                    ->visible(fn () => Filament::auth()->user()->isSuperAdmin()),
 
                 TernaryFilter::make('is_active')
                     ->label('Status')

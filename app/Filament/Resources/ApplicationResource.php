@@ -21,6 +21,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Select;
@@ -182,7 +183,7 @@ class ApplicationResource extends Resource
 
             TextColumn::make('updated_at')->dateTime()->sortable()->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
-            SelectFilter::make('organization')->relationship('organization', 'name')->searchable()->preload(),
+            SelectFilter::make('organization')->relationship('organization', 'name')->searchable()->preload()->visible(fn () => Filament::auth()->user()->isSuperAdmin()),
 
             TernaryFilter::make('is_active')->label('Status')->boolean()->trueLabel('Active only')->falseLabel('Inactive only')->native(false),
 

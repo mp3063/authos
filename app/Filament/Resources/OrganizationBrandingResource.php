@@ -64,6 +64,7 @@ class OrganizationBrandingResource extends Resource
                     ->disk('public')
                     ->visibility('public')
                     ->directory('branding/logos')
+                    ->preventFilePathTampering()
                     ->maxSize(2048)
                     ->helperText('Upload an organization logo (max 2MB)'),
 
@@ -74,6 +75,7 @@ class OrganizationBrandingResource extends Resource
                     ->disk('public')
                     ->visibility('public')
                     ->directory('branding/backgrounds')
+                    ->preventFilePathTampering()
                     ->maxSize(5120)
                     ->helperText('Upload a login page background image (max 5MB)'),
             ])->columns(2),

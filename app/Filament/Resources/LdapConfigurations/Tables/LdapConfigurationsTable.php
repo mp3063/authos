@@ -11,6 +11,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
+use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -108,7 +109,8 @@ class LdapConfigurationsTable
                 ->relationship('organization', 'name')
                 ->searchable()
                 ->preload()
-                ->multiple(),
+                ->multiple()
+                ->visible(fn () => Filament::auth()->user()->isSuperAdmin()),
 
             TernaryFilter::make('is_active')
                 ->label('Status')
