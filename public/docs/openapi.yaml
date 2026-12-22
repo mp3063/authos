@@ -211,7 +211,7 @@ paths:
       summary: 'Token endpoint'
       description: |
         Issues tokens for the `authorization_code` (with PKCE `code_verifier`), `client_credentials`, `password` and
-        `refresh_token` grants. Refresh tokens rotate. The password grant refuses users who require MFA.
+        `refresh_token` grants. Refresh tokens rotate. The password grant refuses users who require MFA or have no access to the application.
 
         Rate limit: 60 requests per minute.
       operationId: oauthToken
