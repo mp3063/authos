@@ -8,6 +8,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\UserRoleService;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -60,7 +61,7 @@ class MovedUserRolesTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function moving_keeps_global_grants_and_the_roles_of_the_new_organization(): void
+    public function moving_keeps_global_roles_and_the_grants_of_the_new_organization(): void
     {
         $newRole = Role::where('organization_id', $this->owner->organization_id)->where('guard_name', 'api')->where('name', 'Organization Owner')->sole();
         $newCustomRole = CustomRole::factory()->create(['organization_id' => $this->owner->organization_id]);
@@ -68,14 +69,16 @@ class MovedUserRolesTest extends IntegrationTestCase
         app(UserRoleService::class)->assignRole($this->member, (string) $newRole->id);
         app(UserRoleService::class)->assignRole($this->member, (string) $superAdminRole->id);
         $this->member->customRoles()->attach($newCustomRole, ['granted_at' => now()]);
-        Permission::create(['name' => 'archive.read', 'guard_name' => 'web']);
-        $this->grantInTeam(null, 'archive.read');
+        $inNewTeam = Permission::create(['name' => 'archive.read', 'guard_name' => 'web']);
+        $ofNewOrganization = Permission::create(['name' => 'archive.update', 'guard_name' => 'web', 'organization_id' => $this->owner->organization_id]);
+        $this->grantInTeam($this->owner->organization_id, 'archive.read');
+        $this->grantInTeam(null, 'archive.update');
 
         $this->member->update(['organization_id' => $this->owner->organization_id]);
 
         $this->assertEqualsCanonicalizing([$newRole->id, $superAdminRole->id], app(UserRoleService::class)->assignedRoleIds($this->member)->all());
         $this->assertSame([$newCustomRole->id], $this->member->customRoles()->pluck('custom_roles.id')->all());
-        $this->assertDatabaseHas('model_has_permissions', ['model_id' => $this->member->id, 'organization_id' => null]);
+        $this->assertEqualsCanonicalizing([$inNewTeam->id, $ofNewOrganization->id], DB::table('model_has_permissions')->where('model_id', $this->member->id)->pluck('permission_id')->all());
     }
 
     #[Test]
@@ -90,18 +93,18 @@ class MovedUserRolesTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_permission_of_the_previous_organization_granted_in_the_panel_does_not_survive_the_move(): void
+    #[DataProvider('destinations')]
+    public function permissions_granted_in_the_panel_do_not_survive_the_move(bool $toAnotherOrganization): void
     {
         $own = Permission::create(['name' => 'archive.read', 'guard_name' => 'web', 'organization_id' => $this->previousOwner->organization_id]);
         $global = Permission::create(['name' => 'archive.update', 'guard_name' => 'web']);
         $this->actingAs($this->createSuperAdmin());
         Livewire::test(EditUser::class, ['record' => $this->member->id])->fillForm(['permissions' => [$own->id, $global->id]])->call('save')->assertHasNoFormErrors();
-        $this->assertDatabaseHas('model_has_permissions', ['model_id' => $this->member->id, 'permission_id' => $own->id]);
+        $this->assertDatabaseCount('model_has_permissions', 2);
 
-        $this->member->update(['organization_id' => $this->owner->organization_id]);
+        $this->member->update(['organization_id' => $toAnotherOrganization ? $this->owner->organization_id : null]);
 
-        $this->assertDatabaseMissing('model_has_permissions', ['model_id' => $this->member->id, 'permission_id' => $own->id]);
-        $this->assertDatabaseHas('model_has_permissions', ['model_id' => $this->member->id, 'permission_id' => $global->id]);
+        $this->assertDatabaseEmpty('model_has_permissions');
     }
 
     #[Test]

@@ -337,19 +337,24 @@ class UserRoleService
     }
 
     /**
-     * Remove every role and permission the user was granted in an organization other than their own.
+     * Remove every grant that does not belong to the user's organization, except global roles.
      */
     public function removeGrantsOfOtherOrganizations(User $user): void
     {
-        foreach (['role_id' => ['model_has_roles', Role::class], 'permission_id' => ['model_has_permissions', Permission::class]] as $key => [$table, $model]) {
-            DB::table($table)
-                ->where('model_type', $user->getMorphClass())
-                ->where('model_id', $user->id)
-                ->where(fn (QueryBuilder $grants) => $grants
-                    ->where('organization_id', '!=', $user->organization_id)
-                    ->orWhereIn($key, $model::query()->where('organization_id', '!=', $user->organization_id)->select('id')))
-                ->delete();
-        }
+        DB::table('model_has_roles')
+            ->where('model_type', $user->getMorphClass())
+            ->where('model_id', $user->id)
+            ->where(fn (QueryBuilder $grants) => $grants
+                ->where('organization_id', '!=', $user->organization_id)
+                ->orWhereIn('role_id', Role::query()->where('organization_id', '!=', $user->organization_id)->select('id')))
+            ->delete();
+
+        DB::table('model_has_permissions')
+            ->where('model_type', $user->getMorphClass())
+            ->where('model_id', $user->id)
+            ->where(fn (QueryBuilder $grants) => $grants->whereNull('organization_id')->orWhere('organization_id', '!=', $user->organization_id))
+            ->whereNotIn('permission_id', Permission::query()->whereNotNull('organization_id')->where('organization_id', $user->organization_id)->select('id'))
+            ->delete();
 
         $user->customRoles()->detach(CustomRole::withTrashed()->where('organization_id', '!=', $user->organization_id)->pluck('id')->all());
         $user->unsetRelation('customRoles')->unsetRelation('permissions');
