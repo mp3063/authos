@@ -63,6 +63,6 @@ class LoginRequest extends FormRequest
      */
     public function getScopes(): array
     {
-        return $this->input('scopes', ['openid']);
+        return $this->input('scopes', ['openid', 'profile', 'email']);
     }
 }
