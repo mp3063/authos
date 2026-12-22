@@ -3,10 +3,11 @@
 namespace App\Exports;
 
 use Maatwebsite\Excel\Concerns\FromArray;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStrictNullComparison;
 
-class RowsExport implements FromArray, WithHeadings, WithStrictNullComparison
+class RowsExport extends TextValueBinder implements FromArray, WithCustomValueBinder, WithHeadings, WithStrictNullComparison
 {
     /**
      * @param  array<int, array-key>  $headings

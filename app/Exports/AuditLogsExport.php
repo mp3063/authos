@@ -5,10 +5,11 @@ namespace App\Exports;
 use App\Models\AuthenticationLog;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithCustomValueBinder;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 
-class AuditLogsExport implements FromCollection, WithHeadings, WithMapping
+class AuditLogsExport extends TextValueBinder implements FromCollection, WithCustomValueBinder, WithHeadings, WithMapping
 {
     private const array COLUMNS = ['id', 'user_id', 'application_id', 'event', 'success', 'ip_address', 'user_agent', 'details', 'metadata', 'created_at', 'updated_at'];
 
