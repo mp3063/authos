@@ -28,6 +28,10 @@ Schedule::command('compliance:cleanup-expired-reports')
     ->dailyAt('03:30')
     ->onOneServer();
 
+Schedule::command('bulk-jobs:purge-files')
+    ->dailyAt('04:00')
+    ->onOneServer();
+
 Schedule::command('model:prune', ['--model' => [SSOSession::class]])
     ->daily()
     ->onOneServer();

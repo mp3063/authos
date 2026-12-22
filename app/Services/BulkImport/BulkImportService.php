@@ -124,9 +124,15 @@ class BulkImportService
 
     public function retryDenial(BulkImportJob $job): ?string
     {
-        return $job->type === BulkImportJob::TYPE_IMPORT && ! $job->creatorMayRun()
-            ? 'The user who started this import may no longer import users. Upload the file again.'
-            : null;
+        if ($job->type !== BulkImportJob::TYPE_IMPORT) {
+            return null;
+        }
+
+        return match (true) {
+            ! $job->creatorMayRun() => 'The user who started this import may no longer import users. Upload the file again.',
+            $job->records === null && ! $job->hasUpload() => 'The uploaded file is no longer available. Upload it again.',
+            default => null,
+        };
     }
 
     /**
@@ -142,7 +148,8 @@ class BulkImportService
             throw new RuntimeException('Only failed jobs can be retried');
         }
 
-        $job->refresh()->update([
+        $job->refresh()->discardErrorReport();
+        $job->update([
             'processed_records' => 0,
             'successful_records' => 0,
             'failed_records' => 0,
@@ -189,24 +196,5 @@ class BulkImportService
         $job->update(['error_file_path' => $path]);
 
         return $path;
-    }
-
-    /**
-     * Clean up old import/export jobs
-     */
-    public function cleanup(int $daysOld = 30): int
-    {
-        $jobs = BulkImportJob::where('created_at', '<', now()->subDays($daysOld))
-            ->whereIn('status', [BulkImportJob::STATUS_COMPLETED, BulkImportJob::STATUS_FAILED])
-            ->get();
-
-        $count = 0;
-        foreach ($jobs as $job) {
-            // Files will be automatically deleted by model event
-            $job->delete();
-            $count++;
-        }
-
-        return $count;
     }
 }

@@ -271,6 +271,7 @@ class BulkImportExportTest extends TestCase
             'file_path' => 'imports/test.csv',
         ]);
 
+        Storage::disk('local')->put($job->file_path, 'email');
         $response = $this->postJson("/api/v1/bulk/imports/{$job->id}/retry");
 
         $response->assertStatus(200);

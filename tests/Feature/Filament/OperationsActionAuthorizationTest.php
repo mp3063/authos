@@ -14,6 +14,7 @@ use App\Models\MigrationJob;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -95,6 +96,9 @@ class OperationsActionAuthorizationTest extends IntegrationTestCase
             'organization_id' => $this->organization->id,
             'created_by' => auth()->id(),
         ]);
+        Storage::fake('local');
+        Storage::disk('local')->put($first->file_path, 'email');
+        Storage::disk('local')->put($second->file_path, 'email');
         $running = BulkImportJob::factory()->processing()->create(['organization_id' => $this->organization->id]);
 
         Livewire::test(ListBulkImportJobs::class)
