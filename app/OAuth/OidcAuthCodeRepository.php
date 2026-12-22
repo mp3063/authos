@@ -2,7 +2,6 @@
 
 namespace App\OAuth;
 
-use App\Models\Application;
 use App\Models\User;
 use App\Models\UserApplication;
 use Laravel\Passport\Bridge\AuthCodeRepository;
@@ -23,7 +22,10 @@ class OidcAuthCodeRepository extends AuthCodeRepository
     public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
         parent::persistNewAuthCode($authCodeEntity);
-        $this->recordApplicationLogin($authCodeEntity);
+
+        if (! $this->isSilentRenewal()) {
+            UserApplication::recordClientLogin((int) $authCodeEntity->getUserIdentifier(), $authCodeEntity->getClient()->getIdentifier());
+        }
 
         $attributes = request()->attributes;
         $nonce = $attributes->has('oidc.nonce') ? $attributes->get('oidc.nonce') : session()->pull('oidc.nonce');
@@ -39,12 +41,10 @@ class OidcAuthCodeRepository extends AuthCodeRepository
         }
     }
 
-    private function recordApplicationLogin(AuthCodeEntityInterface $authCodeEntity): void
+    private function isSilentRenewal(): bool
     {
-        $applicationId = Application::query()->where('passport_client_id', $authCodeEntity->getClient()->getIdentifier())->value('id');
+        $prompt = request()->query('prompt');
 
-        if ($applicationId !== null) {
-            UserApplication::recordLogin((int) $authCodeEntity->getUserIdentifier(), $applicationId);
-        }
+        return is_string($prompt) && in_array('none', explode(' ', $prompt), true);
     }
 }

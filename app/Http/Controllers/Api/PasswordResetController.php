@@ -181,6 +181,8 @@ class PasswordResetController extends BaseController
             ], 202);
         }
 
+        $this->authLogService->logAuthenticationEvent($user, 'login_success', ['method' => 'password_reset'], $request);
+
         // Generate new access token
         $tokenResult = $user->createToken('API Access Token', ['openid', 'profile', 'email']);
         $token = $tokenResult->token;

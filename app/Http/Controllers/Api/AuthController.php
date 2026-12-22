@@ -120,6 +120,8 @@ class AuthController extends Controller
             return $this->mfaSetupRequiredResponse($user, $request);
         }
 
+        $this->authLogService->logAuthenticationEvent($user, 'login_success', ['method' => 'registration'], $request);
+
         // Generate access token using Laravel Passport
         $tokenResult = $user->createToken('API Access Token', ['openid', 'profile', 'email']);
         $token = $tokenResult->token;

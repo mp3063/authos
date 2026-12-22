@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\User;
 use App\Models\UserApplication;
 use Illuminate\Support\Str;
+use Laravel\Passport\Client;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -56,6 +57,43 @@ class ApplicationLoginCountTest extends IntegrationTestCase
         $this->assertSame([0, null], [$untouched->login_count, $untouched->last_login_at]);
     }
 
+    #[Test]
+    public function a_silent_renewal_does_not_count(): void
+    {
+        $this->travelTo('2026-12-01 08:30:00');
+        $this->signIn();
+        $this->travelTo('2026-12-01 09:30:00');
+
+        $this->signIn(['prompt' => 'none']);
+
+        $this->assertLogins(1, '2026-12-01 08:30:00');
+    }
+
+    #[Test]
+    public function the_password_grant_counts_and_is_logged(): void
+    {
+        $this->travelTo('2026-12-01 08:30:00');
+        Client::findOrFail($this->application->client_id)->forceFill(['grant_types' => ['password', 'refresh_token']])->save();
+        $input = ['grant_type' => 'password', 'client_id' => $this->application->client_id, 'client_secret' => 'test-secret-123', 'username' => $this->user->email, 'scope' => 'openid'];
+
+        $this->postJson('/oauth/token', [...$input, 'password' => 'wrong'])->assertStatus(400);
+        $this->assertDatabaseMissing('authentication_logs', ['user_id' => $this->user->id, 'event' => 'login_success']);
+
+        $this->postJson('/oauth/token', [...$input, 'password' => 'password'])->assertOk();
+        $this->assertLogins(1, '2026-12-01 08:30:00');
+        $this->assertSame(1, $this->user->authenticationLogs()->where('event', 'login_success')->count());
+    }
+
+    #[Test]
+    public function a_user_without_a_grant_gets_no_row(): void
+    {
+        $stranger = User::factory()->create(['organization_id' => $this->user->organization_id]);
+
+        UserApplication::recordLogin($stranger->id, $this->application->id);
+
+        $this->assertDatabaseMissing('user_applications', ['user_id' => $stranger->id]);
+    }
+
     private function assertLogins(int $count, string $time): void
     {
         $access = UserApplication::where('application_id', $this->application->id)->firstOrFail();
@@ -64,9 +102,10 @@ class ApplicationLoginCountTest extends IntegrationTestCase
     }
 
     /**
+     * @param  array<string, string>  $extra
      * @return array<string, mixed>
      */
-    private function signIn(): array
+    private function signIn(array $extra = []): array
     {
         $verifier = Str::random(64);
         $query = [
@@ -77,6 +116,7 @@ class ApplicationLoginCountTest extends IntegrationTestCase
             'state' => 'state',
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
+            ...$extra,
         ];
 
         $response = $this->actingAs($this->user, 'web')->get('/oauth/authorize?'.http_build_query($query));

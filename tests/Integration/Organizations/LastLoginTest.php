@@ -5,6 +5,9 @@ namespace Tests\Integration\Organizations;
 use App\Models\AuditExport;
 use App\Models\AuthenticationLog;
 use App\Models\User;
+use App\Services\SocialAuthService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -77,6 +80,48 @@ class LastLoginTest extends IntegrationTestCase
     public static function orders(): array
     {
         return ['asc' => ['asc', ['earlier', 'member', 'owner']], 'desc' => ['desc', ['member', 'earlier', 'owner']]];
+    }
+
+    #[Test]
+    public function registering_counts_as_the_first_sign_in(): void
+    {
+        $this->travelTo('2026-12-06 07:00:00');
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'New user',
+            'email' => 'new@example.com',
+            'password' => 'Str0ng-Passw0rd!x',
+            'password_confirmation' => 'Str0ng-Passw0rd!x',
+            'terms_accepted' => true,
+        ])->assertCreated();
+
+        $this->assertSame('2026-12-06 07:00:00', User::query()->withLastLogin()->where('email', 'new@example.com')->sole()->last_login_at?->toDateTimeString());
+    }
+
+    #[Test]
+    public function a_password_reset_that_signs_in_counts(): void
+    {
+        $token = 'reset-token-1234567890';
+        DB::table('password_reset_tokens')->insert(['email' => $this->member->email, 'token' => Hash::make($token), 'created_at' => now()]);
+
+        $this->postJson('/api/v1/auth/password/reset', [
+            'email' => $this->member->email,
+            'token' => $token,
+            'password' => 'Str0ng-Passw0rd!x',
+            'password_confirmation' => 'Str0ng-Passw0rd!x',
+        ])->assertOk();
+
+        $this->assertSame(3, $this->member->authenticationLogs()->where('event', 'login_success')->count());
+    }
+
+    #[Test]
+    public function a_social_sign_in_without_a_user_agent_counts(): void
+    {
+        request()->headers->remove('User-Agent');
+
+        app(SocialAuthService::class)->logAuthentication($this->owner, 'google', true);
+
+        $this->assertNotNull(User::query()->withLastLogin()->findOrFail($this->owner->id)->last_login_at);
     }
 
     #[Test]
