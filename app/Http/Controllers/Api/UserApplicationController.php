@@ -35,7 +35,8 @@ class UserApplicationController extends BaseController
 
         // Build query with pivot data
         $query = $user->applications()
-            ->withPivot(['permissions', 'granted_at', 'granted_by', 'last_login_at', 'login_count']);
+            ->withPivot(['permissions', 'granted_at', 'granted_by', 'last_login_at', 'login_count'])
+            ->orderBy('applications.id');
 
         // Apply permission filter if provided
         if ($request->has('permission')) {

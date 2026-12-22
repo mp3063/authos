@@ -108,7 +108,7 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
             $query->where('last_login_at', '<=', $filters['last_login_to']);
         }
 
-        return $query->orderBy('created_at', 'desc')->paginate($perPage);
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate($perPage);
     }
 
     /**

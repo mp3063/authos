@@ -258,7 +258,7 @@ class InvitationService
                 break;
         }
 
-        return $query->orderBy('created_at', 'desc')->get();
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->get();
     }
 
     public function getPendingInvitations(int $organizationId): mixed

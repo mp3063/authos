@@ -75,7 +75,7 @@ class CustomRoleController extends BaseController
         // Apply sorting
         $sort = $request->input('sort', 'created_at');
         $order = $request->input('order', 'desc');
-        $query->orderBy($sort, $order);
+        $query->orderBy($sort, $order)->orderBy('id', $order);
 
         // Paginate
         $perPage = $request->input('per_page', 15);

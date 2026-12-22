@@ -64,7 +64,7 @@ class ApplicationRepository extends BaseRepository implements ApplicationReposit
             $query->where('created_at', '<=', $filters['created_to']);
         }
 
-        return $query->orderBy('created_at', 'desc')->paginate($perPage);
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate($perPage);
     }
 
     /**

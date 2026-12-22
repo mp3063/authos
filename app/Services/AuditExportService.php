@@ -131,6 +131,7 @@ class AuditExportService
         return AuditExport::where('organization_id', $organizationId)
             ->with('user:id,name,email')
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->paginate($perPage);
     }
 

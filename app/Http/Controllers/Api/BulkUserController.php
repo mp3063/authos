@@ -114,7 +114,7 @@ class BulkUserController extends BaseController
             $query->where('created_at', '>=', now()->subDays(30));
         }
 
-        $jobs = $query->latest()
+        $jobs = $query->latest()->latest('id')
             ->paginate($request->input('per_page', 15));
 
         return response()->json([

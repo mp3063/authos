@@ -134,7 +134,7 @@ class WebhookDeliveryController extends BaseController
         }
 
         // Order by most recent
-        $deliveriesQuery->latest();
+        $deliveriesQuery->latest()->latest('id');
 
         // Paginate
         $perPage = $request->input('per_page', 20);

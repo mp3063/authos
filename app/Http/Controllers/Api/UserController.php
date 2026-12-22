@@ -71,6 +71,7 @@ class UserController extends BaseController
         } else {
             $query->orderBy('created_at', $order);
         }
+        $query->orderBy('id', $order);
 
         // Paginate
         $users = $query->paginate($params['per_page']);
