@@ -94,7 +94,7 @@ class BulkUserController extends BaseController
         $this->authorize('viewAny', BulkImportJob::class);
 
         $query = BulkImportJob::query()
-            ->with(['organization', 'createdBy'])
+            ->with(['organization:id,name', 'createdBy:id,name,email'])
             ->when(! $request->user()->isSuperAdmin(), fn ($jobs) => $jobs
                 ->whereNotNull('organization_id')
                 ->where('organization_id', $request->user()->organization_id));
@@ -116,6 +116,7 @@ class BulkUserController extends BaseController
 
         $jobs = $query->latest()->latest('id')
             ->paginate($request->input('per_page', 15));
+        $jobs->each(fn (BulkImportJob $job) => $job->createdBy?->setAppends([]));
 
         return response()->json([
             'success' => true,
