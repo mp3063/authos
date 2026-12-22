@@ -163,7 +163,7 @@ class AuditController extends BaseController
                 return $this->forbiddenResponse('You do not have permission to download audit exports');
             }
 
-            if ($export->status !== 'completed' || ! $export->file_path) {
+            if ($export->status !== 'completed') {
                 return response()->json([
                     'success' => false,
                     'error' => 'export_not_ready',
@@ -175,7 +175,7 @@ class AuditController extends BaseController
             $disk = Storage::disk('local');
             $path = $export->file_path;
 
-            if (! $disk->exists($path)) {
+            if ($path === null || ! $disk->exists($path)) {
                 return response()->json([
                     'success' => false,
                     'error' => 'file_not_found',

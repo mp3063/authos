@@ -134,23 +134,4 @@ class AuditExportService
             ->orderBy('id', 'desc')
             ->paginate($perPage);
     }
-
-    /**
-     * Delete old exports
-     */
-    public function cleanupOldExports(int $daysToKeep = 30): int
-    {
-        $exports = AuditExport::where('created_at', '<', now()->subDays($daysToKeep))->get();
-        $count = 0;
-
-        foreach ($exports as $export) {
-            if ($export->file_path) {
-                Storage::disk('local')->delete($export->file_path);
-            }
-            $export->delete();
-            $count++;
-        }
-
-        return $count;
-    }
 }

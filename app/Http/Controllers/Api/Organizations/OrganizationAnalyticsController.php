@@ -297,7 +297,7 @@ class OrganizationAnalyticsController extends BaseController
 
         $this->authorizeExportAccess($export->filters['data_type'] ?? null);
 
-        if (! Storage::disk('local')->exists($export->file_path)) {
+        if ($export->file_path === null || ! Storage::disk('local')->exists($export->file_path)) {
             return $this->notFoundResponse('Export file not found');
         }
 

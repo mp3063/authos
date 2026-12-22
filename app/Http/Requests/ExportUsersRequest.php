@@ -27,6 +27,11 @@ class ExportUsersRequest extends FormRequest
                 'string',
                 'in:csv,json,xlsx',
             ],
+            'organization_id' => [
+                'required',
+                'integer',
+                'exists:organizations,id',
+            ],
             'fields' => [
                 'sometimes',
                 'array',
@@ -89,7 +94,7 @@ class ExportUsersRequest extends FormRequest
     {
         // Set organization context from authenticated user
         // Super admins can export from any organization, others are scoped to their org
-        if (! $this->user()->isSuperAdmin()) {
+        if (! $this->user()->isSuperAdmin() || $this->input('organization_id') === null) {
             $this->merge([
                 'organization_id' => $this->user()->organization_id,
             ]);

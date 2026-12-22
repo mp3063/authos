@@ -80,6 +80,7 @@ curl -X POST http://authos.test/api/v1/bulk/users/export \
 
 **Parameters:**
 - `format` (required): Export format (csv, json, xlsx)
+- `organization_id` (super admins only, default: your own organization): Organization to export. Everyone else exports their own organization.
 - `fields` (optional): Fields to include in export
 - `roles` (optional): Filter by roles
 - `date_from` (optional): Filter by creation date
@@ -208,7 +209,7 @@ Retry a failed import job. Answers 400 when the job has not failed, and 409 when
 ### How Long Files Are Kept
 
 - Uploaded file: until the import completes or is cancelled. A failed import keeps it for a retry.
-- Exports, error reports and the uploads of failed imports: 30 days, then `bulk-jobs:purge-files` deletes them (daily at 04:00). The job itself stays in the list.
+- Exports, error reports and the uploads of failed imports: 30 days, then `bulk-jobs:purge-files` deletes them (daily at 04:00). The job itself stays in the list, with the row numbers and reasons of rejected rows but without their data.
 - Files of `POST /organizations/{id}/bulk/export-users`: one day, deleted by the next run of the same command.
 
 ### Delete Job

@@ -466,6 +466,20 @@ class OrganizationReportingService
     }
 
     /**
+     * PDF reports have no database row; their name ends in the time of the report
+     */
+    public function purgeExpiredReports(bool $dryRun = false): int
+    {
+        $expired = array_filter(
+            Storage::files('reports'),
+            fn (string $path): bool => preg_match('/_report_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/', $path) === 1
+                && Storage::lastModified($path) < now()->subDay()->getTimestamp(),
+        );
+
+        return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::delete($path)));
+    }
+
+    /**
      * Generate security recommendations based on audit findings
      */
     private function generateSecurityRecommendations(Organization $organization, int $usersWithoutMFA, int $suspiciousIPs, float $complianceScore): array
