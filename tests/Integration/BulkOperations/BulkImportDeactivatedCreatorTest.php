@@ -7,7 +7,6 @@ use App\Jobs\ProcessBulkImportJob;
 use App\Models\BulkImportJob;
 use App\Models\Organization;
 use App\Models\User;
-use App\Services\BulkImport\BulkImportService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -73,7 +72,9 @@ class BulkImportDeactivatedCreatorTest extends IntegrationTestCase
         $job = $this->importJob($creator);
         $job->update(['type' => BulkImportJob::TYPE_EXPORT, 'status' => BulkImportJob::STATUS_FAILED, 'successful_records' => 5]);
 
-        app(BulkImportService::class)->retry($job);
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin(), ['users.manage'])
+            ->postJson("/api/v1/bulk/imports/{$job->id}/retry")
+            ->assertOk();
 
         Queue::assertPushed(ExportUsersJob::class);
         $this->assertSame(0, $job->fresh()->successful_records);

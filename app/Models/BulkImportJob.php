@@ -101,9 +101,9 @@ class BulkImportJob extends Model
         return $creator instanceof User && ! $creator->isDeactivated() && $creator->can('update', $this);
     }
 
-    public function isCancelledInDatabase(): bool
+    public function isStillProcessing(): bool
     {
-        return self::whereKey($this->getKey())->value('status') === self::STATUS_CANCELLED;
+        return self::whereKey($this->getKey())->value('status') === self::STATUS_PROCESSING;
     }
 
     /**

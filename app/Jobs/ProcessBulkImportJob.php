@@ -50,20 +50,17 @@ class ProcessBulkImportJob implements ShouldQueue
     {
         Log::info("Starting bulk import job {$this->importJob->id}");
 
-        if ($this->importJob->isCancelledInDatabase()) {
-            return;
-        }
-
         if (! $this->importJob->creatorMayRun()) {
             $this->importJob->markAsFailed('The user who started this import may no longer import users.');
 
             return;
         }
 
-        try {
-            // Mark as processing
-            $this->importJob->markAsProcessing();
+        if (! $this->importJob->markAsProcessing()) {
+            return;
+        }
 
+        try {
             // Get options
             $options = ImportOptions::fromArray($this->importJob->options ?? []);
 
@@ -116,9 +113,9 @@ class ProcessBulkImportJob implements ShouldQueue
 
                 // If skip_invalid is false and there are errors, fail the job
                 if (! $options->skipInvalid && $validationResult->hasErrors()) {
-                    throw new RuntimeException(
-                        "Validation failed with {$validationResult->getInvalidCount()} invalid records"
-                    );
+                    $this->importJob->markAsFailed("Validation failed with {$validationResult->getInvalidCount()} invalid records");
+
+                    return;
                 }
 
                 // Process valid records in batches
@@ -127,18 +124,16 @@ class ProcessBulkImportJob implements ShouldQueue
                     $this->processRecords($validationResult->validRecords, $options, $this->importJob->processed_records);
                 }
 
-                $service->generateErrorReport($this->importJob);
+                if ($this->importJob->isStillProcessing()) {
+                    $service->generateErrorReport($this->importJob);
+                }
             }
 
-            // Determine final status
-            $this->importJob->refresh();
-            if ($this->importJob->wasCancelled()) {
+            if (! $this->importJob->markAsCompleted()) {
                 return;
             }
 
-            $this->importJob->markAsCompleted();
-
-            if ($this->importJob->failed_records > 0) {
+            if ($this->importJob->refresh()->failed_records > 0) {
                 $this->importJob->update(['status' => BulkImportJob::STATUS_COMPLETED_WITH_ERRORS]);
             }
 
@@ -149,9 +144,6 @@ class ProcessBulkImportJob implements ShouldQueue
                 'exception' => $e,
             ]);
 
-            $this->importJob->markAsFailed('Import failed');
-
-            // Re-throw to mark job as failed in queue
             throw $e;
         }
     }
@@ -258,7 +250,7 @@ class ProcessBulkImportJob implements ShouldQueue
 
         // Process in batches
         foreach (array_chunk($recordsToProcess, $batchSize) as $batch) {
-            if ($this->importJob->isCancelledInDatabase()) {
+            if (! $this->importJob->isStillProcessing()) {
                 return;
             }
 

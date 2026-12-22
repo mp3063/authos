@@ -7,7 +7,6 @@ use App\Models\BulkImportJob;
 use Filament\Actions;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -52,13 +51,7 @@ class ViewBulkImportJob extends ViewRecord
                 ->modalDescription('Are you sure you want to cancel this job? This action cannot be undone.')
                 ->visible(fn (BulkImportJob $record) => $record->isInProgress())
                 ->action(function (BulkImportJob $record) {
-                    $record->markAsCancelled();
-
-                    Notification::make()
-                        ->title('Job cancelled')
-                        ->body("Job #{$record->id} has been cancelled.")
-                        ->success()
-                        ->send();
+                    BulkImportJobResource::cancelJob($record);
 
                     $this->refreshFormData([
                         'status',

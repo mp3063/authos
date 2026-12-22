@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use RuntimeException;
 use UnitEnum;
 
 class BulkImportJobResource extends Resource
@@ -216,15 +217,7 @@ class BulkImportJobResource extends Resource
                 ->modalHeading('Cancel Job')
                 ->modalDescription('Are you sure you want to cancel this job? This action cannot be undone.')
                 ->visible(fn (BulkImportJob $record): bool => $record->isInProgress())
-                ->action(function (BulkImportJob $record) {
-                    $record->markAsCancelled();
-
-                    Notification::make()
-                        ->title('Job cancelled')
-                        ->body("Job #{$record->id} has been cancelled.")
-                        ->success()
-                        ->send();
-                }),
+                ->action(fn (BulkImportJob $record) => static::cancelJob($record)),
         ];
     }
 
@@ -239,12 +232,29 @@ class BulkImportJobResource extends Resource
             return;
         }
 
-        $service->retry($record);
+        try {
+            $service->retry($record);
+        } catch (RuntimeException) {
+            Notification::make()->title('Job not retried')->body('Only failed jobs can be retried.')->warning()->send();
+
+            return;
+        }
 
         Notification::make()
             ->title('Job queued for retry')
             ->body("Job #{$record->id} has been queued again.")
             ->success()
+            ->send();
+    }
+
+    public static function cancelJob(BulkImportJob $record): void
+    {
+        $cancelled = app(BulkImportService::class)->cancel($record);
+
+        Notification::make()
+            ->title($cancelled ? 'Job cancelled' : 'Job not cancelled')
+            ->body($cancelled ? "Job #{$record->id} has been cancelled." : 'The job has already finished.')
+            ->status($cancelled ? 'success' : 'warning')
             ->send();
     }
 

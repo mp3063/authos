@@ -83,7 +83,7 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     public function it_writes_rejected_text_as_text_in_the_report(): void
     {
         $job = $this->import([]);
-        $job->update(['records' => [['email' => 'x,=1+1', 'name' => 'Wrong']], 'errors' => null]);
+        $job->update(['status' => BulkImportJob::STATUS_PENDING, 'records' => [['email' => 'x,=1+1', 'name' => 'Wrong']], 'errors' => null]);
 
         (new ProcessBulkImportJob($job))->handle();
 

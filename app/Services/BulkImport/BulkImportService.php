@@ -119,13 +119,7 @@ class BulkImportService
      */
     public function cancel(BulkImportJob $job): bool
     {
-        if ($job->isInProgress()) {
-            $job->markAsCancelled();
-
-            return true;
-        }
-
-        return false;
+        return $job->markAsCancelled();
     }
 
     public function retryDenial(BulkImportJob $job): ?string
@@ -140,13 +134,15 @@ class BulkImportService
      */
     public function retry(BulkImportJob $job): BulkImportJob
     {
-        if (! $job->hasFailed()) {
+        $claimed = BulkImportJob::whereKey($job->id)
+            ->where('status', BulkImportJob::STATUS_FAILED)
+            ->update(['status' => BulkImportJob::STATUS_PENDING]);
+
+        if ($claimed === 0) {
             throw new RuntimeException('Only failed jobs can be retried');
         }
 
-        // Reset job status
-        $job->update([
-            'status' => BulkImportJob::STATUS_PENDING,
+        $job->refresh()->update([
             'processed_records' => 0,
             'successful_records' => 0,
             'failed_records' => 0,
