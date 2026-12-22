@@ -40,14 +40,15 @@ class SignInCountsTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_guest_signing_in_to_an_application_of_the_organization_counts_once(): void
+    public function the_sign_ins_of_a_moved_user_count_in_one_organization(): void
     {
+        $newAdmin = $this->createOrganizationAdmin();
         $application = Application::factory()->create(['organization_id' => $this->admin->organization_id]);
-        foreach ([$this->member, User::factory()->create(['organization_id' => $this->createOrganization()->id])] as $user) {
-            AuthenticationLog::factory()->create(['user_id' => $user->id, 'application_id' => $application->id, 'event' => 'sso_login_success', 'created_at' => now()]);
-        }
+        AuthenticationLog::factory()->create(['user_id' => $this->member->id, 'application_id' => $application->id, 'event' => 'sso_login_success', 'created_at' => now()]);
 
-        $this->assertSame([2, 0], $this->overviewOf($this->admin));
+        $this->member->update(['organization_id' => $newAdmin->organization_id]);
+
+        $this->assertSame([[0, 0], [1, 0]], [$this->overviewOf($this->admin), $this->overviewOf($newAdmin)]);
     }
 
     #[Test]
@@ -64,6 +65,9 @@ class SignInCountsTest extends IntegrationTestCase
         foreach (['successful_logins' => $successful, 'failed_attempts' => $failed] as $tab => $expected) {
             Livewire::test(ListAuthenticationLogs::class)->set('activeTab', $tab)->{$expected ? 'assertCanSeeTableRecords' : 'assertCanNotSeeTableRecords'}([$log]);
         }
+
+        $mfaTab = Livewire::test(ListAuthenticationLogs::class)->set('activeTab', 'mfa_events');
+        $event === 'mfa_verification_failed' ? $mfaTab->assertCanSeeTableRecords([$log]) : $mfaTab->assertCanNotSeeTableRecords([$log]);
 
         $this->actingAs($this->createSuperAdmin());
         $this->assertSame([$successful, $failed], $this->figures(AuthStatsOverview::class));

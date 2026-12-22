@@ -12,7 +12,11 @@ class AuthenticationLog extends Model
 
     public const array SUCCESSFUL_SIGN_INS = ['login_success', 'social_login_success', 'sso_login_success'];
 
-    public const array FAILED_SIGN_INS = ['login_failed', 'failed_mfa', 'mfa_verification_failed', 'social_login_failed', 'sso_login_failed'];
+    public const array FAILED_SIGN_INS = [
+        'login_failed', 'failed_mfa', 'mfa_verification_failed', 'social_login_failed', 'sso_login_failed',
+        'sso_callback_failed', 'sso_replay_attack', 'sso_session_expired', 'sso_token_exchange_failed',
+        'sso_connection_timeout', 'sso_http_error', 'sso_userinfo_failed', 'sso_identity_mismatch',
+    ];
 
     public $timestamps = true;
 

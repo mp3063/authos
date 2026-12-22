@@ -55,8 +55,8 @@ class ListAuthenticationLogs extends ListRecords
                 ->badgeColor('danger'),
 
             'mfa_events' => Tab::make('MFA Events')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa']))
-                ->badge(fn () => static::getResource()::getEloquentQuery()->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa'])->whereDate('created_at', today())->count()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa', 'mfa_verification_failed']))
+                ->badge(fn () => static::getResource()::getEloquentQuery()->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa', 'mfa_verification_failed'])->whereDate('created_at', today())->count()),
 
             'suspicious' => Tab::make('Suspicious Activity')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('event', 'suspicious_activity'))

@@ -382,6 +382,7 @@ class OidcCallbackFailureTest extends IntegrationTestCase
         $this->assertDatabaseHas('authentication_logs', ['user_id' => $this->user->id, 'event' => $event, 'success' => false]);
         $this->assertDatabaseMissing('authentication_logs', ['user_id' => $this->user->id, 'success' => true, 'event' => $event]);
         $this->assertDatabaseMissing('authentication_logs', ['user_id' => $this->user->id, 'event' => 'sso_login_success']);
+        $this->assertSame(1, AuthenticationLog::where('user_id', $this->user->id)->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->count());
 
         $this->postCallback($state)->assertStatus(400)->assertJsonPath('success', false)->assertJsonMissingPath('session');
     }

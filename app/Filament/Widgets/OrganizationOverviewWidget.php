@@ -159,11 +159,7 @@ class OrganizationOverviewWidget extends BaseWidget
      */
     private function signInsOf(int $organizationId): Builder
     {
-        $inOrganization = fn (Builder $related): Builder => $related->where('organization_id', $organizationId);
-
-        return AuthenticationLog::query()->where(fn (Builder $logs): Builder => $logs
-            ->whereHas('user', $inOrganization)
-            ->orWhereHas('application', $inOrganization));
+        return AuthenticationLog::query()->whereHas('user', fn (Builder $members): Builder => $members->where('organization_id', $organizationId));
     }
 
     protected function calculateSecurityScore(float $mfaRate, int $failedLogins, int $totalUsers): string
