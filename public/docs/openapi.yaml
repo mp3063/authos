@@ -211,7 +211,7 @@ paths:
       summary: 'Token endpoint'
       description: |
         Issues tokens for the `authorization_code` (with PKCE `code_verifier`), `client_credentials`, `password` and
-        `refresh_token` grants. Refresh tokens rotate. The password grant refuses users who require MFA.
+        `refresh_token` grants. Refresh tokens rotate. The password grant refuses users who require MFA or have no access to the application.
 
         Rate limit: 60 requests per minute.
       operationId: oauthToken
@@ -4047,7 +4047,7 @@ paths:
                 background:
                   type: string
                   format: binary
-                  description: 'Types: png,jpg,jpeg; max 5120 KB'
+                  description: 'Types: png,jpg,jpeg; max 5120 KB and 4000x4000 pixels'
               required:
                 - background
       parameters:
@@ -4090,7 +4090,7 @@ paths:
                 logo:
                   type: string
                   format: binary
-                  description: 'Types: png,jpg,jpeg,svg; max 2048 KB'
+                  description: 'Types: png,jpg,jpeg; max 2048 KB, 200x200 to 2000x2000 pixels'
               required:
                 - logo
       parameters:
@@ -6621,7 +6621,7 @@ paths:
         - Organizations
       summary: 'Export organization users'
       description: |-
-        Export user data for an organization in various formats
+        Export user data for an organization in various formats. The json format is a list of objects with id, name, email, created_at, last_login_at, mfa_enabled and is_active, plus roles, custom_roles and applications as lists of names when they are included.
 
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: bulkDataExportUsers

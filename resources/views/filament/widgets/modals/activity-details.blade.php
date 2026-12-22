@@ -25,7 +25,7 @@
             <div class="bg-gray-50 rounded-lg p-3 space-y-2">
                 <div class="flex justify-between">
                     <span class="text-sm text-gray-600">User:</span>
-                    <span class="text-sm font-medium">{{ $record->user?->name ?? 'System' }}</span>
+                    <span class="text-sm font-medium">{{ $record->user?->name ?? ($record->user_id === null ? 'System' : 'Former member') }}</span>
                 </div>
                 @if($record->user?->email)
                 <div class="flex justify-between">

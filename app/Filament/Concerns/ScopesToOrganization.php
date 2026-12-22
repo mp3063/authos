@@ -2,6 +2,7 @@
 
 namespace App\Filament\Concerns;
 
+use App\Models\Application;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Builder;
@@ -77,5 +78,12 @@ trait ScopesToOrganization
         }
 
         return $user->organization_id;
+    }
+
+    protected static function orderByOwnApplicationName(Builder $query, string $direction): Builder
+    {
+        $name = Application::query()->select('name')->whereColumn('applications.id', $query->getModel()->qualifyColumn('application_id'));
+
+        return $query->orderBy(static::scopeToOrganization($name), $direction);
     }
 }

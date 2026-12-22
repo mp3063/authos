@@ -4,8 +4,10 @@ namespace Tests\Integration\Enterprise;
 
 use App\Models\Organization;
 use App\Models\OrganizationBranding;
+use App\Services\BrandingService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -298,6 +300,13 @@ class BrandingTest extends IntegrationTestCase
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['logo']);
 
+        $svg = UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><script>alert(1)</script></svg>');
+        $this->actingAsApiUserWithToken($admin, ['enterprise.branding.manage'])
+            ->postJson("/api/v1/enterprise/organizations/{$organization->id}/branding/logo", ['logo' => $svg])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['logo' => 'png, jpg, jpeg.']);
+        $this->assertThrows(fn () => app(BrandingService::class)->uploadLogo($organization, $svg), InvalidArgumentException::class);
+
         // TEST 2: File too large (over 2MB)
         $oversizedFile = UploadedFile::fake()->image('logo.png', 500, 500)->size(3000);
 
@@ -319,6 +328,13 @@ class BrandingTest extends IntegrationTestCase
 
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['logo']);
+
+        foreach (['logo' => 2100, 'background' => 4100] as $type => $size) {
+            $this->actingAsApiUserWithToken($admin, ['enterprise.branding.manage'])
+                ->postJson("/api/v1/enterprise/organizations/{$organization->id}/branding/{$type}", [$type => UploadedFile::fake()->image('image.png', $size, 300)->size(100)])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors([$type]);
+        }
 
         // TEST 4: Valid logo should work
         $validLogo = UploadedFile::fake()->image('logo.png', 300, 300)->size(500);

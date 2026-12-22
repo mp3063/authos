@@ -60,7 +60,7 @@ class BulkUserDataService
             ]);
         }
 
-        $this->applyRequestFilters($query, $options);
+        $this->applyRequestFilters($query, $organization, $options);
 
         // Load relationships
         $with = [];
@@ -95,6 +95,8 @@ class BulkUserDataService
 
         if ($format === 'xlsx') {
             Excel::store(new UsersExport($users, $includeRoles, $includeApplications, $includeActivity), $exportPath);
+        } elseif ($format === 'json') {
+            Storage::put($exportPath, $this->jsonExport($users, $includeRoles, $includeApplications));
         } else {
             $this->generateCsvExport($users, $exportPath, $includeRoles, $includeApplications);
         }
@@ -114,12 +116,12 @@ class BulkUserDataService
      * @param  Builder<User>  $query
      * @param  array<string, mixed>  $filters
      */
-    private function applyRequestFilters(Builder $query, array $filters): void
+    private function applyRequestFilters(Builder $query, Organization $organization, array $filters): void
     {
         $query
             ->when(isset($filters['is_active']), fn (Builder $users) => $users->where('is_active', filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN)))
             ->when(isset($filters['has_mfa']), fn (Builder $users) => $users->whereNull('mfa_methods', 'and', filter_var($filters['has_mfa'], FILTER_VALIDATE_BOOLEAN)))
-            ->when($filters['role'] ?? null, fn (Builder $users, string $role) => $users->whereHas('roles', fn (Builder $roles) => $roles->where('name', $role)))
+            ->when($filters['role'] ?? null, fn (Builder $users, string $role) => $users->withRoleInOrganization($role, $organization->id))
             ->when($filters['created_after'] ?? null, fn (Builder $users, string $date) => $users->where('created_at', '>=', Carbon::parse($date)->startOfDay()))
             ->when($filters['created_before'] ?? null, fn (Builder $users, string $date) => $users->where('created_at', '<=', Carbon::parse($date)->endOfDay()));
     }
@@ -160,6 +162,24 @@ class BulkUserDataService
         Excel::import($import, $file);
 
         return $import->getResults();
+    }
+
+    /**
+     * @param  Collection<int, User>  $users
+     */
+    private function jsonExport(Collection $users, bool $includeRoles, bool $includeApplications): string
+    {
+        return $users->map(fn (User $user): array => [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'created_at' => $user->created_at,
+            'last_login_at' => $user->getAttribute('last_login_at'),
+            'mfa_enabled' => $user->hasMfaEnabled(),
+            'is_active' => $user->is_active,
+            ...($includeRoles ? ['roles' => $user->roles->pluck('name'), 'custom_roles' => $user->customRoles->pluck('name')] : []),
+            ...($includeApplications ? ['applications' => $user->applications->pluck('name')] : []),
+        ])->values()->toJson();
     }
 
     /**

@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Resources\UserResource\Pages\CreateUser;
 use App\Mail\OrganizationInvitation;
 use App\Models\AccountLockout;
+use App\Models\Application;
 use App\Models\Invitation;
 use App\Models\User;
 use App\Services\Ldap\LdapUserMapper;
@@ -15,7 +16,6 @@ use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Passport\Client;
 use Laravel\Passport\Passport;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -62,19 +62,17 @@ class EmailCasingTest extends IntegrationTestCase
     #[Test]
     public function it_signs_in_with_a_differently_cased_username_in_the_password_grant(): void
     {
-        $this->alice();
-        $client = Client::create([
-            'name' => 'Password Grant Client',
-            'secret' => 'password-client-secret',
-            'redirect' => '',
-            'personal_access_client' => false,
-            'password_client' => true,
-            'revoked' => false,
+        $alice = $this->alice();
+        $application = Application::factory()->create([
+            'organization_id' => $alice->organization_id,
+            'allowed_grant_types' => ['password', 'refresh_token'],
+            'client_secret' => 'password-client-secret',
         ]);
+        $alice->applications()->attach($application->id, ['granted_at' => now()]);
 
         $this->postJson('/oauth/token', [
             'grant_type' => 'password',
-            'client_id' => $client->id,
+            'client_id' => $application->client_id,
             'client_secret' => 'password-client-secret',
             'username' => 'Alice@Example.COM',
             'password' => self::PASSWORD,

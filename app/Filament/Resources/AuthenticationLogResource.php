@@ -19,6 +19,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use UnitEnum;
 
 class AuthenticationLogResource extends Resource
@@ -79,8 +80,8 @@ class AuthenticationLogResource extends Resource
 
             TextColumn::make('application.name')
                 ->label('Application')
-                ->searchable()
-                ->sortable()
+                ->searchable(query: fn (Builder $query, string $search): Builder => $query->whereHas('application', fn (Builder $application) => static::scopeToOrganization($application)->whereLike('name', "%{$search}%")))
+                ->sortable(query: fn (Builder $query, string $direction): Builder => static::orderByOwnApplicationName($query, $direction))
                 ->placeholder('N/A')
                 ->badge()
                 ->url(fn ($record) => $record->application ? route('filament.admin.resources.applications.view', $record->application) : null),
@@ -206,6 +207,6 @@ class AuthenticationLogResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application']), 'user');
+        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application' => fn (Relation $application) => static::scopeToOrganization($application->getQuery())]), 'user');
     }
 }

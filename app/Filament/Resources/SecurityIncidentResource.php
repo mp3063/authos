@@ -21,6 +21,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use UnitEnum;
 
 class SecurityIncidentResource extends Resource
@@ -112,8 +113,8 @@ class SecurityIncidentResource extends Resource
 
             TextColumn::make('user.name')
                 ->label('User')
-                ->searchable()
-                ->placeholder('System'),
+                ->searchable(query: fn (Builder $query, string $search): Builder => $query->orWhereHas('user', fn (Builder $user) => static::scopeToOrganization($user)->whereLike('name', "%{$search}%")))
+                ->placeholder(fn ($record): string => $record->user_id === null ? 'System' : 'Former member'),
 
             TextColumn::make('endpoint')
                 ->searchable()
@@ -290,6 +291,6 @@ class SecurityIncidentResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return static::scopeToOrganizationOrThrough(parent::getEloquentQuery()->with(['user']), 'user');
+        return static::scopeToOrganizationOrThrough(parent::getEloquentQuery()->with(['user' => fn (Relation $user) => static::scopeToOrganization($user->getQuery())]), 'user');
     }
 }

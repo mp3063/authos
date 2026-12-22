@@ -56,8 +56,10 @@ class PasswordGrantFlowTest extends TestCase
 
         $this->application->update([
             'client_id' => $this->passwordClient->id,
+            'passport_client_id' => $this->passwordClient->id,
             'client_secret' => 'password-client-secret',
         ]);
+        $this->user->applications()->attach($this->application->id, ['granted_at' => now()]);
     }
 
     #[Test]

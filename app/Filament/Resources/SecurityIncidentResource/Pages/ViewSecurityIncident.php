@@ -64,7 +64,7 @@ class ViewSecurityIncident extends ViewRecord
 
             TextEntry::make('user.name')
                 ->label('User')
-                ->placeholder('System'),
+                ->placeholder(fn ($record): string => $record->user_id === null ? 'System' : 'Former member'),
 
             TextEntry::make('user.email')
                 ->label('Email')

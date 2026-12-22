@@ -2,34 +2,18 @@
 
 namespace Tests\Integration\Security;
 
+use App\Models\Application;
 use App\Models\Organization;
 use App\Models\SSOSession;
 use App\Models\User;
 use App\Services\Auth\MfaEnforcementRevoker;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Laravel\Passport\Client;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
 class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
 {
-    private Client $passwordClient;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->passwordClient = Client::create([
-            'name' => 'Password Grant Client',
-            'secret' => 'password-client-secret',
-            'redirect' => '',
-            'personal_access_client' => false,
-            'password_client' => true,
-            'revoked' => false,
-        ]);
-    }
-
     private function organization(bool $requiresMfa): Organization
     {
         $organization = Organization::factory()->create();
@@ -40,9 +24,15 @@ class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
 
     private function mintPasswordGrantTokens(User $user): array
     {
+        $application = Application::factory()->create([
+            'organization_id' => $user->organization_id,
+            'allowed_grant_types' => ['password', 'refresh_token'],
+            'client_secret' => 'password-client-secret',
+        ]);
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'password',
-            'client_id' => $this->passwordClient->id,
+            'client_id' => $application->client_id,
             'client_secret' => 'password-client-secret',
             'username' => $user->email,
             'password' => 'password123',
@@ -50,16 +40,16 @@ class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
         ]);
         $response->assertOk();
 
-        return $response->json();
+        return [...$response->json(), 'client_id' => $application->client_id];
     }
 
-    private function refreshWith(string $refreshToken)
+    private function refreshWith(array $tokens)
     {
         return $this->postJson('/oauth/token', [
             'grant_type' => 'refresh_token',
-            'client_id' => $this->passwordClient->id,
+            'client_id' => $tokens['client_id'],
             'client_secret' => 'password-client-secret',
-            'refresh_token' => $refreshToken,
+            'refresh_token' => $tokens['refresh_token'],
             'scope' => '',
         ]);
     }
@@ -93,7 +83,7 @@ class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
         $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('revoked', false)->count());
         $this->assertTrue($personalToken->fresh()->revoked);
         $this->assertNotNull($session->fresh()->logged_out_at);
-        $this->refreshWith($tokens['refresh_token'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $this->refreshWith($tokens)->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
     }
 
     #[Test]
@@ -119,7 +109,7 @@ class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
 
         $this->artisan('auth:revoke-tokens-for-mfa-setup')->assertSuccessful();
 
-        $response = $this->refreshWith($tokens['refresh_token']);
+        $response = $this->refreshWith($tokens);
         $response->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
         $this->assertArrayNotHasKey('access_token', $response->json());
     }
@@ -148,8 +138,8 @@ class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
         $this->assertFalse($needsNonePersonal->fresh()->revoked);
         $this->assertNull($withMfaSession->fresh()->logged_out_at);
         $this->assertNull($needsNoneSession->fresh()->logged_out_at);
-        $this->refreshWith($withMfaTokens['refresh_token'])->assertOk();
-        $this->refreshWith($needsNoneTokens['refresh_token'])->assertOk();
+        $this->refreshWith($withMfaTokens)->assertOk();
+        $this->refreshWith($needsNoneTokens)->assertOk();
     }
 
     #[Test]
@@ -187,7 +177,7 @@ class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
         $member->restore();
 
         $this->assertTrue($personalToken->fresh()->revoked);
-        $this->refreshWith($tokens['refresh_token'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $this->refreshWith($tokens)->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
     }
 
     #[Test]
@@ -202,7 +192,7 @@ class RevokeTokensForMfaSetupCommandTest extends IntegrationTestCase
         $this->artisan('auth:revoke-tokens-for-mfa-setup')->assertSuccessful();
 
         $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('revoked', false)->count());
-        $this->refreshWith($tokens['refresh_token'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $this->refreshWith($tokens)->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
     }
 
     #[Test]

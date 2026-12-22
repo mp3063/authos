@@ -262,7 +262,7 @@ class BrandingService
         $config = config('services.branding');
 
         // Check extension
-        $allowedExtensions = $config['allowed_extensions'] ?? ['png', 'jpg', 'jpeg', 'svg'];
+        $allowedExtensions = $config['allowed_extensions'] ?? ['png', 'jpg', 'jpeg'];
         if (! in_array(strtolower($file->getClientOriginalExtension()), $allowedExtensions)) {
             throw new InvalidArgumentException(
                 'Invalid file extension. Allowed: '.implode(', ', $allowedExtensions)
@@ -280,22 +280,19 @@ class BrandingService
             );
         }
 
-        // Validate dimensions for images (not SVG)
-        if (in_array($file->getClientOriginalExtension(), ['png', 'jpg', 'jpeg'])) {
-            $dimensions = $this->readImageSize($file->getRealPath());
+        $dimensions = $this->readImageSize($file->getRealPath());
 
-            if (! $dimensions) {
-                throw new InvalidArgumentException('Invalid image file');
-            }
+        if (! $dimensions) {
+            throw new InvalidArgumentException('Invalid image file');
+        }
 
-            $maxWidth = $type === 'logo' ? 2000 : 4000;
-            $maxHeight = $type === 'logo' ? 2000 : 4000;
+        $maxWidth = $type === 'logo' ? 2000 : 4000;
+        $maxHeight = $type === 'logo' ? 2000 : 4000;
 
-            if ($dimensions[0] > $maxWidth || $dimensions[1] > $maxHeight) {
-                throw new InvalidArgumentException(
-                    "Image dimensions exceed maximum of {$maxWidth}x{$maxHeight} pixels"
-                );
-            }
+        if ($dimensions[0] > $maxWidth || $dimensions[1] > $maxHeight) {
+            throw new InvalidArgumentException(
+                "Image dimensions exceed maximum of {$maxWidth}x{$maxHeight} pixels"
+            );
         }
     }
 

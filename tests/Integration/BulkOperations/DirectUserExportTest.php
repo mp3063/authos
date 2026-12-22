@@ -75,6 +75,63 @@ class DirectUserExportTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function the_role_filter_works_for_a_super_admin_in_another_organization(): void
+    {
+        $this->createApiOrganizationOwner(['email' => 'moved@example.com'])->update(['organization_id' => $this->owner->organization_id]);
+        $organizationId = $this->owner->organization_id;
+        $admin = $this->createApiSuperAdmin();
+
+        $listed = $this->actingAs($admin, 'api')->getJson("/api/v1/organizations/{$organizationId}/users?filter[role]=Organization%20Owner")->assertOk()->json('data.*.email');
+        $exported = array_column($this->export(['format' => 'csv', 'filters' => ['role' => 'Organization Owner']], $admin), 'Email');
+
+        $this->assertSame([['owner@example.com'], ['owner@example.com']], [$listed, $exported]);
+        $this->assertSame(['owner@example.com'], $this->getJson("/api/v1/users?organization_id={$organizationId}&role=Organization%20Owner")->assertOk()->json('data.*.email'));
+    }
+
+    #[Test]
+    public function the_role_filter_finds_a_global_role(): void
+    {
+        $admin = $this->createApiSuperAdmin();
+        $admin->update(['organization_id' => $this->owner->organization_id, 'email' => 'root@example.com']);
+
+        $this->assertSame(['root@example.com'], array_column($this->export(['format' => 'csv', 'filters' => ['role' => 'Super Admin']], $admin), 'Email'));
+    }
+
+    #[Test]
+    public function the_json_format_contains_json(): void
+    {
+        $this->owner->applications()->attach(Application::factory()->create(['name' => 'Shop', 'organization_id' => $this->owner->organization_id])->id, ['granted_at' => now()]);
+        $filters = ['role' => 'Organization Owner'];
+
+        $this->requestExport(['format' => 'json', 'filters' => $filters, 'include_roles' => true, 'include_applications' => true]);
+
+        [$path] = Storage::disk('local')->files('exports');
+        $this->assertSame([[
+            'id' => $this->owner->id,
+            'name' => $this->owner->name,
+            'email' => 'owner@example.com',
+            'created_at' => '2026-01-01T00:00:00.000000Z',
+            'last_login_at' => null,
+            'mfa_enabled' => false,
+            'is_active' => true,
+            'roles' => ['Organization Owner'],
+            'custom_roles' => [],
+            'applications' => ['Shop'],
+        ]], json_decode((string) Storage::disk('local')->get($path), true));
+    }
+
+    #[Test]
+    public function the_json_format_leaves_out_what_was_not_asked_for(): void
+    {
+        $this->requestExport(['format' => 'json']);
+
+        [$path] = Storage::disk('local')->files('exports');
+        $rows = json_decode((string) Storage::disk('local')->get($path), true);
+        $this->assertCount(3, $rows);
+        $this->assertSame(['id', 'name', 'email', 'created_at', 'last_login_at', 'mfa_enabled', 'is_active'], array_keys($rows[0]));
+    }
+
+    #[Test]
     public function it_ignores_options_smuggled_in_as_filters(): void
     {
         $foreign = Application::factory()->create(['organization_id' => $this->createOrganization()->id]);
@@ -90,12 +147,20 @@ class DirectUserExportTest extends IntegrationTestCase
      * @param  array<string, mixed>  $input
      * @return array<int, array<string, mixed>>
      */
-    private function export(array $input): array
+    private function export(array $input, ?User $caller = null): array
     {
-        $this->actingAs($this->owner, 'api')->postJson("/api/v1/organizations/{$this->owner->organization_id}/bulk/export-users", $input)->assertOk();
+        $this->requestExport($input, $caller);
         [$path] = Storage::disk('local')->files('exports');
         $rows = IOFactory::load(Storage::disk('local')->path($path))->getActiveSheet()->toArray();
 
         return array_map(fn (array $row): array => array_combine($rows[0], $row), array_slice($rows, 1));
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    private function requestExport(array $input, ?User $caller = null): void
+    {
+        $this->actingAs($caller ?? $this->owner, 'api')->postJson("/api/v1/organizations/{$this->owner->organization_id}/bulk/export-users", $input)->assertOk();
     }
 }

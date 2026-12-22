@@ -46,7 +46,7 @@ AuthOS is an authentication and authorization service that provides:
 - Session management with device tracking
 
 ### Authorization
-- OAuth 2.0 authorization server (authorization code, client credentials, password, refresh token); the password grant refuses users who require MFA
+- OAuth 2.0 authorization server (authorization code, client credentials, password, refresh token); the password grant refuses users who require MFA or have no access to the application
 - PKCE support (S256 + plain)
 - Refresh token rotation and token revocation
 - Scope-based permissions

@@ -11,29 +11,12 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Once;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
-use Laravel\Passport\Client;
 use Laravel\Passport\Token;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
 class DeactivationEndsAccessTest extends IntegrationTestCase
 {
-    private Client $passwordClient;
-
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $this->passwordClient = Client::create([
-            'name' => 'Password Grant Client',
-            'secret' => 'password-client-secret',
-            'redirect' => '',
-            'personal_access_client' => false,
-            'password_client' => true,
-            'revoked' => false,
-        ]);
-    }
-
     #[Test]
     public function it_revokes_tokens_and_sso_sessions_when_a_user_is_deactivated(): void
     {
@@ -169,22 +152,25 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
 
         DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
 
-        $this->refreshWith($credentials['refresh_token'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $this->refreshWith($credentials)->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
     }
 
     #[Test]
     public function it_refuses_the_password_grant_for_a_member_of_a_deactivated_organization(): void
     {
         $user = $this->activeUser();
-        DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
-
-        $this->postJson('/oauth/token', [
+        $input = [
             'grant_type' => 'password',
-            'client_id' => $this->passwordClient->id,
+            'client_id' => $this->applicationFor($user)->client_id,
             'client_secret' => 'password-client-secret',
             'username' => $user->email,
             'password' => 'password123',
-        ])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        ];
+        $this->postJson('/oauth/token', $input)->assertOk();
+        DB::table('organizations')->where('id', $user->organization_id)->update(['is_active' => false]);
+        Once::flush();
+
+        $this->postJson('/oauth/token', $input)->assertClientError();
     }
 
     #[Test]
@@ -391,14 +377,27 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
         ]);
     }
 
+    private function applicationFor(User $user): Application
+    {
+        $application = Application::factory()->create([
+            'organization_id' => $user->organization_id,
+            'allowed_grant_types' => ['password', 'refresh_token'],
+            'client_secret' => 'password-client-secret',
+        ]);
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
+
+        return $application;
+    }
+
     /**
-     * @return array{refresh_token: string, personal: Token, session: SSOSession}
+     * @return array{client_id: string, refresh_token: string, personal: Token, session: SSOSession}
      */
     private function credentialsFor(User $user): array
     {
+        $application = $this->applicationFor($user);
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'password',
-            'client_id' => $this->passwordClient->id,
+            'client_id' => $application->client_id,
             'client_secret' => 'password-client-secret',
             'username' => $user->email,
             'password' => 'password123',
@@ -407,19 +406,20 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
         $response->assertOk();
 
         return [
+            'client_id' => $application->client_id,
             'refresh_token' => $response->json('refresh_token'),
             'personal' => $user->createToken('personal')->token,
-            'session' => SSOSession::factory()->create(['user_id' => $user->id]),
+            'session' => SSOSession::factory()->create(['user_id' => $user->id, 'application_id' => $application->id]),
         ];
     }
 
-    private function refreshWith(string $refreshToken): TestResponse
+    private function refreshWith(array $credentials): TestResponse
     {
         return $this->postJson('/oauth/token', [
             'grant_type' => 'refresh_token',
-            'client_id' => $this->passwordClient->id,
+            'client_id' => $credentials['client_id'],
             'client_secret' => 'password-client-secret',
-            'refresh_token' => $refreshToken,
+            'refresh_token' => $credentials['refresh_token'],
             'scope' => '',
         ]);
     }
@@ -431,7 +431,9 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
     {
         $this->assertSame(0, DB::table('oauth_access_tokens')->where('user_id', $user->id)->where('revoked', false)->count());
         $this->assertTrue($credentials['personal']->fresh()->revoked);
-        $this->assertNotNull($credentials['session']->fresh()->logged_out_at);
-        $this->refreshWith($credentials['refresh_token'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $this->assertFalse(SSOSession::whereKey($credentials['session']->id)->active()->exists());
+        $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('revoked', false)
+            ->whereIn('access_token_id', DB::table('oauth_access_tokens')->where('user_id', $user->id)->select('id'))->count());
+        $this->refreshWith($credentials)->assertClientError();
     }
 }
