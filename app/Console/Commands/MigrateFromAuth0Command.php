@@ -20,7 +20,7 @@ class MigrateFromAuth0Command extends Command
     protected $signature = 'migrate:auth0
                             {--domain= : Auth0 domain (e.g., example.auth0.com)}
                             {--token= : Auth0 Management API token}
-                            {--organization= : Target organization ID for imported data}
+                            {--organization= : Target organization ID for imported data (required)}
                             {--dry-run : Perform a dry run without making changes}
                             {--strategy=lazy : Password migration strategy (reset, lazy, hash)}
                             {--export= : Export migration plan to JSON file}
@@ -45,9 +45,16 @@ class MigrateFromAuth0Command extends Command
 
         // Get target organization
         $organizationId = $this->option('organization');
-        $targetOrganization = $organizationId ? Organization::find($organizationId) : null;
 
-        if ($organizationId && ! $targetOrganization) {
+        if (! $organizationId) {
+            $this->error('The --organization option is required');
+
+            return self::FAILURE;
+        }
+
+        $targetOrganization = Organization::find($organizationId);
+
+        if (! $targetOrganization) {
             $this->error("Organization with ID $organizationId not found");
 
             return self::FAILURE;
@@ -76,7 +83,7 @@ class MigrateFromAuth0Command extends Command
         }
     }
 
-    private function runMigration(string $domain, string $token, ?Organization $targetOrganization, string $strategy): int
+    private function runMigration(string $domain, string $token, Organization $targetOrganization, string $strategy): int
     {
         $dryRun = $this->option('dry-run');
 
