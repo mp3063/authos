@@ -55,7 +55,7 @@ class OrganizationReportingService
         $dailyLogins = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
             $subQuery->whereIn('application_id', $applicationIds);
         })
-            ->where('event', 'login_success')
+            ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->whereBetween('created_at', [$startDate, $endDate])
             ->select(
                 DB::raw('DATE(created_at) as date'),
@@ -97,7 +97,7 @@ class OrganizationReportingService
         $failedLogins = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
             $subQuery->whereIn('application_id', $applicationIds);
         })
-            ->where('event', 'login_failed')
+            ->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
             ->whereBetween('created_at', [$startDate, $endDate])
             ->count();
 
@@ -280,7 +280,7 @@ class OrganizationReportingService
         $failedLogins = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
             $subQuery->whereIn('application_id', $applicationIds);
         })
-            ->where('event', 'login_failed')
+            ->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
             ->where('created_at', '>=', $startDate)
             ->select(
                 DB::raw('DATE(created_at) as date'),
@@ -296,7 +296,7 @@ class OrganizationReportingService
         $suspiciousIPs = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
             $subQuery->whereIn('application_id', $applicationIds);
         })
-            ->where('event', 'login_failed')
+            ->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
             ->where('created_at', '>=', $startDate)
             ->select(
                 'ip_address',
@@ -419,7 +419,7 @@ class OrganizationReportingService
         return AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
             $subQuery->whereIn('application_id', $applicationIds);
         })
-            ->whereIn('event', ['login_failed', 'token_revoked', 'mfa_failed', 'password_changed'])
+            ->whereIn('event', [...AuthenticationLog::FAILED_SIGN_INS, 'token_revoked', 'mfa_failed', 'password_changed'])
             ->where('created_at', '>=', Carbon::now()->subDays(30))
             ->with('user:id,name,email')
             ->orderByDesc('created_at')

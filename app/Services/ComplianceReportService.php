@@ -217,10 +217,11 @@ class ComplianceReportService
 
         $base = AuthenticationLog::query()
             ->whereIn('user_id', $userIds)
-            ->whereBetween('created_at', [$start, $end]);
+            ->whereBetween('created_at', [$start, $end])
+            ->whereIn('event', [...AuthenticationLog::SUCCESSFUL_SIGN_INS, ...AuthenticationLog::FAILED_SIGN_INS]);
 
         $total = (clone $base)->count();
-        $successful = (clone $base)->where('success', true)->count();
+        $successful = (clone $base)->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
         $failed = $total - $successful;
         $uniqueUsers = (clone $base)->distinct('user_id')->count('user_id');
         $days = max(1, (int) $start->diffInDays($end));
@@ -270,7 +271,7 @@ class ComplianceReportService
             ->where('success', false);
 
         $total = (clone $base)->count();
-        $failedLogins = (clone $base)->where('event', 'login_failed')->count();
+        $failedLogins = (clone $base)->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->count();
         $suspicious = (clone $base)->where('event', 'suspicious_activity')->count();
         $details = (clone $base)
             ->orderByDesc('created_at')
