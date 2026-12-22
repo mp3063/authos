@@ -313,4 +313,29 @@ class BulkImportExportTest extends TestCase
         $response->assertStatus(400);
         $this->assertDatabaseHas('bulk_import_jobs', ['id' => $job->id]);
     }
+
+    #[Test]
+    public function the_job_list_names_the_creator_without_their_private_data(): void
+    {
+        Passport::actingAs($this->user, ['users.manage']);
+        $creator = User::factory()->create(['organization_id' => $this->organization->id, 'provider_id' => '42', 'provider_data' => ['raw' => ['birthday' => '1990-01-01']]]);
+        BulkImportJob::factory()->create(['organization_id' => $this->organization->id, 'created_by' => $creator->id]);
+
+        $response = $this->getJson('/api/v1/bulk/imports')->assertOk();
+
+        $this->assertSame(['id' => $creator->id, 'name' => $creator->name, 'email' => $creator->email], $response->json('data.0.created_by'));
+        $this->assertSame(['id' => $this->organization->id, 'name' => $this->organization->name], $response->json('data.0.organization'));
+    }
+
+    #[Test]
+    public function a_job_stays_readable_after_its_creator_was_deleted(): void
+    {
+        Passport::actingAs($this->user, ['users.manage']);
+        $creator = User::factory()->create(['organization_id' => $this->organization->id]);
+        $job = BulkImportJob::factory()->create(['organization_id' => $this->organization->id, 'created_by' => $creator->id]);
+        $creator->delete();
+
+        $this->getJson("/api/v1/bulk/imports/{$job->id}")->assertOk()->assertJsonPath('data.created_by', null);
+        $this->getJson('/api/v1/bulk/imports')->assertOk()->assertJsonPath('data.0.created_by', null);
+    }
 }

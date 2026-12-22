@@ -277,7 +277,7 @@ class ErrorTrackingTest extends IntegrationTestCase
             ->getJson('/api/v1/monitoring/errors/trends?days=30');
 
         // ASSERT: Both periods return appropriate data
-        $response14Days->assertOk();
+        $response14Days->assertOk()->assertJsonPath('days', 14);
         $response30Days->assertOk();
 
         $data14 = $response14Days->json();

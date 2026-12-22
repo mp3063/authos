@@ -29,7 +29,7 @@ class ErrorTrackingController extends BaseController
      */
     public function errorTrends(Request $request): JsonResponse
     {
-        $days = $request->query('days', 7);
+        $days = $request->integer('days', 7);
         $trends = $this->errorTrackingService->getErrorTrends($days);
 
         return response()->json([

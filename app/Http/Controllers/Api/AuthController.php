@@ -158,7 +158,7 @@ class AuthController extends Controller
             $request->input('password'),
             $clientId,
             [
-                'scopes' => $request->input('scope', 'openid profile email'),
+                'scopes' => implode(' ', $request->getScopes()),
                 'grant_type' => 'password',
             ]
         );
@@ -177,7 +177,7 @@ class AuthController extends Controller
             LoginResult::MfaRequired => response()->json([
                 'message' => 'Multi-factor authentication is required',
                 'mfa_required' => true,
-                'challenge_token' => $this->mfaChallenges->create($user),
+                'challenge_token' => $this->mfaChallenges->create($user, $request->safe(['scopes'])),
                 'available_methods' => $user->getMfaMethods(),
             ], 202),
             LoginResult::Success => null,

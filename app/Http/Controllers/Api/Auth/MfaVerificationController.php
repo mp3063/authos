@@ -142,7 +142,7 @@ class MfaVerificationController extends Controller
             return $this->issueSsoSession($request, $user, $challengeData['context']);
         }
 
-        return $this->issueTokens($request, $user);
+        return $this->issueTokens($request, $user, $challengeData['context']['scopes'] ?? ['openid', 'profile', 'email']);
     }
 
     /**
@@ -287,9 +287,11 @@ class MfaVerificationController extends Controller
         return false;
     }
 
-    private function issueTokens(Request $request, User $user): JsonResponse
+    /**
+     * @param  array<int, string>  $scopes
+     */
+    private function issueTokens(Request $request, User $user, array $scopes): JsonResponse
     {
-        $scopes = ['openid', 'profile', 'email'];
         $tokenResult = $user->createToken('API Access Token', $scopes);
         $token = $tokenResult->token;
         $method = $this->verifiedMethod($request);
