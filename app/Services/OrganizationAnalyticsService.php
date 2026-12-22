@@ -221,7 +221,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
 
         $incidents = SecurityIncident::query()
             ->forOrganization($organization->id)
-            ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
+            ->whereBetween('detected_at', [$dateRange['start'], $dateRange['end']])
             ->get();
 
         $totalIncidents = $incidents->count();
