@@ -9,6 +9,7 @@ use App\Models\User;
 use Filament\Facades\Filament;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 class OrganizationOverviewWidget extends BaseWidget
@@ -45,7 +46,7 @@ class OrganizationOverviewWidget extends BaseWidget
             $activeUsers = User::whereHas('applications', function ($query) use ($organizationId) {
                 $query->where('organization_id', $organizationId);
             })->whereHas('authenticationLogs', function ($query) {
-                $query->where('event', 'login_success')
+                $query->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                     ->where('created_at', '>=', now()->subDays(30));
             })->count();
 
@@ -61,16 +62,12 @@ class OrganizationOverviewWidget extends BaseWidget
                 ->count();
 
             // Get today's activities
-            $todayLogins = AuthenticationLog::whereHas('application', function ($query) use ($organizationId) {
-                $query->where('organization_id', $organizationId);
-            })->where('event', 'login_success')
+            $todayLogins = $this->signInsOf($organizationId)->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                 ->whereDate('created_at', today())
                 ->count();
 
             // Get failed login attempts today
-            $todayFailedLogins = AuthenticationLog::whereHas('application', function ($query) use ($organizationId) {
-                $query->where('organization_id', $organizationId);
-            })->whereIn('event', ['login_failed', 'failed_mfa'])
+            $todayFailedLogins = $this->signInsOf($organizationId)->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
                 ->whereDate('created_at', today())
                 ->count();
 
@@ -85,9 +82,7 @@ class OrganizationOverviewWidget extends BaseWidget
             $loginTrend = [];
             for ($i = 6; $i >= 0; $i--) {
                 $date = now()->subDays($i);
-                $count = AuthenticationLog::whereHas('application', function ($query) use ($organizationId) {
-                    $query->where('organization_id', $organizationId);
-                })->where('event', 'login_success')
+                $count = $this->signInsOf($organizationId)->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                     ->whereDate('created_at', $date)
                     ->count();
                 $loginTrend[] = $count;
@@ -157,6 +152,18 @@ class OrganizationOverviewWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-check-circle')
                 ->color('success'),
         ];
+    }
+
+    /**
+     * @return Builder<AuthenticationLog>
+     */
+    private function signInsOf(int $organizationId): Builder
+    {
+        $inOrganization = fn (Builder $related): Builder => $related->where('organization_id', $organizationId);
+
+        return AuthenticationLog::query()->where(fn (Builder $logs): Builder => $logs
+            ->whereHas('user', $inOrganization)
+            ->orWhereHas('application', $inOrganization));
     }
 
     protected function calculateSecurityScore(float $mfaRate, int $failedLogins, int $totalUsers): string

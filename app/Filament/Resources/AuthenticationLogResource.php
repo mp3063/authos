@@ -144,7 +144,7 @@ class AuthenticationLogResource extends Resource
             }),
 
             Filter::make('failed_attempts')
-                ->query(fn (Builder $query): Builder => $query->whereIn('event', ['login_failed', 'failed_mfa']))
+                ->query(fn (Builder $query): Builder => $query->whereIn('event', AuthenticationLog::FAILED_SIGN_INS))
                 ->label('Failed Attempts'),
 
             Filter::make('suspicious')
@@ -192,7 +192,7 @@ class AuthenticationLogResource extends Resource
     {
         $suspiciousCount = static::getEloquentQuery()->where('event', 'suspicious_activity')->where('created_at', '>=', today())->count();
 
-        $failedCount = static::getEloquentQuery()->whereIn('event', ['login_failed', 'failed_mfa'])->where('created_at', '>=', today())->count();
+        $failedCount = static::getEloquentQuery()->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->where('created_at', '>=', today())->count();
 
         if ($suspiciousCount > 0) {
             return 'danger';

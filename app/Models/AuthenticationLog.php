@@ -10,6 +10,10 @@ class AuthenticationLog extends Model
 {
     use HasFactory;
 
+    public const array SUCCESSFUL_SIGN_INS = ['login_success', 'social_login_success', 'sso_login_success'];
+
+    public const array FAILED_SIGN_INS = ['login_failed', 'failed_mfa', 'mfa_verification_failed', 'social_login_failed', 'sso_login_failed'];
+
     public $timestamps = true;
 
     protected $fillable = [

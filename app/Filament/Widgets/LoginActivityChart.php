@@ -29,11 +29,11 @@ class LoginActivityChart extends ChartWidget
             $date = Carbon::today()->subDays($i);
             $labels[] = $date->format('M j');
 
-            $logins = $this->logs()->where('event', 'login_success')
+            $logins = $this->logs()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                 ->whereDate('created_at', $date)
                 ->count();
 
-            $failures = $this->logs()->whereIn('event', ['login_failed', 'failed_mfa'])
+            $failures = $this->logs()->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
                 ->whereDate('created_at', $date)
                 ->count();
 
