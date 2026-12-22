@@ -11,6 +11,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -57,7 +58,7 @@ class BulkDataController extends BaseController
             $includeApplications = $request->boolean('include_applications', false);
 
             // Use the extended method that returns the proper array format
-            $options = array_merge($filters, [
+            $options = array_merge(Arr::only($filters, ['is_active', 'has_mfa', 'role', 'created_after', 'created_before']), [
                 'format' => $format,
                 'include_roles' => $includeRoles,
                 'include_applications' => $includeApplications,

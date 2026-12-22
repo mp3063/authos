@@ -74,6 +74,18 @@ class DirectUserExportTest extends IntegrationTestCase
         return ['csv' => ['csv'], 'xlsx' => ['xlsx']];
     }
 
+    #[Test]
+    public function it_ignores_options_smuggled_in_as_filters(): void
+    {
+        $foreign = Application::factory()->create(['organization_id' => $this->createOrganization()->id]);
+        $this->owner->applications()->attach($foreign->id, ['granted_at' => now(), 'login_count' => 7]);
+
+        $rows = $this->export(['format' => 'xlsx', 'filters' => ['include_activity' => true, 'application_ids' => [$foreign->id]]]);
+
+        $this->assertCount(3, $rows);
+        $this->assertArrayNotHasKey('Total Logins', $rows[0]);
+    }
+
     /**
      * @param  array<string, mixed>  $input
      * @return array<int, array<string, mixed>>

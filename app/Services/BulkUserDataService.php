@@ -67,7 +67,7 @@ class BulkUserDataService
         if ($includeRoles) {
             $with['customRoles'] = fn ($customRoles) => $customRoles->where('custom_roles.organization_id', $organization->id);
         }
-        if ($includeApplications) {
+        if ($includeApplications || $includeActivity) {
             $with['applications'] = fn ($applications) => $applications->where('applications.organization_id', $organization->id);
         }
 
