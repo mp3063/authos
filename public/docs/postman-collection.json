@@ -5799,7 +5799,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"format\": \"csv\",\n    \"filters\": {\n        \"organization_id\": \"{{organizationId}}\",\n        \"active\": true\n    }\n}"
+                            "raw": "{\n    \"format\": \"csv\",\n    \"organization_id\": {{organizationId}},\n    \"active_only\": true\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/bulk/users/export",
@@ -5833,11 +5833,6 @@
                                 {
                                     "key": "format",
                                     "value": "csv",
-                                    "type": "text"
-                                },
-                                {
-                                    "key": "organization_id",
-                                    "value": "{{organizationId}}",
                                     "type": "text"
                                 }
                             ]
