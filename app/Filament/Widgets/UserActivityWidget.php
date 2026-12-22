@@ -14,6 +14,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UserActivityWidget extends BaseWidget
 {
@@ -34,7 +35,7 @@ class UserActivityWidget extends BaseWidget
         return $table
             ->query(
                 $this->scopedLogs()
-                    ->with(['user', 'application'])
+                    ->with(['user', 'application' => fn (BelongsTo $application) => static::scopeToOrganization($application->getQuery())])
                     ->latest()
                     ->limit(50)
             )

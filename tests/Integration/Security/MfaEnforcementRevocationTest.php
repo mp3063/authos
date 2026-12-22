@@ -177,6 +177,7 @@ class MfaEnforcementRevocationTest extends IntegrationTestCase
         $stayer = $this->memberOf($open);
         $stayerCredentials = $this->credentialsFor($stayer);
         $mover->load('organization');
+        $enrolledCredentials['session']->application->update(['organization_id' => $required->id]);
 
         $mover->update(['organization_id' => $required->id]);
         $enrolledMover->update(['organization_id' => $required->id]);
@@ -192,7 +193,10 @@ class MfaEnforcementRevocationTest extends IntegrationTestCase
         $user = $this->memberOf($this->organization(false));
         $credentials = $this->credentialsFor($user);
 
-        $user->update(['organization_id' => $this->organization(false)->id]);
+        $destination = $this->organization(false);
+        $credentials['session']->application->update(['organization_id' => $destination->id]);
+
+        $user->update(['organization_id' => $destination->id]);
 
         $this->assertKept($user, $credentials);
     }

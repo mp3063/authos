@@ -8,12 +8,14 @@ use App\Events\UserUpdatedEvent;
 use App\Models\User;
 use App\Services\Auth\MfaEnforcementRevoker;
 use App\Services\CacheInvalidationService;
+use App\Services\SSO\SsoSessionManager;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserObserver
 {
     protected CacheInvalidationService $cacheInvalidationService;
 
-    public function __construct(CacheInvalidationService $cacheInvalidationService, private MfaEnforcementRevoker $mfaEnforcementRevoker)
+    public function __construct(CacheInvalidationService $cacheInvalidationService, private MfaEnforcementRevoker $mfaEnforcementRevoker, private SsoSessionManager $ssoSessions)
     {
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
@@ -57,6 +59,8 @@ class UserObserver
             if ($user->organization_id) {
                 $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
             }
+
+            $this->removeAccessToForeignApplications($user);
         }
 
         $this->revokeIfMfaSetUpIsNowRequired($user);
@@ -75,6 +79,17 @@ class UserObserver
         }
 
         UserUpdatedEvent::dispatch($user);
+    }
+
+    private function removeAccessToForeignApplications(User $user): void
+    {
+        $foreign = fn (Builder $applications): Builder => $applications->where('applications.organization_id', '!=', $user->organization_id);
+
+        $user->applications()->detach($foreign($user->applications()->getQuery())->pluck('applications.id')->all());
+        $user->unsetRelation('applications');
+
+        $user->ssoSessions()->whereHas('application', $foreign)->distinct()->pluck('application_id')
+            ->each(fn (int $applicationId) => $this->ssoSessions->revokeUserSessions($user->id, $applicationId));
     }
 
     private function revokeIfMfaSetUpIsNowRequired(User $user): void

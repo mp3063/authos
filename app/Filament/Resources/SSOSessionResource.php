@@ -23,6 +23,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use UnitEnum;
 
 class SSOSessionResource extends Resource
@@ -214,6 +215,6 @@ class SSOSessionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application']), 'user');
+        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application' => fn (BelongsTo $application) => static::scopeToOrganization($application->getQuery())]), 'user');
     }
 }

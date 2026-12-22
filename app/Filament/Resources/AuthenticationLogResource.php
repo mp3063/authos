@@ -19,6 +19,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use UnitEnum;
 
 class AuthenticationLogResource extends Resource
@@ -206,6 +207,6 @@ class AuthenticationLogResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application']), 'user');
+        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application' => fn (BelongsTo $application) => static::scopeToOrganization($application->getQuery())]), 'user');
     }
 }
