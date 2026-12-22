@@ -2,7 +2,9 @@
 
 namespace App\OAuth;
 
+use App\Models\Application;
 use App\Models\User;
+use App\Models\UserApplication;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
@@ -21,6 +23,7 @@ class OidcAuthCodeRepository extends AuthCodeRepository
     public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
         parent::persistNewAuthCode($authCodeEntity);
+        $this->recordApplicationLogin($authCodeEntity);
 
         $attributes = request()->attributes;
         $nonce = $attributes->has('oidc.nonce') ? $attributes->get('oidc.nonce') : session()->pull('oidc.nonce');
@@ -33,6 +36,15 @@ class OidcAuthCodeRepository extends AuthCodeRepository
 
         if ($columns !== []) {
             Passport::authCode()->newQuery()->whereKey($authCodeEntity->getIdentifier())->update($columns);
+        }
+    }
+
+    private function recordApplicationLogin(AuthCodeEntityInterface $authCodeEntity): void
+    {
+        $applicationId = Application::query()->where('passport_client_id', $authCodeEntity->getClient()->getIdentifier())->value('id');
+
+        if ($applicationId !== null) {
+            UserApplication::recordLogin((int) $authCodeEntity->getUserIdentifier(), $applicationId);
         }
     }
 }

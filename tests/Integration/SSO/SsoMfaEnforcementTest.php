@@ -3,6 +3,7 @@
 namespace Tests\Integration\SSO;
 
 use App\Models\Application;
+use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
@@ -11,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -264,6 +266,52 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
         $response->assertOk();
         $this->assertDatabaseCount('sso_sessions', 1);
         $this->assertExpiresAfterLifetime(SSOSession::firstOrFail(), 300);
+    }
+
+    #[Test]
+    #[DataProvider('signIns')]
+    public function it_logs_and_counts_every_sso_sign_in_once(string $flow, bool $mfa): void
+    {
+        $user = $mfa ? User::factory()->withMfa()->create() : User::factory()->create(['mfa_methods' => null]);
+        if ($flow === 'oidc') {
+            $configuration = $this->createOidcConfiguration($user);
+            $applicationId = $configuration->application_id;
+            $response = $this->completeOidcCallback($user, $configuration);
+        } else {
+            $application = $this->createSamlApplication($user);
+            $applicationId = $application->id;
+            $user->applications()->syncWithoutDetaching([$applicationId => ['granted_at' => now()]]);
+            if ($flow === 'saml') {
+                $this->createPendingSamlRequest($application, $user);
+            }
+            $response = $flow === 'saml' ? $this->postSamlCallback($user) : $this->postIdpInitiatedAssertion($user);
+        }
+        if ($mfa) {
+            $this->assertSame(0, $user->applications()->findOrFail($applicationId)->pivot->login_count);
+            $response = $this->verifyChallenge($response->json('challenge_token'), $user);
+        }
+
+        $response->assertOk();
+        $log = AuthenticationLog::where('user_id', $user->id)->where('event', 'sso_login_success')->sole();
+        $this->assertSame([$applicationId, true, $mfa], [$log->application_id, $log->success, $log->metadata['mfa_verified'] ?? false]);
+        $access = $user->applications()->findOrFail($applicationId)->pivot;
+        $this->assertSame(1, $access->login_count);
+        $this->assertNotNull($access->last_login_at);
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function signIns(): array
+    {
+        return [
+            'oidc' => ['oidc', false],
+            'oidc with mfa' => ['oidc', true],
+            'saml' => ['saml', false],
+            'saml with mfa' => ['saml', true],
+            'saml started by the idp' => ['idp', false],
+            'saml started by the idp with mfa' => ['idp', true],
+        ];
     }
 
     private function assertExpiresAfterLifetime(SSOSession $session, int $lifetimeSeconds): void
