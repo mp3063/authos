@@ -36,11 +36,7 @@ class UserObserver
      */
     public function created(User $user): void
     {
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/users');
-
-        if ($user->organization_id) {
-            $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
-        }
+        $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
 
         UserCreatedEvent::dispatch($user);
     }
@@ -50,23 +46,13 @@ class UserObserver
      */
     public function updated(User $user): void
     {
-        $this->cacheInvalidationService->invalidateUserCaches($user->id);
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/users');
-
-        // If organization changed, invalidate both organizations
         if ($user->wasChanged('organization_id')) {
-            if ($user->getOriginal('organization_id')) {
-                $this->cacheInvalidationService->invalidateOrganizationCaches(
-                    $user->getOriginal('organization_id')
-                );
-            }
-            if ($user->organization_id) {
-                $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
-            }
-
             $this->removeAccessToForeignApplications($user);
             $this->userRoles->removeGrantsOfOtherOrganizations($user);
+            $this->cacheInvalidationService->invalidateOrganizationCaches($user->getOriginal('organization_id'));
         }
+
+        $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
 
         $this->revokeIfMfaSetUpIsNowRequired($user);
 
@@ -76,11 +62,6 @@ class UserObserver
 
         if ($user->wasChanged('password')) {
             $this->mfaEnforcementRevoker->revokeAfterPasswordChange($user);
-        }
-
-        // If permissions-related fields changed, invalidate permission caches
-        if ($user->wasChanged(['mfa_methods', 'is_active'])) {
-            $this->cacheInvalidationService->invalidateUserPermissionCaches($user->id);
         }
 
         UserUpdatedEvent::dispatch($user);
@@ -129,12 +110,7 @@ class UserObserver
      */
     public function deleted(User $user): void
     {
-        $this->cacheInvalidationService->invalidateUserCaches($user->id);
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/users');
-
-        if ($user->organization_id) {
-            $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
-        }
+        $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
 
         $this->mfaEnforcementRevoker->revokeAllForUser($user);
 
@@ -146,11 +122,6 @@ class UserObserver
      */
     public function forceDeleted(User $user): void
     {
-        $this->cacheInvalidationService->invalidateUserCaches($user->id);
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/users');
-
-        if ($user->organization_id) {
-            $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
-        }
+        $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
     }
 }

@@ -62,11 +62,7 @@ class ApplicationObserver
     {
         $this->origins->forget();
 
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/applications');
-
-        if ($application->organization_id) {
-            $this->cacheInvalidationService->invalidateOrganizationCaches($application->organization_id);
-        }
+        $this->cacheInvalidationService->invalidateOrganizationCaches($application->organization_id);
 
         ApplicationCreatedEvent::dispatch($application);
     }
@@ -82,19 +78,10 @@ class ApplicationObserver
             $this->clientSync->sync($application);
         }
 
-        $this->cacheInvalidationService->invalidateApplicationCaches(
-            $application->id,
-            $application->organization_id
-        );
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/applications');
+        $this->cacheInvalidationService->invalidateOrganizationCaches($application->organization_id);
 
-        // If organization changed, invalidate both organizations
         if ($application->wasChanged('organization_id')) {
-            if ($application->getOriginal('organization_id')) {
-                $this->cacheInvalidationService->invalidateOrganizationCaches(
-                    $application->getOriginal('organization_id')
-                );
-            }
+            $this->cacheInvalidationService->invalidateOrganizationCaches($application->getOriginal('organization_id'));
         }
 
         ApplicationUpdatedEvent::dispatch($application);
@@ -112,15 +99,7 @@ class ApplicationObserver
     {
         $this->origins->forget();
 
-        $this->cacheInvalidationService->invalidateApplicationCaches(
-            $application->id,
-            $application->organization_id
-        );
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/applications');
-
-        if ($application->organization_id) {
-            $this->cacheInvalidationService->invalidateOrganizationCaches($application->organization_id);
-        }
+        $this->cacheInvalidationService->invalidateOrganizationCaches($application->organization_id);
 
         ApplicationDeletedEvent::dispatch($application);
     }

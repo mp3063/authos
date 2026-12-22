@@ -17,6 +17,8 @@ use Spatie\Permission\PermissionRegistrar;
 
 class UserRoleService
 {
+    public function __construct(private readonly CacheInvalidationService $caches) {}
+
     /**
      * Roles the editor may grant to or revoke from a member of the organization.
      *
@@ -280,6 +282,7 @@ class UserRoleService
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $user->unsetRelation('roles');
+        $this->caches->invalidateOrganizationCaches($user->organization_id);
     }
 
     private function scopeToAssignableRoles(Builder|QueryBuilder $query, User $caller, ?int $organizationId): void

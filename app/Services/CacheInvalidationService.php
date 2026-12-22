@@ -2,104 +2,41 @@
 
 namespace App\Services;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class CacheInvalidationService
 {
+    private const string EVERY_ORGANIZATION = 'all';
+
     /**
-     * Invalidate cache patterns when data changes.
+     * The version of the data this user can see; a cached answer of another version is out of date.
      */
-    public function invalidateUserCaches(int $userId): void
+    public function versionFor(?User $user): string
     {
-        $patterns = [
-            "api_cache:GET:_api_users:*:{$userId}:*",
-            "api_cache:GET:_api_users_{$userId}:*",
-            "api_cache:GET:_api_profile:*:{$userId}:*",
-        ];
+        $scope = $user?->isSuperAdmin() ? self::EVERY_ORGANIZATION : (int) $user?->organization_id;
 
-        $this->invalidateByPatterns($patterns);
-
-        Log::debug('Invalidated user caches', ['user_id' => $userId]);
+        return $scope.':'.Cache::rememberForever(self::versionKey($scope), fn (): string => Str::random(16));
     }
 
     /**
-     * Invalidate organization-related caches.
+     * Drop every cached answer that shows data of the organization, once the change is committed.
      */
-    public function invalidateOrganizationCaches(int $organizationId): void
+    public function invalidateOrganizationCaches(?int $organizationId): void
     {
-        $patterns = [
-            'api_cache:GET:_api_organizations:*',
-            "api_cache:GET:_api_organizations_{$organizationId}:*",
-            "api_cache:GET:_api_organizations_{$organizationId}_*:*",
-        ];
-
-        $this->invalidateByPatterns($patterns);
-        Cache::forget("access_matrix_{$organizationId}");
-
-        Log::debug('Invalidated organization caches', ['organization_id' => $organizationId]);
+        DB::afterCommit(function () use ($organizationId): void {
+            Cache::forget(self::versionKey((int) $organizationId));
+            Cache::forget(self::versionKey(self::EVERY_ORGANIZATION));
+            Cache::forget("access_matrix_{$organizationId}");
+        });
     }
 
-    /**
-     * Invalidate application-related caches.
-     */
-    public function invalidateApplicationCaches(int $applicationId, ?int $organizationId = null): void
+    private static function versionKey(int|string $scope): string
     {
-        $patterns = [
-            'api_cache:GET:_api_applications:*',
-            "api_cache:GET:_api_applications_{$applicationId}:*",
-            "api_cache:GET:_api_applications_{$applicationId}_*:*",
-        ];
-
-        if ($organizationId) {
-            $patterns[] = "api_cache:GET:_api_organizations_{$organizationId}_applications:*";
-        }
-
-        $this->invalidateByPatterns($patterns);
-
-        Log::debug('Invalidated application caches', [
-            'application_id' => $applicationId,
-            'organization_id' => $organizationId,
-        ]);
-    }
-
-    /**
-     * Invalidate all API caches.
-     */
-    public function invalidateAllApiCaches(): void
-    {
-        $pattern = 'api_cache:*';
-        $this->invalidateByPatterns([$pattern]);
-
-        Log::info('Invalidated all API caches');
-    }
-
-    /**
-     * Invalidate specific endpoint caches.
-     */
-    public function invalidateEndpointCaches(string $endpoint): void
-    {
-        $endpoint = str_replace('/', '_', $endpoint);
-        $pattern = "api_cache:GET:{$endpoint}:*";
-
-        $this->invalidateByPatterns([$pattern]);
-
-        Log::debug('Invalidated endpoint caches', ['endpoint' => $endpoint]);
-    }
-
-    /**
-     * Invalidate caches for a specific user's permissions.
-     */
-    public function invalidateUserPermissionCaches(int $userId): void
-    {
-        // When user permissions change, invalidate all their cached responses
-        $patterns = [
-            "api_cache:*:{$userId}:*",
-        ];
-
-        $this->invalidateByPatterns($patterns);
-
-        Log::debug('Invalidated user permission caches', ['user_id' => $userId]);
+        return "api_cache_version:{$scope}";
     }
 
     /**
@@ -157,46 +94,5 @@ class CacheInvalidationService
         Log::info('Cache cleanup requested (handled by Redis TTL)');
 
         return 0; // Redis handles TTL automatically
-    }
-
-    /**
-     * Invalidate caches by patterns.
-     */
-    private function invalidateByPatterns(array $patterns): void
-    {
-        $store = Cache::getStore();
-        $prefix = config('cache.prefix') ? config('cache.prefix').':' : '';
-
-        foreach ($patterns as $pattern) {
-            try {
-                if (method_exists($store, 'keys')) {
-                    $keys = $store->keys($prefix.$pattern);
-
-                    if (! empty($keys)) {
-                        foreach ($keys as $key) {
-                            // Remove prefix for Cache::forget()
-                            $unprefixedKey = $prefix ? str_replace($prefix, '', $key) : $key;
-                            Cache::forget($unprefixedKey);
-                        }
-
-                        Log::debug('Invalidated cache keys', [
-                            'pattern' => $pattern,
-                            'keys_count' => count($keys),
-                        ]);
-                    }
-                } else {
-                    // Fallback for cache stores that don't support key patterns
-                    Log::warning('Cache store does not support pattern invalidation', [
-                        'pattern' => $pattern,
-                        'store' => get_class($store),
-                    ]);
-                }
-            } catch (\Exception $e) {
-                Log::error('Cache invalidation failed', [
-                    'pattern' => $pattern,
-                    'error' => $e->getMessage(),
-                ]);
-            }
-        }
     }
 }
