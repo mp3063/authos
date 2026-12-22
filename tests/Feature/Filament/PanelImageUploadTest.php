@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Filament\Resources\OrganizationBrandingResource\Pages\EditOrganizationBranding;
+use App\Filament\Resources\OrganizationResource\Pages\EditOrganization;
 use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\OrganizationBranding;
@@ -119,6 +120,14 @@ class PanelImageUploadTest extends IntegrationTestCase
     public static function brandingImages(): array
     {
         return ['logo' => ['logo_path'], 'background' => ['login_background_path']];
+    }
+
+    #[Test]
+    public function the_organization_form_has_no_branding_fields_that_are_not_saved(): void
+    {
+        $fields = Livewire::test(EditOrganization::class, ['record' => $this->createOrganization()->getRouteKey()])->instance()->form->getFlatFields(withHidden: true);
+
+        $this->assertSame([], array_filter(array_keys($fields), fn (string $name): bool => str_starts_with($name, 'branding')));
     }
 
     #[Test]

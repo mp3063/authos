@@ -87,7 +87,7 @@ return [
     'branding' => [
         'logo_max_size' => 2048, // KB
         'background_max_size' => 5120, // KB
-        'allowed_extensions' => ['png', 'jpg', 'jpeg', 'svg'],
+        'allowed_extensions' => ['png', 'jpg', 'jpeg'],
     ],
 
     'domains' => [
