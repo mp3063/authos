@@ -12,12 +12,17 @@ use App\Models\Application;
 use App\Models\CustomRole;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\SSOSession;
 use App\Models\User;
 use App\Models\Webhook;
+use App\Services\CacheInvalidationService;
+use App\Services\SSO\SsoSessionManager;
 use App\Services\UserRoleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -174,6 +179,64 @@ class ResponseCacheFreshnessTest extends IntegrationTestCase
 
         $webhook->update(['is_active' => false, 'disabled_at' => now()]);
         $this->read($this->owner, '/api/v1/users')->assertHeader('X-Cache', 'MISS');
+    }
+
+    #[Test]
+    #[DataProvider('userCreators')]
+    public function an_answer_built_between_the_new_user_and_the_role_is_not_kept(string $url, array $data, int $status): void
+    {
+        $during = null;
+        Event::listen('eloquent.created: '.User::class, function () use (&$during): void {
+            $during = app(CacheInvalidationService::class)->versionFor($this->owner);
+        });
+        $placeholders = ['{id}' => (string) $this->owner->organization_id, '{slug}' => $this->owner->organization->slug];
+        $data = array_map(fn (mixed $value) => is_string($value) ? strtr($value, $placeholders) : $value, $data);
+        if (isset($data['file'])) {
+            $data['file'] = UploadedFile::fake()->createWithContent('users.csv', $data['file']);
+        }
+
+        $this->actingAsApiUserWithToken($this->owner)->post(strtr($url, $placeholders), $data, ['Accept' => 'application/json'])->assertStatus($status);
+
+        $this->assertDatabaseHas('users', ['email' => 'new@example.com', 'organization_id' => $this->owner->organization_id]);
+        $this->assertNotNull($during);
+        $this->assertNotSame($during, app(CacheInvalidationService::class)->versionFor($this->owner));
+    }
+
+    /**
+     * @return array<string, array{string, array<string, mixed>, int}>
+     */
+    public static function userCreators(): array
+    {
+        $person = ['name' => 'New', 'email' => 'new@example.com', 'password' => 'Correct-Horse-1', 'password_confirmation' => 'Correct-Horse-1'];
+
+        return [
+            'api' => ['/api/v1/users', [...$person, 'organization_id' => '{id}'], 201],
+            'registration' => ['/api/v1/auth/register', [...$person, 'terms_accepted' => true, 'organization_slug' => '{slug}'], 201],
+            'import' => ['/api/v1/organizations/{id}/bulk/import-users', ['file' => "email,name,password,role\nnew@example.com,New,Correct-Horse-1,User\n"], 201],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('sessionEndings')]
+    public function an_ended_sso_session_leaves_the_count_at_once(string $ending): void
+    {
+        $url = "/api/v1/users/{$this->member->id}";
+        $application = Application::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $session = SSOSession::factory()->create(['user_id' => $this->member->id, 'application_id' => $application->id]);
+        $this->read($this->owner, $url)->assertJsonPath('data.sessions_count', 1);
+        $this->assertRemembered($this->owner, $url);
+
+        $ending === 'all' ? app(SsoSessionManager::class)->revokeUserSessions($this->member->id) : app(SsoSessionManager::class)->revokeSSOSession($session->session_token, $this->member->id);
+
+        $this->read($this->owner, $url)->assertJsonPath('data.sessions_count', 0);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function sessionEndings(): array
+    {
+        return ['all sessions' => ['all'], 'one session' => ['one']];
     }
 
     #[Test]
