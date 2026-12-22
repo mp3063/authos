@@ -97,6 +97,8 @@ class SocialAuthService
         }
 
         if (WebSignIn::isDeactivated($user)) {
+            $this->logAuthentication($user, $provider, false);
+
             return ['inactive' => true];
         }
 
@@ -105,6 +107,8 @@ class SocialAuthService
                 'provider' => $provider,
                 'user_id' => $user->id,
             ]);
+
+            $this->logAuthentication($user, $provider, false);
 
             return ['user' => $user, 'mfa_setup_requires_password' => true];
         }
@@ -459,6 +463,7 @@ class SocialAuthService
             AuthenticationLog::create([
                 'user_id' => $user->id,
                 'event' => $success ? 'social_login_success' : 'social_login_failed',
+                'success' => $success,
                 'ip_address' => request()->ip() ?? '127.0.0.1',
                 'user_agent' => request()->userAgent() ?? 'Unknown',
                 'metadata' => [
