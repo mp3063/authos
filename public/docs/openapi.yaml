@@ -6037,9 +6037,6 @@ paths:
                   -
                     type: object
                     properties:
-                      domain:
-                        type: string
-                        nullable: true
                       description:
                         type: string
                         nullable: true
@@ -6049,13 +6046,8 @@ paths:
                       logo:
                         type: string
                         nullable: true
-                      active_users_count:
-                        type: integer
                       security_settings:
                         type: object
-                      recent_activity:
-                        type: array
-                        items: {}
                       message:
                         type: string
         401:
@@ -6153,9 +6145,6 @@ paths:
                   -
                     type: object
                     properties:
-                      domain:
-                        type: string
-                        nullable: true
                       description:
                         type: string
                         nullable: true
@@ -6165,15 +6154,10 @@ paths:
                       logo:
                         type: string
                         nullable: true
-                      active_users_count:
-                        type: integer
                       security_settings:
                         type: object
                         additionalProperties: true
                         description: 'An empty list when nothing is set'
-                      recent_activity:
-                        type: array
-                        items: {}
                       message:
                         type: string
         401:
@@ -6239,9 +6223,6 @@ paths:
                   -
                     type: object
                     properties:
-                      domain:
-                        type: string
-                        nullable: true
                       description:
                         type: string
                         nullable: true
@@ -6251,13 +6232,8 @@ paths:
                       logo:
                         type: string
                         nullable: true
-                      active_users_count:
-                        type: integer
                       security_settings:
                         type: object
-                      recent_activity:
-                        type: array
-                        items: {}
                       message:
                         type: string
         401:
@@ -9549,7 +9525,7 @@ paths:
               - created_at
               - updated_at
               - last_login_at
-          description: 'last_login_at is the latest sign-in to any application'
+          description: 'last_login_at puts users who never signed in last, in both directions'
         -
           name: role
           in: query
@@ -9570,7 +9546,68 @@ paths:
                       data:
                         type: array
                         items:
-                          $ref: '#/components/schemas/User'
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            email:
+                              type: string
+                              format: email
+                            name:
+                              type: string
+                            is_active:
+                              type: boolean
+                            avatar_url:
+                              type: string
+                              format: uri
+                              nullable: true
+                            email_verified_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            last_login_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                              description: 'Latest successful sign-in; null when the user never signed in'
+                            mfa_enabled:
+                              type: boolean
+                            organization_id:
+                              type: integer
+                            organization:
+                              $ref: '#/components/schemas/Organization'
+                            roles:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  id:
+                                    type: integer
+                                  name:
+                                    type: string
+                                  display_name:
+                                    type: string
+                                  guard_name:
+                                    type: string
+                                  created_at:
+                                    type: string
+                                    format: date-time
+                                    nullable: true
+                                  updated_at:
+                                    type: string
+                                    format: date-time
+                                    nullable: true
+                            permissions:
+                              type: array
+                              items:
+                                type: string
+                              description: 'Permission names from the roles'
+                            created_at:
+                              type: string
+                              format: date-time
+                            updated_at:
+                              type: string
+                              format: date-time
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -11939,6 +11976,8 @@ paths:
       description: |-
         Retrieve detailed information about a specific user
 
+        Only applications of the caller's organization are listed; a super admin sees all.
+
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: userShow
       security:
@@ -12238,6 +12277,8 @@ paths:
       summary: 'Get user applications'
       description: |-
         List applications that the user has access to
+
+        Only applications of the caller's organization are listed; a super admin sees all.
 
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: userApplicationApplications
@@ -14031,7 +14072,7 @@ components:
           description: 'Number of applications in organization'
         users_count:
           type: integer
-          description: 'Number of users with access to organization applications'
+          description: 'Number of members; only in the list and for a single organization'
         created_at:
           type: string
           format: date-time
