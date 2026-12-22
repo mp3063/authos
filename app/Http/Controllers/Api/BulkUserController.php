@@ -162,11 +162,7 @@ class BulkUserController extends BaseController
                 'completed_at' => $job->completed_at?->toIso8601String(),
                 'processing_time' => $job->processing_time,
                 'created_at' => $job->created_at->toIso8601String(),
-                'created_by' => [
-                    'id' => $job->createdBy->id,
-                    'name' => $job->createdBy->name,
-                    'email' => $job->createdBy->email,
-                ],
+                'created_by' => $job->createdBy?->only(['id', 'name', 'email']),
                 'file_url' => $job->getFileUrl(),
                 'error_file_url' => $job->getErrorFileUrl(),
             ],

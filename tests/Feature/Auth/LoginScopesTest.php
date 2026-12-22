@@ -89,6 +89,20 @@ class LoginScopesTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_treats_an_empty_scope_list_the_same_with_and_without_mfa(): void
+    {
+        $organization = $this->createOrganization();
+        $plain = $this->createApiUser(['organization_id' => $organization->id]);
+        $protected = $this->withMfa($this->createApiUser(['organization_id' => $organization->id]));
+
+        $this->login($plain->email, []);
+        $this->verifyMfa($this->challenge($protected, ['scopes' => []]))->assertOk();
+
+        $this->assertSame([['openid']], $plain->tokens()->pluck('scopes')->all());
+        $this->assertSame([['openid']], $protected->tokens()->pluck('scopes')->all());
+    }
+
+    #[Test]
     public function it_reports_the_requested_scopes_with_the_login_attempt(): void
     {
         Event::fake([LoginAttempted::class]);
