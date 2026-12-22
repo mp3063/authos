@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CustomRole;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -340,15 +341,13 @@ class UserRoleService
      */
     public function removeGrantsOfOtherOrganizations(User $user): void
     {
-        $foreignRoleIds = Role::query()->where('organization_id', '!=', $user->organization_id)->select('id');
-
-        foreach (['model_has_roles', 'model_has_permissions'] as $table) {
+        foreach (['role_id' => ['model_has_roles', Role::class], 'permission_id' => ['model_has_permissions', Permission::class]] as $key => [$table, $model]) {
             DB::table($table)
                 ->where('model_type', $user->getMorphClass())
                 ->where('model_id', $user->id)
                 ->where(fn (QueryBuilder $grants) => $grants
                     ->where('organization_id', '!=', $user->organization_id)
-                    ->when($table === 'model_has_roles', fn (QueryBuilder $roles) => $roles->orWhereIn('role_id', $foreignRoleIds)))
+                    ->orWhereIn($key, $model::query()->where('organization_id', '!=', $user->organization_id)->select('id')))
                 ->delete();
         }
 

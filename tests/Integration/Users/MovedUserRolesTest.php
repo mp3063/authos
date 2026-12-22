@@ -2,10 +2,13 @@
 
 namespace Tests\Integration\Users;
 
+use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Models\CustomRole;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\UserRoleService;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
@@ -65,7 +68,8 @@ class MovedUserRolesTest extends IntegrationTestCase
         app(UserRoleService::class)->assignRole($this->member, (string) $newRole->id);
         app(UserRoleService::class)->assignRole($this->member, (string) $superAdminRole->id);
         $this->member->customRoles()->attach($newCustomRole, ['granted_at' => now()]);
-        $this->grantInTeam(null, 'webhooks.read');
+        Permission::create(['name' => 'archive.read', 'guard_name' => 'web']);
+        $this->grantInTeam(null, 'archive.read');
 
         $this->member->update(['organization_id' => $this->owner->organization_id]);
 
@@ -83,6 +87,21 @@ class MovedUserRolesTest extends IntegrationTestCase
         $this->member->update(['organization_id' => $this->owner->organization_id]);
 
         $this->assertDatabaseMissing('model_has_roles', ['model_id' => $this->member->id, 'role_id' => $globalRole->id]);
+    }
+
+    #[Test]
+    public function a_permission_of_the_previous_organization_granted_in_the_panel_does_not_survive_the_move(): void
+    {
+        $own = Permission::create(['name' => 'archive.read', 'guard_name' => 'web', 'organization_id' => $this->previousOwner->organization_id]);
+        $global = Permission::create(['name' => 'archive.update', 'guard_name' => 'web']);
+        $this->actingAs($this->createSuperAdmin());
+        Livewire::test(EditUser::class, ['record' => $this->member->id])->fillForm(['permissions' => [$own->id, $global->id]])->call('save')->assertHasNoFormErrors();
+        $this->assertDatabaseHas('model_has_permissions', ['model_id' => $this->member->id, 'permission_id' => $own->id]);
+
+        $this->member->update(['organization_id' => $this->owner->organization_id]);
+
+        $this->assertDatabaseMissing('model_has_permissions', ['model_id' => $this->member->id, 'permission_id' => $own->id]);
+        $this->assertDatabaseHas('model_has_permissions', ['model_id' => $this->member->id, 'permission_id' => $global->id]);
     }
 
     #[Test]
