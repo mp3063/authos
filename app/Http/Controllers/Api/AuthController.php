@@ -324,9 +324,9 @@ class AuthController extends Controller
                 $tokenId = $token ? $token->id : null;
             }
 
-            if ($tokenId) {
-                $passportToken = Token::find($tokenId);
-                $passportToken?->revoke();
+            $ownToken = $tokenId ? $user->tokens()->find($tokenId) : null;
+            if ($ownToken !== null) {
+                $ownToken->revoke();
 
                 $this->authLogService->logAuthenticationEvent(
                     $user,
