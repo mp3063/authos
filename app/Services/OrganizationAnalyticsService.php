@@ -282,7 +282,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
      */
     public function getOrganizationUsers(Organization $organization, array $filters = []): Collection
     {
-        $query = User::where('users.organization_id', $organization->id)->with([
+        $query = User::where('users.organization_id', $organization->id)->withLastLogin()->with([
             'applications' => function ($query) use ($organization) {
                 $query->where('organization_id', $organization->id)
                     ->withPivot(['last_login_at', 'login_count', 'granted_at']);
