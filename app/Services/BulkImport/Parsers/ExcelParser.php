@@ -3,6 +3,7 @@
 namespace App\Services\BulkImport\Parsers;
 
 use App\Exports\SpreadsheetText;
+use App\Exports\TextValueBinder;
 use App\Services\BulkImport\Contracts\FileParserInterface;
 use Generator;
 use Illuminate\Http\UploadedFile;
@@ -89,12 +90,13 @@ class ExcelParser implements FileParserInterface
 
         $spreadsheet = new Spreadsheet;
         $worksheet = $spreadsheet->getActiveSheet();
+        $binder = new TextValueBinder;
 
         // Write headers
         $headers = array_keys($records[0]);
         $col = 'A';
         foreach ($headers as $header) {
-            $worksheet->setCellValue($col.'1', $header);
+            $worksheet->setCellValue($col.'1', $header, $binder);
             $col++;
         }
 
@@ -109,7 +111,7 @@ class ExcelParser implements FileParserInterface
             $col = 'A';
             foreach ($headers as $header) {
                 $value = SpreadsheetText::escape($record[$header] ?? '');
-                $worksheet->setCellValue($col.$rowNumber, $value);
+                $worksheet->setCellValue($col.$rowNumber, $value, $binder);
                 $col++;
             }
             $rowNumber++;

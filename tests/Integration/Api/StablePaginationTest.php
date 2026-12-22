@@ -3,6 +3,7 @@
 namespace Tests\Integration\Api;
 
 use App\Models\Application;
+use App\Models\AuditExport;
 use App\Models\BulkImportJob;
 use App\Models\CustomDomain;
 use App\Models\CustomRole;
@@ -11,6 +12,9 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
+use App\Repositories\ApplicationRepository;
+use App\Repositories\OrganizationRepository;
+use App\Repositories\UserRepository;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -25,6 +29,7 @@ class StablePaginationTest extends IntegrationTestCase
     {
         return [
             'applications' => ['applications', '/api/v1/applications'],
+            'audit exports' => ['audit_exports', '/api/v1/enterprise/audit/exports'],
             'bulk jobs' => ['bulk_import_jobs', '/api/v1/bulk/imports'],
             'custom roles' => ['custom_roles', '/api/v1/organizations/{organization}/custom-roles'],
             'domains' => ['custom_domains', '/api/v1/enterprise/domains'],
@@ -50,6 +55,7 @@ class StablePaginationTest extends IntegrationTestCase
         $owned = ['organization_id' => $organization->id];
         $applications = Application::factory()->count(3)->create($owned);
         $applications->each(fn (Application $application) => $application->users()->attach($admin->id, ['granted_at' => now()]));
+        AuditExport::factory()->count(3)->create($owned + ['user_id' => $admin->id]);
         BulkImportJob::factory()->count(3)->create($owned + ['created_by' => $admin->id]);
         CustomRole::factory()->count(3)->create($owned);
         CustomDomain::factory()->count(3)->create($owned);
@@ -78,5 +84,23 @@ class StablePaginationTest extends IntegrationTestCase
         $this->assertCount(2, $ordered);
         $this->assertGreaterThanOrEqual(3, count($ids));
         $this->assertSame($ids, array_values(array_unique($ids)));
+    }
+
+    #[Test]
+    public function repository_pages_end_their_order_with_the_key(): void
+    {
+        $organization = $this->createOrganization();
+        User::factory()->create(['organization_id' => $organization->id]);
+        Application::factory()->create(['organization_id' => $organization->id]);
+        DB::enableQueryLog();
+
+        app(UserRepository::class)->paginate();
+        app(UserRepository::class)->getOrganizationUsers($organization);
+        app(ApplicationRepository::class)->getOrganizationApplications($organization);
+        app(OrganizationRepository::class)->getWithUserCounts();
+
+        $paged = preg_grep('/ limit \d+ offset \d+$/', array_column(DB::getQueryLog(), 'query'));
+        $this->assertCount(4, $paged);
+        $this->assertCount(4, preg_grep('/order by [^()]*"id" (asc|desc) limit/', $paged));
     }
 }

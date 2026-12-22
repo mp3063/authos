@@ -59,7 +59,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SecurityHeaders::class,
-            RejectNullCharacters::class,
             NormalizeEmailInput::class,
             EndStaleWebSessions::class,
         ]);
@@ -68,7 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // API middleware setup for Passport OAuth
 
-        $middleware->prepend(ApplicationCorsOrigins::class);
+        $middleware->prepend([ApplicationCorsOrigins::class, HandleCors::class, RejectNullCharacters::class]);
 
         $middleware->web(append: [
             HandleCors::class,
@@ -79,14 +78,12 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             SetPermissionContext::class,
             SanitizeApiResponse::class,
-            RejectNullCharacters::class,
             NormalizeEmailInput::class,
             RestrictMfaSetupTokens::class,
             RejectInactiveApiUsers::class,
         ]);
 
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EndStaleWebSessions::class);
-        $middleware->prependToPriorityList(EndStaleWebSessions::class, RejectNullCharacters::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, SetPermissionContext::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RestrictMfaSetupTokens::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RejectInactiveApiUsers::class);

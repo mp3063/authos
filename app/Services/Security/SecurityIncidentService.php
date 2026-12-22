@@ -21,6 +21,7 @@ class SecurityIncidentService
             'ip_address' => $data['ip_address'],
             'user_agent' => $data['user_agent'] ?? null,
             'user_id' => $data['user_id'] ?? null,
+            'organization_id' => User::withTrashed()->whereKey($data['user_id'] ?? null)->value('organization_id'),
             'endpoint' => $data['endpoint'] ?? null,
             'description' => $data['description'],
             'metadata' => $data['metadata'] ?? null,

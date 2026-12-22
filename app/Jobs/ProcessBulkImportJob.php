@@ -50,6 +50,13 @@ class ProcessBulkImportJob implements ShouldQueue
     {
         Log::info("Starting bulk import job {$this->importJob->id}");
 
+        $creator = $this->importJob->createdBy;
+        if (! $creator instanceof User || $creator->isDeactivated()) {
+            $this->importJob->markAsFailed('The user who started this import no longer has access.');
+
+            return;
+        }
+
         try {
             // Mark as processing
             $this->importJob->markAsProcessing();

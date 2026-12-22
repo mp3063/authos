@@ -219,11 +219,8 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
     {
         $dateRange = $this->calculateDateRange($period, 'UTC');
 
-        // Get all security incidents for users in this organization (using direct organization_id)
-        $userIds = User::where('organization_id', $organization->id)->pluck('id');
-
-        $incidents = SecurityIncident::whereIn('user_id', $userIds)
-            ->orWhereNull('user_id') // Include incidents not tied to specific users
+        $incidents = SecurityIncident::query()
+            ->forOrganization($organization->id)
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->get();
 

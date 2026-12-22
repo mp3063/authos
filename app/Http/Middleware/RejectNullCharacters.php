@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 class RejectNullCharacters
 {
@@ -17,6 +18,10 @@ class RejectNullCharacters
         $field = $this->offendingField($request->query->all()) ?? $this->offendingField($request->input());
 
         if ($field !== null) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                throw new BadRequestHttpException('Null characters are not allowed.');
+            }
+
             throw ValidationException::withMessages([$field => 'Null characters are not allowed.']);
         }
 
