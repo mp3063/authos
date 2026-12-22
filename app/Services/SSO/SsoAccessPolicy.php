@@ -56,6 +56,13 @@ class SsoAccessPolicy
         return $this->hostMatchesAny($host, $allowedDomains);
     }
 
+    public function accessibleApplication(User $user, string $clientId): ?Application
+    {
+        $application = Application::query()->where('passport_client_id', $clientId)->where('is_active', true)->first();
+
+        return $application !== null && $this->userCanAccessApplication($user, $application) ? $application : null;
+    }
+
     public function userCanAccessApplication(User $user, Application $application): bool
     {
         // Check if user belongs to the same organization

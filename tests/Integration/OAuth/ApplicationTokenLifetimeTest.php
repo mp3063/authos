@@ -47,6 +47,7 @@ class ApplicationTokenLifetimeTest extends IntegrationTestCase
             'organization_id' => $application->organization_id,
             'password' => Hash::make('secret-password'),
         ]);
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
 
         $this->postJson('/oauth/token', [
             'grant_type' => 'password',

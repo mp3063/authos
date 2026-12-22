@@ -4,6 +4,7 @@ namespace Tests\Integration\Security;
 
 use App\Filament\Resources\UserResource\Pages\ViewUser;
 use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
+use App\Models\Application;
 use App\Models\Organization;
 use App\Models\SSOSession;
 use App\Models\User;
@@ -11,7 +12,6 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
-use Laravel\Passport\Client;
 use Laravel\Passport\Token;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -19,20 +19,16 @@ use Tests\Integration\IntegrationTestCase;
 
 class MfaEnforcementRevocationTest extends IntegrationTestCase
 {
-    private Client $passwordClient;
-
-    protected function setUp(): void
+    private function applicationFor(User $user): Application
     {
-        parent::setUp();
-
-        $this->passwordClient = Client::create([
-            'name' => 'Password Grant Client',
-            'secret' => 'password-client-secret',
-            'redirect' => '',
-            'personal_access_client' => false,
-            'password_client' => true,
-            'revoked' => false,
+        $application = Application::factory()->create([
+            'organization_id' => $user->organization_id,
+            'allowed_grant_types' => ['password', 'refresh_token'],
+            'client_secret' => 'password-client-secret',
         ]);
+        $user->applications()->attach($application->id, ['granted_at' => now()]);
+
+        return $application;
     }
 
     private function organization(mixed $requireMfa): Organization
@@ -67,9 +63,10 @@ class MfaEnforcementRevocationTest extends IntegrationTestCase
      */
     private function credentialsFor(User $user): array
     {
+        $application = $this->applicationFor($user);
         $response = $this->postJson('/oauth/token', [
             'grant_type' => 'password',
-            'client_id' => $this->passwordClient->id,
+            'client_id' => $application->client_id,
             'client_secret' => 'password-client-secret',
             'username' => $user->email,
             'password' => 'password123',
@@ -80,17 +77,17 @@ class MfaEnforcementRevocationTest extends IntegrationTestCase
         return [
             'refresh_token' => $response->json('refresh_token'),
             'personal' => $user->createToken('personal')->token,
-            'session' => SSOSession::factory()->create(['user_id' => $user->id]),
+            'session' => SSOSession::factory()->create(['user_id' => $user->id, 'application_id' => $application->id]),
         ];
     }
 
-    private function refreshWith(string $refreshToken): TestResponse
+    private function refreshWith(array $credentials): TestResponse
     {
         return $this->postJson('/oauth/token', [
             'grant_type' => 'refresh_token',
-            'client_id' => $this->passwordClient->id,
+            'client_id' => $credentials['session']->application->client_id,
             'client_secret' => 'password-client-secret',
-            'refresh_token' => $refreshToken,
+            'refresh_token' => $credentials['refresh_token'],
             'scope' => '',
         ]);
     }
@@ -100,7 +97,7 @@ class MfaEnforcementRevocationTest extends IntegrationTestCase
         $this->assertSame(0, DB::table('oauth_access_tokens')->where('user_id', $user->id)->where('revoked', false)->count());
         $this->assertTrue($credentials['personal']->fresh()->revoked);
         $this->assertNotNull($credentials['session']->fresh()->logged_out_at);
-        $this->refreshWith($credentials['refresh_token'])->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
+        $this->refreshWith($credentials)->assertStatus(400)->assertJson(['error' => 'invalid_grant']);
     }
 
     private function assertKept(User $user, array $credentials): void
@@ -108,7 +105,7 @@ class MfaEnforcementRevocationTest extends IntegrationTestCase
         $this->assertSame(2, DB::table('oauth_access_tokens')->where('user_id', $user->id)->where('revoked', false)->count());
         $this->assertFalse($credentials['personal']->fresh()->revoked);
         $this->assertNull($credentials['session']->fresh()->logged_out_at);
-        $this->refreshWith($credentials['refresh_token'])->assertOk();
+        $this->refreshWith($credentials)->assertOk();
     }
 
     #[Test]
@@ -177,6 +174,7 @@ class MfaEnforcementRevocationTest extends IntegrationTestCase
         $stayer = $this->memberOf($open);
         $stayerCredentials = $this->credentialsFor($stayer);
         $mover->load('organization');
+        $moverCredentials['session']->application->update(['organization_id' => $required->id]);
         $enrolledCredentials['session']->application->update(['organization_id' => $required->id]);
 
         $mover->update(['organization_id' => $required->id]);

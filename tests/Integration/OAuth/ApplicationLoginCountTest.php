@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserApplication;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -82,6 +83,59 @@ class ApplicationLoginCountTest extends IntegrationTestCase
         $this->postJson('/oauth/token', [...$input, 'password' => 'password'])->assertOk();
         $this->assertLogins(1, '2026-12-01 08:30:00');
         $this->assertSame(1, $this->user->authenticationLogs()->where('event', 'login_success')->count());
+    }
+
+    #[Test]
+    #[DataProvider('refusals')]
+    public function the_password_grant_refuses_a_user_who_may_not_use_the_application(string $case): void
+    {
+        Client::findOrFail($this->application->client_id)->forceFill(['grant_types' => ['password', 'refresh_token']])->save();
+        match ($case) {
+            'no access' => $this->user->applications()->detach($this->application->id),
+            'moved away' => $this->user->update(['organization_id' => $this->createOrganization()->id]),
+            'inactive application' => $this->application->update(['is_active' => false]),
+        };
+
+        $this->postJson('/oauth/token', [
+            'grant_type' => 'password',
+            'client_id' => $this->application->client_id,
+            'client_secret' => 'test-secret-123',
+            'username' => $this->user->email,
+            'password' => 'password',
+            'scope' => 'openid',
+        ])->assertClientError();
+
+        $this->assertDatabaseMissing('oauth_access_tokens', ['user_id' => $this->user->id]);
+        $this->assertDatabaseMissing('authentication_logs', ['user_id' => $this->user->id, 'event' => 'login_success']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function refusals(): array
+    {
+        return ['no access' => ['no access'], 'moved away' => ['moved away'], 'inactive application' => ['inactive application']];
+    }
+
+    #[Test]
+    public function a_consent_screen_opened_before_the_access_ended_gives_no_code(): void
+    {
+        $response = $this->actingAs($this->user, 'web')->get('/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $this->application->client_id,
+            'redirect_uri' => self::REDIRECT_URI,
+            'scope' => 'openid',
+            'state' => 'state',
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', 'verifier', true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ]))->assertOk();
+        $this->assertSame(1, preg_match('/name="auth_token" value="([^"]+)"/', (string) $response->getContent(), $matches));
+        $this->user->update(['organization_id' => $this->createOrganization()->id]);
+
+        $response = $this->post('/oauth/authorize', ['state' => 'state', 'client_id' => $this->application->client_id, 'auth_token' => $matches[1], 'approve' => '1']);
+
+        $this->assertStringContainsString('error=access_denied', (string) $response->headers->get('Location'));
+        $this->assertDatabaseMissing('oauth_auth_codes', ['user_id' => $this->user->id]);
     }
 
     #[Test]

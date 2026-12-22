@@ -4,12 +4,16 @@ namespace App\OAuth;
 
 use App\Models\User;
 use App\Models\UserApplication;
+use App\Services\SSO\SsoAccessPolicy;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 use Laravel\Passport\Passport;
 use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
+use League\OAuth2\Server\Exception\OAuthServerException;
 
 class OidcAuthCodeRepository extends AuthCodeRepository
 {
+    public function __construct(private readonly SsoAccessPolicy $accessPolicy) {}
+
     public function isAuthCodeRevoked(string $codeId): bool
     {
         return Passport::authCode()->newQuery()
@@ -21,10 +25,17 @@ class OidcAuthCodeRepository extends AuthCodeRepository
 
     public function persistNewAuthCode(AuthCodeEntityInterface $authCodeEntity): void
     {
+        $user = User::find($authCodeEntity->getUserIdentifier());
+        $application = $user === null ? null : $this->accessPolicy->accessibleApplication($user, $authCodeEntity->getClient()->getIdentifier());
+
+        if ($application === null) {
+            throw OAuthServerException::accessDenied(redirectUri: $authCodeEntity->getRedirectUri());
+        }
+
         parent::persistNewAuthCode($authCodeEntity);
 
         if (! $this->isSilentRenewal()) {
-            UserApplication::recordClientLogin((int) $authCodeEntity->getUserIdentifier(), $authCodeEntity->getClient()->getIdentifier());
+            UserApplication::recordLogin($user->id, $application->id);
         }
 
         $attributes = request()->attributes;
