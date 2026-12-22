@@ -22,13 +22,16 @@ class ReadEndpointsTest extends IntegrationTestCase
     #[Test]
     public function it_lists_the_permissions_for_custom_roles(): void
     {
-        $this->assertNotEmpty($this->getJson('/api/v1/config/permissions')->assertOk()->json('data'));
+        $data = $this->getJson('/api/v1/config/permissions')->assertOk()->json('data');
+
+        $this->assertContains('users.read', $data['permissions']);
+        $this->assertContains('users.read', $data['categories']['User Management']);
     }
 
     #[Test]
     public function it_lists_the_report_types(): void
     {
-        $this->assertNotEmpty($this->getJson('/api/v1/config/report-types')->assertOk()->json('data'));
+        $this->assertSame(['user_activity', 'application_usage', 'security_audit'], array_keys($this->getJson('/api/v1/config/report-types')->assertOk()->json('data')));
     }
 
     #[Test]

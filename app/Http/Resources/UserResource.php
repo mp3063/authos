@@ -5,6 +5,8 @@ namespace App\Http\Resources;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Override;
 
 /**
@@ -46,5 +48,12 @@ class UserResource extends JsonResource
                 $this->applications_count
             ),
         ];
+    }
+
+    private function avatarUrl(): ?string
+    {
+        return $this->avatar === null || Str::startsWith($this->avatar, ['http://', 'https://'])
+            ? $this->avatar
+            : Storage::disk('public')->url($this->avatar);
     }
 }

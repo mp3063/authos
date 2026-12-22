@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLastLogin;
 use App\Models\Concerns\HasSocialLogin;
 use App\Models\Concerns\InteractsWithOrganizationRoles;
 use App\Models\Concerns\ResolvesOrganizationPermissions;
@@ -21,8 +22,6 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Laravel\Passport\HasApiTokens;
 use Override;
 use SensitiveParameter;
@@ -33,6 +32,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use BelongsToOrganization;
     use HasApiTokens;
     use HasFactory;
+    use HasLastLogin;
     use HasRoles;
     use HasSocialLogin;
     use InteractsWithOrganizationRoles;
@@ -336,23 +336,5 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
                 ->whereNull('roles.organization_id')
                 ->where('roles.name', 'Super Admin')
                 ->select('model_has_roles.model_id')));
-    }
-
-    public function avatarUrl(): ?string
-    {
-        return $this->avatar === null || Str::startsWith($this->avatar, ['http://', 'https://'])
-            ? $this->avatar
-            : Storage::disk('public')->url($this->avatar);
-    }
-
-    /**
-     * The latest sign-in to any application
-     *
-     * @param  Builder<User>  $query
-     * @return Builder<User>
-     */
-    public function scopeWithLastLogin(Builder $query): Builder
-    {
-        return $query->withMax('applications as last_login_at', 'user_applications.last_login_at');
     }
 }
