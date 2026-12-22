@@ -80,7 +80,10 @@ class UsersRelationManager extends RelationManager
             ->headerActions([
                 AttachAction::make()->using(fn (User $record): bool => app(UserRoleService::class)->assignRole($record, (string) $this->getOwnerRecord()->getKey()))->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                     ->preloadRecordSelect()
-                    ->recordSelectOptionsQuery(fn (Builder $query) => static::scopeToOrganization($query)),
+                    ->recordSelectOptionsQuery(fn (Builder $query) => static::scopeToOrganization($query)->when(
+                        $this->getOwnerRecord()->getAttribute('organization_id'),
+                        fn (Builder $users, int $organizationId) => $users->where('users.organization_id', $organizationId),
+                    )),
             ])
             ->recordActions([
                 DetachAction::make()->after($dropCachedAnswers)->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord())),

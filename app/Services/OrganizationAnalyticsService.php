@@ -37,12 +37,12 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
         $authLogs = AuthenticationLog::whereIn('user_id', $userIds)
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']]);
 
-        $successfulLogins = $authLogs->clone()->where('event', 'login_success')->count();
-        $failedLogins = $authLogs->clone()->where('event', 'login_failed')->count();
+        $successfulLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
+        $failedLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->count();
         $totalLogins = $successfulLogins + $failedLogins;
 
         $uniqueUsersLoggedIn = $authLogs->clone()
-            ->where('event', 'login_success')
+            ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->distinct('user_id')
             ->count('user_id');
 
@@ -62,8 +62,8 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
     {
         $authLogs = $this->getAuthLogQuery($applicationIds, $dateRange);
 
-        $totalLogins = $authLogs->clone()->where('event', 'login_success')->count();
-        $uniqueUsers = $authLogs->clone()->where('event', 'login_success')->distinct('user_id')->count('user_id');
+        $totalLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
+        $uniqueUsers = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->distinct('user_id')->count('user_id');
 
         return [
             'total_users' => $uniqueUsers,
@@ -104,7 +104,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
         // Get active users (logged in within the period)
         $activeUsers = User::where('organization_id', $organization->id)
             ->whereHas('authenticationLogs', function ($query) use ($dateRange) {
-                $query->where('event', 'login_success')
+                $query->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                     ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']]);
             })
             ->count();
@@ -160,7 +160,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
         $authLogs = $this->getAuthLogQuery($applicationIds, $dateRange);
 
         return $authLogs->clone()
-            ->where('event', 'login_success')
+            ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->select(
                 DB::raw(
                     config('database.default') === 'sqlite' ?
@@ -401,8 +401,8 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
         $applicationIds = $organization->applications()->pluck('id');
         $authLogs = $this->getAuthLogQuery($applicationIds, $dateRange);
 
-        $successfulLogins = $authLogs->clone()->where('event', 'login_success')->count();
-        $failedLogins = $authLogs->clone()->where('event', 'login_failed')->count();
+        $successfulLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
+        $failedLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->count();
         $totalLogins = $successfulLogins + $failedLogins;
 
         return [
@@ -468,7 +468,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
 
         $trends = AuthenticationLog::whereIn('user_id', $userIds)
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
-            ->where('event', 'login_success')
+            ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
             ->groupBy('date')
             ->orderBy('date')

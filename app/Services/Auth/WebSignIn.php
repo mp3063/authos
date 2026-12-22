@@ -21,7 +21,10 @@ class WebSignIn
 
     public const int MFA_SETUP_MINUTES = 10;
 
-    public function signIn(Request $request, User $user, bool $remember): bool
+    /**
+     * @param  array<string, mixed>  $logContext
+     */
+    public function signIn(Request $request, User $user, bool $remember, array $logContext = []): bool
     {
         if (self::isDeactivated($user)) {
             return false;
@@ -31,7 +34,7 @@ class WebSignIn
         $request->session()->regenerate();
         $request->session()->put('auth_time', now()->timestamp);
 
-        $this->passwordLogin->completeSuccessfulLogin($request, $user, null, []);
+        $this->passwordLogin->completeSuccessfulLogin($request, $user, null, [], $logContext);
 
         return true;
     }

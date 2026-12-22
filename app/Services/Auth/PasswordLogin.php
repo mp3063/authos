@@ -61,8 +61,9 @@ class PasswordLogin
 
     /**
      * @param  array<int, string>  $scopes
+     * @param  array<string, mixed>  $logContext
      */
-    public function completeSuccessfulLogin(Request $request, User $user, ?string $clientId, array $scopes): void
+    public function completeSuccessfulLogin(Request $request, User $user, ?string $clientId, array $scopes, array $logContext = []): void
     {
         LoginSuccessful::dispatch(
             $user,
@@ -75,7 +76,7 @@ class PasswordLogin
 
         AuthLoginEvent::dispatch($user, $request->ip());
 
-        $this->authLogService->logAuthenticationEvent($user, 'login_success', ['client_id' => $clientId], $request);
+        $this->authLogService->logAuthenticationEvent($user, 'login_success', ['client_id' => $clientId, ...$logContext], $request);
     }
 
     /**

@@ -41,19 +41,23 @@ class UserManagementService extends BaseService implements UserManagementService
             'email_verified_at' => now(), // Admin-created users are verified by default
         ];
 
-        $user = User::create($data);
+        $user = DB::transaction(function () use ($data, $organization, $userData, $roleId): User {
+            $user = User::create($data);
 
-        // Set permissions team context for the organization
-        $user->setPermissionsTeamId($organization->id);
-        $this->permissionRegistrar->setPermissionsTeamId($organization->id);
+            // Set permissions team context for the organization
+            $user->setPermissionsTeamId($organization->id);
+            $this->permissionRegistrar->setPermissionsTeamId($organization->id);
 
-        // Assign roles if provided
-        // Guard is handled by User model's getDefaultGuardName() method
-        if (! empty($userData['roles'])) {
-            $user->syncRoles($userData['roles']);
-        } elseif ($roleId) {
-            $user->assignRole($roleId);
-        }
+            // Assign roles if provided
+            // Guard is handled by User model's getDefaultGuardName() method
+            if (! empty($userData['roles'])) {
+                $user->syncRoles($userData['roles']);
+            } elseif ($roleId) {
+                $user->assignRole($roleId);
+            }
+
+            return $user;
+        });
 
         // Log user creation event
         if (request()) {

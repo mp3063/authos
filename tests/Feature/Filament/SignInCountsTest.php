@@ -6,6 +6,7 @@ use App\Filament\Resources\AuthenticationLogResource\Pages\ListAuthenticationLog
 use App\Filament\Widgets\AuthStatsOverview;
 use App\Filament\Widgets\LoginActivityChart;
 use App\Filament\Widgets\OrganizationOverviewWidget;
+use App\Filament\Widgets\UserActivityWidget;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Models\User;
@@ -52,6 +53,24 @@ class SignInCountsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function the_overview_counts_all_members_and_only_members(): void
+    {
+        $this->admin->update(['mfa_methods' => null]);
+        $guest = User::factory()->create(['organization_id' => $this->createOrganization()->id]);
+        $guest->applications()->attach(Application::factory()->create(['organization_id' => $this->admin->organization_id]), ['granted_at' => now()]);
+        $this->member->update(['mfa_methods' => ['totp']]);
+        AuthenticationLog::factory()->create(['user_id' => $this->member->id, 'event' => 'login_success', 'created_at' => now()->subDays(2)]);
+        $this->actingAs($this->admin);
+
+        $stats = collect($this->protectedResult(OrganizationOverviewWidget::class, 'getStats'))->keyBy(fn ($stat) => $stat->getLabel());
+
+        $this->assertSame(2, $stats['Total Users']->getValue());
+        $this->assertSame('1 active in last 30 days', $stats['Total Users']->getDescription());
+        $this->assertSame([0, 0, 0, 0, 1, 0, 0], $stats['Total Users']->getChart());
+        $this->assertSame('50%', $stats['MFA Adoption']->getValue());
+    }
+
+    #[Test]
     #[DataProvider('events')]
     public function every_kind_of_sign_in_counts_everywhere(string $event, int $successful, int $failed): void
     {
@@ -65,6 +84,10 @@ class SignInCountsTest extends IntegrationTestCase
         foreach (['successful_logins' => $successful, 'failed_attempts' => $failed] as $tab => $expected) {
             Livewire::test(ListAuthenticationLogs::class)->set('activeTab', $tab)->{$expected ? 'assertCanSeeTableRecords' : 'assertCanNotSeeTableRecords'}([$log]);
         }
+
+        $details = Livewire::test(UserActivityWidget::class)->mountTableAction('view_details', $log);
+        $failed ? $details->assertMountedActionModalSee('Security Alert') : $details->assertMountedActionModalDontSee('Security Alert');
+        $this->assertSame($failed ? 'danger' : ($successful ? 'success' : 'info'), $log->getEventBadgeColor());
 
         $mfaTab = Livewire::test(ListAuthenticationLogs::class)->set('activeTab', 'mfa_events');
         $event === 'mfa_verification_failed' ? $mfaTab->assertCanSeeTableRecords([$log]) : $mfaTab->assertCanNotSeeTableRecords([$log]);
@@ -85,6 +108,8 @@ class SignInCountsTest extends IntegrationTestCase
             'wrong password' => ['login_failed', 0, 1],
             'wrong mfa code' => ['mfa_verification_failed', 0, 1],
             'failed social account' => ['social_login_failed', 0, 1],
+            'deactivated account' => ['login_blocked', 0, 1],
+            'no panel access' => ['panel_access_denied', 0, 1],
             'failed sso' => ['sso_login_failed', 0, 1],
             'no sign-in' => ['logout', 0, 0],
         ];

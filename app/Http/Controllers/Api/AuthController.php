@@ -20,6 +20,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Passport\Token;
@@ -64,46 +65,50 @@ class AuthController extends Controller
             }
         }
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'organization_id' => $organizationId,
-            'profile' => $validated['profile'] ?? [],
-            'email_verified_at' => null, // Will be verified later
-        ]);
-
-        // Record GDPR consent: terms_accepted is a required validation rule above,
-        // so reaching this point means the user agreed.
-        if ($organizationId !== null) {
-            app(ConsentTrackingService::class)->recordConsent(
-                $user,
-                UserConsent::TYPE_TERMS,
-                (string) ($validated['terms_version'] ?? config('compliance.terms_version', 'v1.0')),
-                $request->ip(),
-            );
-        }
-
-        // Assign default user role for API guard
-        // We must find the role directly and attach it because getDefaultGuardName()
-        // returns 'web' during registration (user not authenticated yet)
-        //
-        // Note: Spatie teams feature is enabled with organization_id as team_foreign_key
-        // We need to find the organization-specific role and attach it with proper context
-        $userRole = Role::where('name', 'User')
-            ->where('guard_name', 'api')
-            ->where('organization_id', $organizationId)
-            ->first();
-
-        if ($userRole) {
-            // Set the team context before attaching the role
-            $user->setPermissionsTeamId($organizationId);
-
-            // Attach the role with organization context in pivot
-            $user->roles()->syncWithoutDetaching([
-                $userRole->id => ['organization_id' => $organizationId],
+        $user = DB::transaction(function () use ($request, $validated, $organizationId): User {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'organization_id' => $organizationId,
+                'profile' => $validated['profile'] ?? [],
+                'email_verified_at' => null, // Will be verified later
             ]);
-        }
+
+            // Record GDPR consent: terms_accepted is a required validation rule above,
+            // so reaching this point means the user agreed.
+            if ($organizationId !== null) {
+                app(ConsentTrackingService::class)->recordConsent(
+                    $user,
+                    UserConsent::TYPE_TERMS,
+                    (string) ($validated['terms_version'] ?? config('compliance.terms_version', 'v1.0')),
+                    $request->ip(),
+                );
+            }
+
+            // Assign default user role for API guard
+            // We must find the role directly and attach it because getDefaultGuardName()
+            // returns 'web' during registration (user not authenticated yet)
+            //
+            // Note: Spatie teams feature is enabled with organization_id as team_foreign_key
+            // We need to find the organization-specific role and attach it with proper context
+            $userRole = Role::where('name', 'User')
+                ->where('guard_name', 'api')
+                ->where('organization_id', $organizationId)
+                ->first();
+
+            if ($userRole) {
+                // Set the team context before attaching the role
+                $user->setPermissionsTeamId($organizationId);
+
+                // Attach the role with organization context in pivot
+                $user->roles()->syncWithoutDetaching([
+                    $userRole->id => ['organization_id' => $organizationId],
+                ]);
+            }
+
+            return $user;
+        });
 
         // Log registration event
         $this->authLogService->logAuthenticationEvent(

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\HasSessionLifecycle;
 use App\Models\Concerns\HasSessionTokens;
+use App\Services\CacheInvalidationService;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -66,6 +67,12 @@ class SSOSession extends Model
             }
             if (empty($session->last_activity_at)) {
                 $session->last_activity_at = now();
+            }
+        });
+
+        static::updated(function (SSOSession $session): void {
+            if ($session->wasChanged('logged_out_at')) {
+                app(CacheInvalidationService::class)->invalidateOrganizationCaches($session->user()->value('organization_id'));
             }
         });
     }

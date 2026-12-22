@@ -325,6 +325,10 @@ class SocialAuthController extends BaseController
 
             $user = $resolution->user;
 
+            if ($user !== null && ($user->requiresMfa() || ! $user->canAccessPanel(Filament::getPanel('admin')))) {
+                $this->socialAuthService->logAuthentication($user, $provider, false);
+            }
+
             if ($user?->requiresMfa()) {
                 return $this->refusePanelLogin(
                     'Sign in with your email, password and authenticator code.',
@@ -432,6 +436,8 @@ class SocialAuthController extends BaseController
         }
 
         if (WebSignIn::isDeactivated($user)) {
+            $this->socialAuthService->logAuthentication($user, $provider, false);
+
             return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
         }
 
@@ -449,11 +455,9 @@ class SocialAuthController extends BaseController
             return redirect()->route('login.mfa');
         }
 
-        if (! $this->webSignIn->signIn($request, $user, false)) {
+        if (! $this->webSignIn->signIn($request, $user, false, ['provider' => $provider])) {
             return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
         }
-
-        $this->socialAuthService->logAuthentication($user, $provider, true);
 
         return redirect()->intended();
     }

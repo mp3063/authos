@@ -302,9 +302,9 @@ class ApplicationController extends BaseController
         $baseQuery = AuthenticationLog::where('application_id', $application->id)
             ->where('created_at', '>=', $startDate);
 
-        $successfulLogins = (clone $baseQuery)->where('event', 'login_success')->count();
-        $failedLogins = (clone $baseQuery)->where('event', 'login_failed')->count();
-        $uniqueUsers = (clone $baseQuery)->distinct('user_id')->count('user_id');
+        $successfulLogins = (clone $baseQuery)->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
+        $failedLogins = (clone $baseQuery)->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->count();
+        $uniqueUsers = (clone $baseQuery)->whereNotIn('event', AuthenticationLog::FAILED_SIGN_INS)->distinct('user_id')->count('user_id');
 
         return response()->json([
             'data' => [

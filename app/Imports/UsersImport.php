@@ -13,6 +13,7 @@ use App\Services\UserRoleService;
 use Exception;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
@@ -63,7 +64,7 @@ class UsersImport implements ToCollection, WithHeadingRow
     {
         foreach ($rows as $row) {
             try {
-                $this->processRow($row);
+                DB::transaction(fn () => $this->processRow($row));
             } catch (Exception $e) {
                 report($e);
 

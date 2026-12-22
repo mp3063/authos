@@ -161,7 +161,7 @@ class ApplicationAnalyticsTest extends IntegrationTestCase
                     'active_tokens' => 2,
                     'successful_logins' => 3,
                     'failed_logins' => 1,
-                    'unique_active_users' => 3, // All 3 users had login attempts
+                    'unique_active_users' => 2,
                 ],
             ]);
 

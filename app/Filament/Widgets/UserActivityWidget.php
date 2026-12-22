@@ -185,7 +185,7 @@ class UserActivityWidget extends BaseWidget
                     'login_success' => 'Login',
                     'logout' => 'Logout',
                     'login_failed' => 'Failed Login',
-                    'failed_mfa' => 'Failed MFA',
+                    'mfa_verification_failed' => 'Failed MFA',
                     'password_reset' => 'Password Reset',
                     'suspicious_activity' => 'Suspicious Activity',
                 ])
@@ -224,18 +224,17 @@ class UserActivityWidget extends BaseWidget
         $score = 0;
 
         // Event-based scoring
-        switch ($record->event) {
-            case 'login_failed':
-            case 'failed_mfa':
+        switch (true) {
+            case in_array($record->event, AuthenticationLog::FAILED_SIGN_INS, true):
                 $score += 50;
                 break;
-            case 'suspicious_activity':
+            case $record->event === 'suspicious_activity':
                 $score += 80;
                 break;
-            case 'password_reset':
+            case $record->event === 'password_reset':
                 $score += 30;
                 break;
-            case 'login_success':
+            case in_array($record->event, AuthenticationLog::SUCCESSFUL_SIGN_INS, true):
                 // Check for unusual patterns
                 if ($this->isUnusualLogin($record)) {
                     $score += 40;
@@ -272,7 +271,7 @@ class UserActivityWidget extends BaseWidget
         // Check if this is the user's first login from this IP in the last 30 days
         $previousLogins = AuthenticationLog::where('user_id', $record->user_id)
             ->where('ip_address', $record->ip_address)
-            ->where('event', 'login_success')
+            ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->where('created_at', '>=', now()->subDays(30))
             ->where('id', '!=', $record->id)
             ->count();

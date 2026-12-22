@@ -235,7 +235,7 @@ class ProfileController extends BaseController
                 'password_changed_at' => $user->password_changed_at,
                 'active_sessions' => $user->tokens()->where('expires_at', '>', now())->count(),
                 'recent_logins' => AuthenticationLog::where('user_id', $user->id)
-                    ->where('event', 'login_success')
+                    ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                     ->orderBy('created_at', 'desc')
                     ->limit(5)
                     ->get()
