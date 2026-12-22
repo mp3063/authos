@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\UserManagementService;
 use App\Services\UserRoleService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
@@ -166,9 +167,13 @@ class UserController extends BaseController
     /**
      * Display the specified user
      */
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
-        $user = $this->findUserWithOrgScope($id, 'view')->load(['roles.permissions', 'organization', 'applications', 'ssoSessions']);
+        $user = $this->findUserWithOrgScope($id, 'view')->load([
+            'roles.permissions',
+            'organization',
+            'applications' => fn (BelongsToMany $applications) => $this->orgScoped($applications->getQuery(), $request->user()),
+        ]);
 
         return $this->successResponse($this->userManagementService->formatUserResponse($user, true));
     }

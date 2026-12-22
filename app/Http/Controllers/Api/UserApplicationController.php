@@ -37,6 +37,7 @@ class UserApplicationController extends BaseController
         $query = $user->applications()
             ->withPivot(['permissions', 'granted_at', 'granted_by', 'last_login_at', 'login_count'])
             ->orderBy('applications.id');
+        $this->orgScoped($query->getQuery(), $currentUser);
 
         // Apply permission filter if provided
         if ($request->has('permission')) {

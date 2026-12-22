@@ -336,9 +336,7 @@ class UserManagementService extends BaseService implements UserManagementService
             $data['applications_count'] = $user->relationLoaded('applications')
                 ? $user->applications->count()
                 : $user->applications()->count();
-            $data['sessions_count'] = $user->relationLoaded('ssoSessions')
-                ? $user->ssoSessions->where('is_active', true)->count()
-                : $user->ssoSessions()->active()->count();
+            $data['sessions_count'] = $user->ssoSessions()->active()->count();
 
             if ($user->relationLoaded('applications')) {
                 $data['applications'] = $user->applications->map(function ($app) {
