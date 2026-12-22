@@ -2,8 +2,10 @@
 
 namespace Tests\Integration\Security;
 
+use App\Models\FailedLoginAttempt;
 use App\Models\SecurityIncident;
 use App\Models\User;
+use App\Services\Security\IntrusionDetectionService;
 use App\Services\Security\SecurityIncidentService;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -27,6 +29,34 @@ class IncidentOrganizationTest extends IntegrationTestCase
     {
         $this->assertNull($this->incident(null)->organization_id);
         $this->assertNull($this->incident(User::factory()->create(['organization_id' => null])->id)->organization_id);
+    }
+
+    #[Test]
+    public function repeated_failed_sign_ins_belong_to_the_organization_of_the_account(): void
+    {
+        $organization = $this->createOrganization();
+        $member = User::factory()->create(['organization_id' => $organization->id]);
+
+        foreach ([0, 0, 0, 6, 6] as $minutesWaitedForTheLockout) {
+            $this->travel($minutesWaitedForTheLockout)->minutes();
+            $this->postJson('/api/v1/auth/login', ['email' => strtoupper($member->email), 'password' => 'wrong-password'])->assertUnauthorized();
+        }
+
+        $incident = SecurityIncident::where('type', 'brute_force')->firstOrFail();
+        $this->assertSame([$member->id, $organization->id], [$incident->user_id, $incident->organization_id]);
+    }
+
+    #[Test]
+    public function an_attack_from_one_address_on_many_accounts_belongs_to_nobody(): void
+    {
+        $member = User::factory()->create(['organization_id' => $this->createOrganization()->id]);
+        FailedLoginAttempt::factory()->count(10)->create(['ip_address' => '203.0.113.7', 'attempted_at' => now()]);
+
+        $this->assertTrue(app(IntrusionDetectionService::class)->detectBruteForce($member->email, '203.0.113.7'));
+
+        $incident = SecurityIncident::where('type', 'brute_force')->sole();
+        $this->assertNull($incident->user_id);
+        $this->assertNull($incident->organization_id);
     }
 
     #[Test]

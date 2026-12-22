@@ -50,6 +50,7 @@ class IntrusionDetectionService
                 'type' => 'brute_force',
                 'severity' => $emailAttempts >= $emailThreshold * 2 ? 'critical' : 'high',
                 'ip_address' => $ipAddress,
+                'user_id' => $emailAttempts >= $emailThreshold ? User::withTrashed()->forEmail($email)->value('id') : null,
                 'endpoint' => '/api/auth/login',
                 'description' => "Brute force attack detected: {$emailAttempts} attempts on email, {$ipAttempts} attempts from IP",
                 'metadata' => [
