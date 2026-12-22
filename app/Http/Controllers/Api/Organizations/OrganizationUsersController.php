@@ -78,9 +78,7 @@ class OrganizationUsersController extends BaseController
         // Support both filter[role] and role= query parameter
         $roleFilter = $filters['role'] ?? $request->get('role');
         if ($roleFilter) {
-            $query->whereHas('roles', function ($roleQuery) use ($roleFilter) {
-                $roleQuery->where('name', $roleFilter);
-            });
+            $query->withRoleInOrganization($roleFilter, $organization->id);
         }
 
         $sort = $request->get('sort', 'created_at');

@@ -6621,7 +6621,7 @@ paths:
         - Organizations
       summary: 'Export organization users'
       description: |-
-        Export user data for an organization in various formats
+        Export user data for an organization in various formats. The json format is a list of objects with id, name, email, created_at, last_login_at, mfa_enabled and is_active, plus roles, custom_roles and applications as lists of names when they are included.
 
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: bulkDataExportUsers
