@@ -5,6 +5,7 @@ namespace Tests\Integration\Security;
 use App\Models\User;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
 
 class NullCharacterInputTest extends IntegrationTestCase
@@ -16,6 +17,7 @@ class NullCharacterInputTest extends IntegrationTestCase
     {
         return [
             'value' => [['name' => "Ann\0a"], 'name'],
+            'end of a value' => [['name' => "Ann\0"], 'name'],
             'nested value' => [['profile' => ['bio' => "a\0b"]], 'profile.bio'],
             'nested key' => [['profile' => ["b\0io" => 'text']], 'profile'],
         ];
@@ -62,10 +64,27 @@ class NullCharacterInputTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_a_null_character_at_the_hosted_sign_in(): void
     {
-        $this->from('/login')
-            ->post('/login', ['email' => "ann\0@example.com", 'password' => 'Password123!'])
-            ->assertRedirect('/login')
-            ->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => "ann\0@example.com", 'password' => 'Password123!'])->assertBadRequest();
+    }
+
+    #[Test]
+    #[TestWith(['/login?x=a%00b'])]
+    #[TestWith(['/admin/login?x=a%00b'])]
+    public function it_never_redirects_a_page_with_a_null_character_in_its_url(string $url): void
+    {
+        $this->get($url)->assertBadRequest();
+        $this->get($url)->assertBadRequest();
+    }
+
+    #[Test]
+    public function it_lets_an_allowed_origin_read_the_refusal(): void
+    {
+        config(['cors.allowed_origins' => ['https://app.example.com']]);
+
+        $this->withHeader('Origin', 'https://app.example.com')
+            ->postJson('/api/v1/auth/login', ['email' => 'ann@example.com', 'password' => "pass\0word"])
+            ->assertUnprocessable()
+            ->assertHeader('Access-Control-Allow-Origin', 'https://app.example.com');
     }
 
     #[Test]
