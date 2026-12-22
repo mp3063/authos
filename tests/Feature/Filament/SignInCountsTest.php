@@ -52,6 +52,24 @@ class SignInCountsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function the_overview_counts_all_members_and_only_members(): void
+    {
+        $this->admin->update(['mfa_methods' => null]);
+        $guest = User::factory()->create(['organization_id' => $this->createOrganization()->id]);
+        $guest->applications()->attach(Application::factory()->create(['organization_id' => $this->admin->organization_id]), ['granted_at' => now()]);
+        $this->member->update(['mfa_methods' => ['totp']]);
+        AuthenticationLog::factory()->create(['user_id' => $this->member->id, 'event' => 'login_success', 'created_at' => now()->subDays(2)]);
+        $this->actingAs($this->admin);
+
+        $stats = collect($this->protectedResult(OrganizationOverviewWidget::class, 'getStats'))->keyBy(fn ($stat) => $stat->getLabel());
+
+        $this->assertSame(2, $stats['Total Users']->getValue());
+        $this->assertSame('1 active in last 30 days', $stats['Total Users']->getDescription());
+        $this->assertSame([0, 0, 0, 0, 1, 0, 0], $stats['Total Users']->getChart());
+        $this->assertSame('50%', $stats['MFA Adoption']->getValue());
+    }
+
+    #[Test]
     #[DataProvider('events')]
     public function every_kind_of_sign_in_counts_everywhere(string $event, int $successful, int $failed): void
     {

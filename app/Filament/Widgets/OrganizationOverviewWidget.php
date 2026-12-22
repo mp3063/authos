@@ -37,15 +37,11 @@ class OrganizationOverviewWidget extends BaseWidget
         $cacheKey = "org_overview_stats_{$organizationId}";
 
         $counts = Cache::remember($cacheKey, 300, function () use ($organizationId) {
-            // Get organization users (users who have access to any app in this org)
-            $totalUsers = User::whereHas('applications', function ($query) use ($organizationId) {
-                $query->where('organization_id', $organizationId);
-            })->count();
+            // Get organization users
+            $totalUsers = User::where('organization_id', $organizationId)->count();
 
             // Get active users (logged in within last 30 days)
-            $activeUsers = User::whereHas('applications', function ($query) use ($organizationId) {
-                $query->where('organization_id', $organizationId);
-            })->whereHas('authenticationLogs', function ($query) {
+            $activeUsers = User::where('organization_id', $organizationId)->whereHas('authenticationLogs', function ($query) {
                 $query->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                     ->where('created_at', '>=', now()->subDays(30));
             })->count();
@@ -63,27 +59,26 @@ class OrganizationOverviewWidget extends BaseWidget
 
             // Get today's activities
             $todayLogins = $this->signInsOf($organizationId)->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
-                ->whereDate('created_at', today())
+                ->where('created_at', '>=', today())
                 ->count();
 
             // Get failed login attempts today
             $todayFailedLogins = $this->signInsOf($organizationId)->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
-                ->whereDate('created_at', today())
+                ->where('created_at', '>=', today())
                 ->count();
 
             // MFA adoption rate
-            $mfaEnabledUsers = User::whereHas('applications', function ($query) use ($organizationId) {
-                $query->where('organization_id', $organizationId);
-            })->whereNotNull('mfa_methods')->count();
+            $mfaEnabledUsers = User::where('organization_id', $organizationId)->whereNotNull('mfa_methods')->count();
 
             $mfaRate = $totalUsers > 0 ? round(($mfaEnabledUsers / $totalUsers) * 100, 1) : 0;
 
             // Get last 7 days login trend for chart
             $loginTrend = [];
             for ($i = 6; $i >= 0; $i--) {
-                $date = now()->subDays($i);
+                $date = today()->subDays($i);
                 $count = $this->signInsOf($organizationId)->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
-                    ->whereDate('created_at', $date)
+                    ->where('created_at', '>=', $date)
+                    ->where('created_at', '<', $date->copy()->addDay())
                     ->count();
                 $loginTrend[] = $count;
             }
