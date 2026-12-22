@@ -332,7 +332,16 @@
                     "name": "Unlink Social Account",
                     "request": {
                         "method": "DELETE",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"provider\": \"google\"\n}"
+                        },
                         "url": {
                             "raw": "{{baseUrl}}/v1/auth/social/unlink",
                             "host": [
@@ -1846,7 +1855,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"My Web Application\",\n    \"description\": \"Production web application\",\n    \"redirect_uris\": [\n        \"https://myapp.com/callback\"\n    ],\n    \"scopes\": [\n        \"openid\",\n        \"profile\",\n        \"email\"\n    ],\n    \"allowed_grant_types\": [\n        \"authorization_code\",\n        \"refresh_token\"\n    ]\n}"
+                            "raw": "{\n    \"organization_id\": \"{{organizationId}}\",\n    \"name\": \"My Web Application\",\n    \"description\": \"Production web application\",\n    \"redirect_uris\": [\n        \"https://myapp.com/callback\"\n    ],\n    \"scopes\": [\n        \"openid\",\n        \"profile\",\n        \"email\"\n    ],\n    \"allowed_grant_types\": [\n        \"authorization_code\",\n        \"refresh_token\"\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/applications",

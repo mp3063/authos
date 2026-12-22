@@ -129,15 +129,15 @@ paths:
         200:
           description: 'Consent screen (HTML)'
         302:
-          description: 'Redirect to the login page, to the client with `code` and `state`, or to MFA setup'
+          description: 'Redirect to the login page, to the client with `code` and `state` or with `error` (such as invalid_scope), or to MFA setup'
         400:
-          description: 'Invalid request, scope or redirect URI'
+          description: 'Invalid request, such as a missing client_id or an unsupported response_type'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/OAuthError'
         401:
-          description: 'Unknown client'
+          description: 'Unknown or inactive client, or a redirect URI that is not registered'
           content:
             application/json:
               schema:
@@ -172,7 +172,7 @@ paths:
         302:
           description: 'Redirect to the client with an authorization `code`'
         403:
-          description: 'The user may not use this application (HTML)'
+          description: 'The auth_token does not match the one from the consent screen (HTML)'
     delete:
       tags:
         - 'OAuth 2.0 / OpenID Connect'
@@ -201,7 +201,7 @@ paths:
         302:
           description: 'Redirect to the client with `error=access_denied`'
         403:
-          description: 'The user may not use this application (HTML)'
+          description: 'The auth_token does not match the one from the consent screen (HTML)'
   /oauth/token:
     post:
       tags:
@@ -396,6 +396,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         429:
           $ref: '#/components/responses/TooManyRequests'
+        503:
+          description: Unhealthy
   /api/health/liveness:
     get:
       tags:
@@ -458,6 +460,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         429:
           $ref: '#/components/responses/TooManyRequests'
+        503:
+          description: Unhealthy
   /api/version:
     get:
       tags:
@@ -1414,7 +1418,7 @@ paths:
         200:
           $ref: '#/components/responses/Success'
         400:
-          description: 'Neither totp_code nor backup_code was sent'
+          description: 'None of totp_code, backup_code or recovery_code was sent'
           content:
             application/json:
               schema:
@@ -1426,7 +1430,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/OAuthError'
         403:
-          description: 'The account is locked, blocked or deactivated'
+          description: 'The account is locked or deactivated, or the IP address is blocked'
           content:
             application/json:
               schema:
@@ -1613,6 +1617,16 @@ paths:
       security:
         -
           bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token_id:
+                  type: string
+                  description: 'One of your own tokens; by default the token of this request'
       responses:
         200:
           description: 'Token revoked successfully'
@@ -1707,6 +1721,16 @@ paths:
       security:
         -
           bearerAuth: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                provider:
+                  type: string
+                  description: 'Defaults to the provider stored on the user'
       responses:
         200:
           description: 'Social account unlinked successfully'
@@ -1785,8 +1809,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        404:
-          $ref: '#/components/responses/NotFound'
         429:
           $ref: '#/components/responses/TooManyRequests'
   '/api/v1/auth/social/{provider}/callback':
@@ -1892,17 +1914,15 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/OAuthError'
         403:
           $ref: '#/components/responses/MfaSetupRequired'
-        404:
-          $ref: '#/components/responses/NotFound'
         409:
           description: 'The email address belongs to another account'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/OAuthError'
         429:
           $ref: '#/components/responses/TooManyRequests'
   /api/v1/auth/user:
@@ -3514,17 +3534,15 @@ paths:
                   message:
                     type: string
         400:
-          description: 'The invitation could not be accepted'
+          description: 'Unknown, expired or already used invitation, or it is for another email address or organization'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/OAuthError'
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
           $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
   '/api/v1/invitations/{token}/decline':
     post:
       tags:
@@ -3553,13 +3571,11 @@ paths:
         200:
           $ref: '#/components/responses/Success'
         400:
-          description: 'The invitation could not be declined'
+          description: 'Unknown, expired or already processed invitation'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        404:
-          $ref: '#/components/responses/NotFound'
         422:
           $ref: '#/components/responses/ValidationFailed'
   /api/v1/mfa/backup-codes/regenerate:
@@ -6731,7 +6747,7 @@ paths:
                   invitation:
                     $ref: '#/components/schemas/Invitation'
         400:
-          description: 'The invitation could not be sent again'
+          description: 'Unknown invitation, or it was already accepted'
           content:
             application/json:
               schema:
@@ -8488,17 +8504,15 @@ paths:
         200:
           $ref: '#/components/responses/Success'
         400:
-          description: 'This consent cannot be withdrawn'
+          description: 'Unknown consent type; use terms, privacy, marketing or data_processing'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/OAuthError'
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
           $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
         429:
           $ref: '#/components/responses/TooManyRequests'
   /api/v1/profile/data-requests:
@@ -8731,11 +8745,11 @@ paths:
         202:
           $ref: '#/components/responses/MfaRequired'
         400:
-          description: 'The code or state is invalid or expired'
+          description: 'The state is invalid or expired, or the identity provider did not confirm the user'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/OAuthError'
         403:
           $ref: '#/components/responses/MfaSetupRequired'
         422:
@@ -9039,7 +9053,7 @@ paths:
         200:
           $ref: '#/components/responses/Success'
         400:
-          description: 'Invalid or expired session token'
+          description: 'Unknown session token'
           content:
             application/json:
               schema:
@@ -9157,7 +9171,7 @@ paths:
         202:
           $ref: '#/components/responses/MfaRequired'
         400:
-          description: 'Unknown identity provider, or an invalid SAML response'
+          description: 'Unknown identity provider, IdP-initiated sign-in not enabled, or an invalid SAML response'
           content:
             application/json:
               schema:
@@ -9204,7 +9218,7 @@ paths:
         202:
           $ref: '#/components/responses/MfaRequired'
         400:
-          description: 'Invalid SAML response'
+          description: 'No pending sign-in for this RelayState, or an invalid SAML response'
           content:
             application/json:
               schema:
@@ -9486,8 +9500,6 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         403:
           $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
         429:
           $ref: '#/components/responses/TooManyRequests'
   '/api/v1/sso/sessions/{session_token}/refresh':
@@ -9520,8 +9532,6 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         403:
           $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
         429:
           $ref: '#/components/responses/TooManyRequests'
   '/api/v1/sso/sessions/{session_token}/validate':
@@ -9549,13 +9559,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/OAuthError'
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
           $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
         429:
           $ref: '#/components/responses/TooManyRequests'
   /api/v1/sso/validate:
@@ -9610,6 +9618,11 @@ paths:
         -
           bearerAuth: []
       parameters:
+        -
+          name: 'filter[is_active]'
+          in: query
+          schema:
+            type: boolean
         -
           name: mfa_enabled
           in: query
@@ -10336,7 +10349,7 @@ paths:
                   type: boolean
                 user_ids:
                   type: array
-                  description: 'Required when bulk is true'
+                  description: 'With bulk: the users who get access, instead of the user in the path. Without it, bulk is ignored.'
                   items:
                     type: integer
               required:
