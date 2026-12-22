@@ -54,9 +54,8 @@ class ProcessBulkImportJob implements ShouldQueue
             return;
         }
 
-        $creator = $this->importJob->createdBy;
-        if (! $creator instanceof User || $creator->isDeactivated()) {
-            $this->importJob->markAsFailed('The user who started this import no longer has access.');
+        if (! $this->importJob->creatorMayRun()) {
+            $this->importJob->markAsFailed('The user who started this import may no longer import users.');
 
             return;
         }

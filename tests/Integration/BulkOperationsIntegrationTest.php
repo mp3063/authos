@@ -37,6 +37,7 @@ class BulkOperationsIntegrationTest extends TestCase
             ->for($this->organization)
             ->create([
                 'type' => 'users',
+                'created_by' => $this->createSuperAdmin()->id,
                 'total_records' => count($records),
                 'records' => $records,
             ]);
@@ -82,6 +83,7 @@ class BulkOperationsIntegrationTest extends TestCase
                 ->for($this->organization)
                 ->create([
                     'type' => 'users',
+                    'created_by' => $this->createSuperAdmin()->id,
                     'total_records' => count($records),
                     'records' => $records,
                 ]);
@@ -126,6 +128,7 @@ class BulkOperationsIntegrationTest extends TestCase
             ->for($this->organization)
             ->create([
                 'type' => 'users',
+                'created_by' => $this->createSuperAdmin()->id,
                 'total_records' => count($records),
                 'records' => $records,
             ]);
@@ -155,6 +158,7 @@ class BulkOperationsIntegrationTest extends TestCase
             ->for($this->organization)
             ->create([
                 'type' => 'users',
+                'created_by' => $this->createSuperAdmin()->id,
                 'total_records' => count($records),
                 'records' => $records,
                 'processed_records' => 100, // Simulate partial processing
@@ -186,6 +190,7 @@ class BulkOperationsIntegrationTest extends TestCase
             ->for($this->organization)
             ->create([
                 'type' => 'users',
+                'created_by' => $this->createSuperAdmin()->id,
                 'total_records' => count($records),
                 'records' => $records,
             ]);

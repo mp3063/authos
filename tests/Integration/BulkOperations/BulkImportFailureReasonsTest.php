@@ -99,6 +99,7 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
         Storage::put('imports/users.csv', "email,name,password\n".implode("\n", array_map(fn (string $email): string => "{$email},Imported User,Password123!", $emails)));
         $job = BulkImportJob::factory()->create([
             'organization_id' => $this->organization->id,
+            'created_by' => $this->createSuperAdmin()->id,
             'type' => 'import',
             'file_format' => 'csv',
             'file_path' => 'imports/users.csv',

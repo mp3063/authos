@@ -128,6 +128,13 @@ class BulkImportService
         return false;
     }
 
+    public function retryDenial(BulkImportJob $job): ?string
+    {
+        return $job->type === BulkImportJob::TYPE_IMPORT && ! $job->creatorMayRun()
+            ? 'The user who started this import may no longer import users. Upload the file again.'
+            : null;
+    }
+
     /**
      * Retry a failed import job
      */
@@ -141,6 +148,7 @@ class BulkImportService
         $job->update([
             'status' => BulkImportJob::STATUS_PENDING,
             'processed_records' => 0,
+            'successful_records' => 0,
             'failed_records' => 0,
             'errors' => null,
             'started_at' => null,

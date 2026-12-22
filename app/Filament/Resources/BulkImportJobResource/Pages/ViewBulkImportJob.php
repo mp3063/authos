@@ -27,25 +27,10 @@ class ViewBulkImportJob extends ViewRecord
                 ->color('info')
                 ->requiresConfirmation()
                 ->modalHeading('Retry Job')
-                ->modalDescription('Are you sure you want to retry this failed job? The status will be reset to pending.')
+                ->modalDescription('Are you sure you want to retry this failed job? It starts again from the first row.')
                 ->visible(fn (BulkImportJob $record) => $record->hasFailed())
                 ->action(function (BulkImportJob $record) {
-                    $record->update([
-                        'status' => BulkImportJob::STATUS_PENDING,
-                        'processed_records' => 0,
-                        'successful_records' => 0,
-                        'failed_records' => 0,
-                        'errors' => null,
-                        'started_at' => null,
-                        'completed_at' => null,
-                        'processing_time' => null,
-                    ]);
-
-                    Notification::make()
-                        ->title('Job queued for retry')
-                        ->body("Job #{$record->id} has been reset to pending.")
-                        ->success()
-                        ->send();
+                    BulkImportJobResource::retryJob($record);
 
                     $this->refreshFormData([
                         'status',

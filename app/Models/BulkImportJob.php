@@ -94,6 +94,13 @@ class BulkImportJob extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function creatorMayRun(): bool
+    {
+        $creator = $this->createdBy;
+
+        return $creator instanceof User && ! $creator->isDeactivated() && $creator->can('update', $this);
+    }
+
     public function isCancelledInDatabase(): bool
     {
         return self::whereKey($this->getKey())->value('status') === self::STATUS_CANCELLED;

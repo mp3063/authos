@@ -7,6 +7,7 @@ use App\Filament\Resources\BulkImportJobResource\Pages\ViewBulkImportJob;
 use App\Filament\Resources\MigrationJobResource\Pages\ListMigrationJobs;
 use App\Filament\Resources\MigrationJobResource\Pages\ViewMigrationJob;
 use App\Jobs\ProcessAuth0MigrationJob;
+use App\Jobs\ProcessBulkImportJob;
 use App\Models\AuthenticationLog;
 use App\Models\BulkImportJob;
 use App\Models\MigrationJob;
@@ -87,17 +88,43 @@ class OperationsActionAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function an_admin_can_retry_and_cancel_bulk_import_jobs(): void
     {
+        Queue::fake();
         $this->actingAsRole('Organization Admin');
-        $failed = BulkImportJob::factory()->failed()->create(['organization_id' => $this->organization->id]);
+        [$first, $second] = BulkImportJob::factory()->failed()->count(2)->create([
+            'type' => BulkImportJob::TYPE_IMPORT,
+            'organization_id' => $this->organization->id,
+            'created_by' => auth()->id(),
+        ]);
         $running = BulkImportJob::factory()->processing()->create(['organization_id' => $this->organization->id]);
 
         Livewire::test(ListBulkImportJobs::class)
-            ->assertTableActionVisible('retry', $failed)
-            ->callTableAction('retry', $failed)
+            ->assertTableActionVisible('retry', $first)
+            ->callTableAction('retry', $first)
             ->callTableAction('cancel', $running);
+        Livewire::test(ViewBulkImportJob::class, ['record' => $second->getRouteKey()])->callAction('retry');
 
-        $this->assertSame(BulkImportJob::STATUS_PENDING, $failed->fresh()->status);
+        Queue::assertPushedTimes(ProcessBulkImportJob::class, 2);
+        $this->assertSame(BulkImportJob::STATUS_PENDING, $first->fresh()->status);
+        $this->assertSame(BulkImportJob::STATUS_PENDING, $second->fresh()->status);
         $this->assertSame(BulkImportJob::STATUS_CANCELLED, $running->fresh()->status);
+    }
+
+    #[Test]
+    public function the_panel_does_not_retry_the_import_of_a_departed_creator(): void
+    {
+        Queue::fake();
+        $this->actingAsRole('Organization Admin');
+        $failed = BulkImportJob::factory()->failed()->create([
+            'type' => BulkImportJob::TYPE_IMPORT,
+            'organization_id' => $this->organization->id,
+            'created_by' => User::factory()->create(['organization_id' => $this->organization->id, 'is_active' => false])->id,
+        ]);
+
+        Livewire::test(ListBulkImportJobs::class)->callTableAction('retry', $failed)->assertNotified('Job not retried');
+        Livewire::test(ViewBulkImportJob::class, ['record' => $failed->getRouteKey()])->callAction('retry')->assertNotified('Job not retried');
+
+        Queue::assertNothingPushed();
+        $this->assertSame(BulkImportJob::STATUS_FAILED, $failed->fresh()->status);
     }
 
     #[Test]

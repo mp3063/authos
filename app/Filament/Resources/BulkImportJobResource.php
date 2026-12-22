@@ -8,6 +8,7 @@ use App\Filament\Resources\BulkImportJobResource\Pages\ViewBulkImportJob;
 use App\Models\BulkImportJob;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\BulkImport\BulkImportService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -202,26 +203,9 @@ class BulkImportJobResource extends Resource
                 ->color('info')
                 ->requiresConfirmation()
                 ->modalHeading('Retry Job')
-                ->modalDescription('Are you sure you want to retry this failed job? The status will be reset to pending.')
+                ->modalDescription('Are you sure you want to retry this failed job? It starts again from the first row.')
                 ->visible(fn (BulkImportJob $record): bool => $record->hasFailed())
-                ->action(function (BulkImportJob $record) {
-                    $record->update([
-                        'status' => BulkImportJob::STATUS_PENDING,
-                        'processed_records' => 0,
-                        'successful_records' => 0,
-                        'failed_records' => 0,
-                        'errors' => null,
-                        'started_at' => null,
-                        'completed_at' => null,
-                        'processing_time' => null,
-                    ]);
-
-                    Notification::make()
-                        ->title('Job queued for retry')
-                        ->body("Job #{$record->id} has been reset to pending.")
-                        ->success()
-                        ->send();
-                }),
+                ->action(fn (BulkImportJob $record) => static::retryJob($record)),
 
             Action::make('cancel')
                 ->authorize('update')
@@ -242,6 +226,26 @@ class BulkImportJobResource extends Resource
                         ->send();
                 }),
         ];
+    }
+
+    public static function retryJob(BulkImportJob $record): void
+    {
+        $service = app(BulkImportService::class);
+        $denial = $service->retryDenial($record);
+
+        if ($denial !== null) {
+            Notification::make()->title('Job not retried')->body($denial)->warning()->send();
+
+            return;
+        }
+
+        $service->retry($record);
+
+        Notification::make()
+            ->title('Job queued for retry')
+            ->body("Job #{$record->id} has been queued again.")
+            ->success()
+            ->send();
     }
 
     public static function getPages(): array

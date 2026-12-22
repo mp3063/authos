@@ -33,6 +33,7 @@ class ProcessBulkImportJobTest extends TestCase
         $this->organization = Organization::factory()->create();
         $this->importJob = BulkImportJob::factory()->create([
             'organization_id' => $this->organization->id,
+            'created_by' => $this->createSuperAdmin()->id,
             'type' => 'import',
             'file_format' => 'csv',
             'status' => BulkImportJob::STATUS_PENDING,
