@@ -470,7 +470,7 @@ class OrganizationReportingService
      */
     public function purgeExpiredReports(bool $dryRun = false): int
     {
-        $expired = OldFiles::in(Storage::disk(), 'reports', '/_report_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/', now()->subDay());
+        $expired = OldFiles::matching(Storage::disk(), 'reports', '/_report_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/', now()->subDay());
 
         return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::delete($path)));
     }

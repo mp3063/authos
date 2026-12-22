@@ -37,7 +37,7 @@ curl -X POST http://authos.test/api/v1/bulk/users/import \
 
 **Parameters:**
 - `file` (required): File to import (max 10MB)
-- `format` (required): File format (csv, json, xlsx)
+- `format` (optional): File format (csv, json, xlsx, xls; default: the extension of the file)
 - `update_existing` (optional): Update the name of existing users of your organization; password and roles stay (default: false)
 - `skip_invalid` (optional): Skip invalid records (default: true)
 - `send_invitations` (optional): Send email invitations (default: false)

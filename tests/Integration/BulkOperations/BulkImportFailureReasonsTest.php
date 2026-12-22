@@ -54,6 +54,8 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
 
         $this->assertSame([['The role does not exist']], array_column($job->fresh()->errors, 'errors'));
         $this->assertStringNotContainsString('Shifted-Secret', (string) Storage::get($job->fresh()->error_file_path));
+        $job->fresh()->forgetRejectedRows();
+        $this->assertStringNotContainsString('Shifted-Secret', (string) json_encode($job->fresh()->errors));
     }
 
     #[Test]

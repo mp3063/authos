@@ -112,7 +112,7 @@ class BulkUserDataService
      */
     public function purgeExpiredExports(bool $dryRun = false): int
     {
-        $expired = OldFiles::in(Storage::disk(), 'exports', '/\/users_export_.+_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.(csv|xlsx|json)$/', now()->subDay());
+        $expired = OldFiles::matching(Storage::disk(), 'exports', '/\/users_export_.+_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.(csv|xlsx|json)$/', now()->subDay());
 
         return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::delete($path)));
     }

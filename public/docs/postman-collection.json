@@ -5799,7 +5799,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"format\": \"csv\",\n    \"organization_id\": {{organizationId}},\n    \"active_only\": true\n}"
+                            "raw": "{\n    \"format\": \"csv\",\n    \"organization_id\": \"{{organizationId}}\",\n    \"active_only\": true\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/bulk/users/export",

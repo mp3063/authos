@@ -55,7 +55,7 @@ class PurgeOrphanedExports extends Command
     private function orphans(FilesystemAdapter $disk, CarbonInterface $cutoff): array
     {
         return collect(['imports', 'exports'])
-            ->flatMap(fn (string $directory): array => OldFiles::in($disk, $directory, self::OWN_NAMES, $cutoff))
+            ->flatMap(fn (string $directory): array => OldFiles::matching($disk, $directory, self::OWN_NAMES, $cutoff))
             ->chunk(500)
             ->flatMap(fn (Collection $paths): Collection => $paths->diff([
                 ...BulkImportJob::query()->whereIn('file_path', $paths)->pluck('file_path'),

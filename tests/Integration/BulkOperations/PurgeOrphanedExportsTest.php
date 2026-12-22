@@ -7,6 +7,9 @@ use App\Models\BulkImportJob;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\DirectoryListing;
+use League\Flysystem\FileAttributes;
+use League\Flysystem\FilesystemOperator;
 use League\Flysystem\UnableToRetrieveMetadata;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
@@ -115,6 +118,22 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
         $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 9 files')->assertSuccessful();
 
         $this->assertEqualsCanonicalizing(self::UNKNOWN, $disk->allFiles());
+    }
+
+    #[Test]
+    public function it_keeps_a_file_whose_age_the_listing_does_not_give(): void
+    {
+        $driver = Mockery::mock(FilesystemOperator::class);
+        $driver->shouldReceive('listContents')->andReturnUsing(
+            fn (string $directory): DirectoryListing => new DirectoryListing($directory === 'imports' ? [new FileAttributes('imports/abc.csv')] : []),
+        );
+        $disk = Mockery::mock(Storage::disk('local'))->makePartial();
+        $disk->shouldReceive('getDriver')->andReturn($driver);
+        Storage::set('local', $disk);
+
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 0 files')->assertSuccessful();
+
+        $disk->assertExists('imports/abc.csv');
     }
 
     #[Test]

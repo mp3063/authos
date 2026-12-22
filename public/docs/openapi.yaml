@@ -1901,7 +1901,12 @@ paths:
             type: integer
       responses:
         200:
-          $ref: '#/components/responses/Success'
+          description: 'File download'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
         400:
           description: 'Not an export job, or the export is not completed yet'
           content:
@@ -2070,7 +2075,12 @@ paths:
             type: integer
       responses:
         200:
-          $ref: '#/components/responses/Success'
+          description: 'File download'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -2228,6 +2238,7 @@ paths:
                   description: 'Types: csv,json,xlsx,xls; max 10240 KB'
                 format:
                   type: string
+                  description: 'Default: the extension of the uploaded file'
                   enum:
                     - csv
                     - json
@@ -2241,7 +2252,6 @@ paths:
                   type: boolean
               required:
                 - file
-                - format
       responses:
         201:
           $ref: '#/components/responses/Created'

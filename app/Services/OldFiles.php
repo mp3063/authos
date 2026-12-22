@@ -11,7 +11,7 @@ class OldFiles
     /**
      * @return array<int, string>
      */
-    public static function in(FilesystemAdapter $disk, string $directory, string $pattern, CarbonInterface $cutoff): array
+    public static function matching(FilesystemAdapter $disk, string $directory, string $pattern, CarbonInterface $cutoff): array
     {
         return $disk->getDriver()->listContents($directory)
             ->filter(fn (StorageAttributes $file): bool => $file->isFile()
