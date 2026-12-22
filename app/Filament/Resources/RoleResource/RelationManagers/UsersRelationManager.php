@@ -3,6 +3,9 @@
 namespace App\Filament\Resources\RoleResource\RelationManagers;
 
 use App\Filament\Concerns\ScopesToOrganization;
+use App\Models\User;
+use App\Services\CacheInvalidationService;
+use App\Services\UserRoleService;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -41,6 +44,8 @@ class UsersRelationManager extends RelationManager
      */
     public function table(Table $table): Table
     {
+        $dropCachedAnswers = fn () => app(CacheInvalidationService::class)->invalidateDefinitionCaches($this->getOwnerRecord()->getAttribute('organization_id'));
+
         return $table
             ->recordTitleAttribute('name')
             ->modifyQueryUsing(fn (Builder $query): Builder => static::scopeToOrganization($query))
@@ -73,16 +78,17 @@ class UsersRelationManager extends RelationManager
 
             ])
             ->headerActions([
-                AttachAction::make()->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
+                AttachAction::make()->using(fn (User $record): bool => app(UserRoleService::class)->assignRole($record, (string) $this->getOwnerRecord()->getKey()))->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                     ->preloadRecordSelect()
                     ->recordSelectOptionsQuery(fn (Builder $query) => static::scopeToOrganization($query)),
             ])
             ->recordActions([
-                DetachAction::make()->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord())),
+                DetachAction::make()->after($dropCachedAnswers)->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord())),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DetachBulkAction::make()
+                        ->after($dropCachedAnswers)
                         ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                         ->authorizeIndividualRecords(fn (): bool => Gate::allows('update', $this->getOwnerRecord())),
                 ]),

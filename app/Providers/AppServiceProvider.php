@@ -7,6 +7,7 @@ use App\Http\Responses\AuthorizationViewResponse as CustomAuthorizationViewRespo
 use App\Models\Application;
 use App\Models\OAuthClient;
 use App\Models\Organization;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Webhook;
@@ -17,9 +18,10 @@ use App\OAuth\OidcAuthCodeRepository;
 use App\OAuth\PasswordGrantUserRepository;
 use App\OAuth\RefreshTokenRepository;
 use App\Observers\ApplicationObserver;
-use App\Observers\CachedModelObserver;
+use App\Observers\CachedDefinitionObserver;
 use App\Observers\OrganizationObserver;
 use App\Observers\UserObserver;
+use App\Observers\WebhookObserver;
 use App\Repositories\ApplicationRepository;
 use App\Repositories\Contracts\ApplicationRepositoryInterface;
 use App\Repositories\Contracts\OrganizationRepositoryInterface;
@@ -121,8 +123,9 @@ class AppServiceProvider extends ServiceProvider
         User::observe(UserObserver::class);
         Organization::observe(OrganizationObserver::class);
         Application::observe(ApplicationObserver::class);
-        Role::observe(CachedModelObserver::class);
-        Webhook::observe(CachedModelObserver::class);
+        Role::observe(CachedDefinitionObserver::class);
+        Permission::observe(CachedDefinitionObserver::class);
+        Webhook::observe(WebhookObserver::class);
 
         $resetPermissionTeam = fn () => app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $this->app->terminating($resetPermissionTeam);

@@ -11,6 +11,7 @@ use App\Filament\Resources\RoleResource\RelationManagers\UsersRelationManager;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CacheInvalidationService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -385,6 +386,7 @@ class RoleResource extends Resource
                     ])->action(function ($records, $data) {
                         foreach ($records as $record) {
                             $record->permissions()->syncWithoutDetaching([$data['permission']]);
+                            app(CacheInvalidationService::class)->invalidateDefinitionCaches($record->organization_id);
                         }
                     })
                     ->successNotificationTitle('Permission assigned to selected roles')

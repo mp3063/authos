@@ -2,9 +2,15 @@
 
 namespace Tests\Integration\Cache;
 
+use App\Filament\Resources\PermissionResource\Pages\ListPermissions;
+use App\Filament\Resources\RoleResource\Pages\EditRole;
+use App\Filament\Resources\RoleResource\Pages\ListRoles;
+use App\Filament\Resources\RoleResource\RelationManagers\PermissionsRelationManager;
+use App\Filament\Resources\RoleResource\RelationManagers\UsersRelationManager;
 use App\Http\Middleware\ApiResponseCache;
 use App\Models\Application;
 use App\Models\CustomRole;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\Webhook;
@@ -13,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -86,6 +93,87 @@ class ResponseCacheFreshnessTest extends IntegrationTestCase
 
         app(UserRoleService::class)->removeRole($this->member, (string) $role->id);
         $this->read($this->owner, $url)->assertJsonPath('data.roles', []);
+    }
+
+    #[Test]
+    #[DataProvider('panelChanges')]
+    public function a_role_changed_on_its_page_in_the_panel_shows_at_once(string $change, string $path, mixed $expected): void
+    {
+        $url = "/api/v1/users/{$this->member->id}";
+        $role = Role::create(['name' => 'Helper', 'guard_name' => 'web', 'organization_id' => $this->owner->organization_id]);
+        $held = Permission::create(['name' => 'helpers.read', 'guard_name' => 'web', 'organization_id' => $this->owner->organization_id]);
+        $other = Permission::create(['name' => 'helpers.update', 'guard_name' => 'web', 'organization_id' => $this->owner->organization_id]);
+        $role->permissions()->attach($held);
+        if ($change !== 'attach user') {
+            app(UserRoleService::class)->assignRole($this->member, (string) $role->id);
+        }
+        $this->assertRemembered($this->owner, $url);
+
+        $this->actingAs($this->createSuperAdmin(), 'web');
+        $page = ['ownerRecord' => $role, 'pageClass' => EditRole::class];
+        match ($change) {
+            'attach user' => Livewire::test(UsersRelationManager::class, $page)->callTableAction('attach', data: ['recordId' => $this->member->id])->assertHasNoTableActionErrors(),
+            'detach user' => Livewire::test(UsersRelationManager::class, $page)->callTableAction('detach', $this->member),
+            'detach users' => Livewire::test(UsersRelationManager::class, $page)->callTableBulkAction('detach', [$this->member]),
+            'attach permission' => Livewire::test(PermissionsRelationManager::class, $page)->callTableAction('attach', data: ['recordId' => [$other->id]]),
+            'detach permission' => Livewire::test(PermissionsRelationManager::class, $page)->callTableAction('detach', $held),
+            'detach permissions' => Livewire::test(PermissionsRelationManager::class, $page)->callTableBulkAction('detach', [$held]),
+            'assign permission to roles' => Livewire::test(ListRoles::class)->callTableBulkAction('assign_permission', [$role], ['permission' => $other->id]),
+            'assign to role' => Livewire::test(ListPermissions::class)->searchTable('helpers.update')->callTableAction('assign_to_role', $other, ['role' => $role->id]),
+            'assign permissions to role' => Livewire::test(ListPermissions::class)->searchTable('helpers.update')->callTableBulkAction('assign_to_role', [$other], ['role' => $role->id]),
+            'rename permission' => $held->update(['name' => 'helpers.renamed']),
+        };
+
+        $this->read($this->owner, $url)->assertJsonPath($path, $expected);
+    }
+
+    /**
+     * @return array<string, array{string, string, mixed}>
+     */
+    public static function panelChanges(): array
+    {
+        $both = ['helpers.read', 'helpers.update'];
+
+        return [
+            'attach user' => ['attach user', 'data.roles.0.name', 'Helper'],
+            'detach user' => ['detach user', 'data.roles', []],
+            'detach users' => ['detach users', 'data.roles', []],
+            'attach permission' => ['attach permission', 'data.permissions', $both],
+            'detach permission' => ['detach permission', 'data.permissions', []],
+            'detach permissions' => ['detach permissions', 'data.permissions', []],
+            'assign permission to roles' => ['assign permission to roles', 'data.permissions', $both],
+            'assign to role' => ['assign to role', 'data.permissions', $both],
+            'assign permissions to role' => ['assign permissions to role', 'data.permissions', $both],
+            'rename permission' => ['rename permission', 'data.permissions', ['helpers.renamed']],
+        ];
+    }
+
+    #[Test]
+    public function a_renamed_global_role_shows_in_every_organization(): void
+    {
+        $url = "/api/v1/users/{$this->member->id}";
+        $role = Role::create(['name' => 'Global helper', 'guard_name' => 'api', 'organization_id' => null]);
+        $this->member->roles()->attach($role, ['organization_id' => $this->owner->organization_id]);
+        $this->assertRemembered($this->owner, $url);
+
+        $role->update(['name' => 'Renamed helper']);
+
+        $this->read($this->owner, $url)->assertJsonPath('data.roles.0.name', 'Renamed helper');
+    }
+
+    #[Test]
+    public function webhook_deliveries_do_not_clear_the_cache(): void
+    {
+        $webhook = Webhook::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $this->assertRemembered($this->owner, '/api/v1/users');
+
+        $webhook->incrementFailures();
+        $webhook->resetFailureCount();
+        $webhook->updateDeliveryStats(true, 120);
+        $this->read($this->owner, '/api/v1/users')->assertHeader('X-Cache', 'HIT');
+
+        $webhook->update(['is_active' => false, 'disabled_at' => now()]);
+        $this->read($this->owner, '/api/v1/users')->assertHeader('X-Cache', 'MISS');
     }
 
     #[Test]

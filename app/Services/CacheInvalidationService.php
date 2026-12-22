@@ -12,6 +12,8 @@ class CacheInvalidationService
 {
     private const string EVERY_ORGANIZATION = 'all';
 
+    private const string SHARED = 'shared';
+
     /**
      * The version of the data this user can see; a cached answer of another version is out of date.
      */
@@ -19,7 +21,21 @@ class CacheInvalidationService
     {
         $scope = $user?->isSuperAdmin() ? self::EVERY_ORGANIZATION : (int) $user?->organization_id;
 
-        return $scope.':'.Cache::rememberForever(self::versionKey($scope), fn (): string => Str::random(16));
+        return $scope.':'.self::version($scope).':'.self::version(self::SHARED);
+    }
+
+    /**
+     * A role or permission without an organization is used by all of them.
+     */
+    public function invalidateDefinitionCaches(?int $organizationId): void
+    {
+        if ($organizationId !== null) {
+            $this->invalidateOrganizationCaches($organizationId);
+
+            return;
+        }
+
+        DB::afterCommit(fn (): bool => Cache::forget(self::versionKey(self::SHARED)));
     }
 
     /**
@@ -32,6 +48,11 @@ class CacheInvalidationService
             Cache::forget(self::versionKey(self::EVERY_ORGANIZATION));
             Cache::forget("access_matrix_{$organizationId}");
         });
+    }
+
+    private static function version(int|string $scope): string
+    {
+        return Cache::rememberForever(self::versionKey($scope), fn (): string => Str::random(16));
     }
 
     private static function versionKey(int|string $scope): string
