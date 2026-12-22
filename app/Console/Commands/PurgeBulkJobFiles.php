@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Models\BulkImportJob;
-use App\Services\BulkUserDataService;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -15,11 +14,11 @@ class PurgeBulkJobFiles extends Command
                             {--days=30 : Keep the files of jobs that changed within this many days}
                             {--dry-run : Report what would be deleted without writing}';
 
-    protected $description = 'Delete the files and rejected rows of old bulk jobs and direct user exports older than a day; the job rows stay';
+    protected $description = 'Delete the files and rejected rows of old bulk jobs; the job rows stay';
 
     private int $jobsWithRejectedRows = 0;
 
-    public function handle(BulkUserDataService $userData): int
+    public function handle(): int
     {
         $days = (int) $this->option('days');
         if ($days < 1) {
@@ -30,7 +29,7 @@ class PurgeBulkJobFiles extends Command
 
         $dryRun = (bool) $this->option('dry-run');
         $cutoff = now()->subDays($days);
-        $files = $userData->purgeExpiredExports($dryRun);
+        $files = 0;
         $this->jobsWithRejectedRows = 0;
 
         BulkImportJob::query()->withPurgeableData($cutoff)->select('id')->chunkById(100, function (Collection $jobs) use ($cutoff, $dryRun, &$files): void {

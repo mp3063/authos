@@ -7,6 +7,8 @@ use App\Models\BulkImportJob;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Storage;
+use League\Flysystem\UnableToRetrieveMetadata;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -83,10 +85,44 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_runs_every_day(): void
+    public function it_deletes_direct_user_exports_after_a_day_and_no_other_export(): void
+    {
+        $owner = $this->createApiOrganizationOwner(['organization_id' => $this->createOrganization()->id]);
+        $this->actingAs($owner, 'api')
+            ->postJson("/api/v1/organizations/{$owner->organization_id}/bulk/export-users", ['format' => 'csv'])
+            ->assertOk();
+        [$export] = array_values(array_diff(Storage::disk('local')->files('exports'), self::ORPHANS, self::UNKNOWN));
+
+        $this->artisan('exports:purge-orphans')->assertSuccessful();
+        Storage::disk('local')->assertExists($export);
+
+        $this->travel(25)->hours();
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 1 files')->assertSuccessful();
+        Storage::disk('local')->assertMissing($export);
+        $this->assertCount(10, Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function it_goes_on_when_the_age_of_a_single_file_cannot_be_read(): void
+    {
+        Storage::disk('local')->put('reports/acme_user_activity_report_2026-10-07_13-56-41.pdf', 'pdf');
+        Storage::disk('local')->put('exports/users_export_acme_2026-10-07_13-56-41.csv', 'email');
+        $disk = Mockery::mock(Storage::disk('local'))->makePartial();
+        $disk->shouldReceive('lastModified')->andThrow(UnableToRetrieveMetadata::lastModified('imports/abc.csv'));
+        Storage::set('local', $disk);
+        $this->travel(31)->days();
+
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 9 files')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing(self::UNKNOWN, $disk->allFiles());
+    }
+
+    #[Test]
+    public function it_runs_every_day_on_every_server(): void
     {
         $event = collect(app(Schedule::class)->events())->sole(fn (Event $event): bool => str_contains((string) $event->command, 'exports:purge-orphans'));
 
         $this->assertSame('20 4 * * *', $event->expression);
+        $this->assertFalse($event->onOneServer);
     }
 }

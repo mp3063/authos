@@ -75,26 +75,6 @@ class PurgeBulkJobFilesTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_deletes_direct_user_exports_after_a_day_and_no_other_export(): void
-    {
-        $owner = $this->createApiOrganizationOwner(['organization_id' => $this->createOrganization()->id]);
-        $this->actingAs($owner, 'api')
-            ->postJson("/api/v1/organizations/{$owner->organization_id}/bulk/export-users", ['format' => 'csv'])
-            ->assertOk();
-        [$export] = Storage::disk('local')->files('exports');
-        Storage::disk('local')->put('exports/audit-export-1-2026-10-07-135641.json', '[]');
-        Storage::disk('local')->put('exports/users_export_5.csv', 'email');
-
-        $this->artisan('bulk-jobs:purge-files')->assertSuccessful();
-        Storage::disk('local')->assertExists($export);
-
-        $this->travel(25)->hours();
-        $this->artisan('bulk-jobs:purge-files')->assertSuccessful();
-        Storage::disk('local')->assertMissing($export);
-        $this->assertCount(2, Storage::disk('local')->allFiles());
-    }
-
-    #[Test]
     public function it_removes_the_row_data_from_the_errors_of_old_jobs_only(): void
     {
         $old = $this->travelTo(now()->subDays(31), fn (): BulkImportJob => $this->jobWithRejectedRow());
