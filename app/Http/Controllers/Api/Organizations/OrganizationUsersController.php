@@ -125,7 +125,7 @@ class OrganizationUsersController extends BaseController
         }
 
         if ($request->has('filter.is_active')) {
-            $isActive = filter_var($request->get('filter.is_active'), FILTER_VALIDATE_BOOLEAN);
+            $isActive = filter_var($request->input('filter.is_active'), FILTER_VALIDATE_BOOLEAN);
             $query->where('is_active', $isActive);
         }
 

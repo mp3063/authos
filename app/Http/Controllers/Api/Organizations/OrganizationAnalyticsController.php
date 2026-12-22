@@ -386,7 +386,7 @@ class OrganizationAnalyticsController extends BaseController
                 'mfa_enabled' => (bool) $user->mfa_enabled,
                 'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                 'created_at' => $user->created_at->toIso8601String(),
-                'last_login_at' => $user->last_login_at?->toIso8601String(),
+                'last_login_at' => $user->getAttribute('last_login_at')?->toIso8601String(),
                 'roles' => ($rolesByUser[$user->id] ?? collect())->pluck('name')->unique()->implode(', '),
                 'applications' => $user->applications->pluck('name')->implode(', '),
             ];

@@ -60,6 +60,9 @@ class OrganizationBrandingResource extends Resource
                 FileUpload::make('logo_path')
                     ->label('Logo')
                     ->image()
+                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif'])
+                    ->disk('public')
+                    ->visibility('public')
                     ->directory('branding/logos')
                     ->maxSize(2048)
                     ->helperText('Upload an organization logo (max 2MB)'),
@@ -67,6 +70,9 @@ class OrganizationBrandingResource extends Resource
                 FileUpload::make('login_background_path')
                     ->label('Login Background')
                     ->image()
+                    ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif'])
+                    ->disk('public')
+                    ->visibility('public')
                     ->directory('branding/backgrounds')
                     ->maxSize(5120)
                     ->helperText('Upload a login page background image (max 5MB)'),

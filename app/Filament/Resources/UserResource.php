@@ -84,7 +84,7 @@ class UserResource extends Resource
                     ->required(fn (string $context): bool => $context === 'create')
                     ->helperText('Leave blank to keep current password'),
 
-                FileUpload::make('avatar')->image()->directory('avatars')->visibility('private')->helperText('Upload user profile picture'),
+                FileUpload::make('avatar')->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif'])->disk('public')->directory('avatars')->visibility('public')->helperText('Upload user profile picture'),
 
                 DateTimePicker::make('email_verified_at')->label('Email Verified At')->helperText('Set to mark email as verified'),
             ])->columns(2),
@@ -170,7 +170,7 @@ class UserResource extends Resource
     public static function table(Table $table): Table
     {
         return $table->columns([
-            ImageColumn::make('avatar')->circular()->defaultImageUrl(url('/images/default-avatar.svg')),
+            ImageColumn::make('avatar')->disk('public')->circular()->defaultImageUrl(url('/images/default-avatar.svg')),
 
             TextColumn::make('name')->searchable()->sortable()->weight('bold'),
 
@@ -182,7 +182,9 @@ class UserResource extends Resource
                 ->getStateUsing(fn ($record) => ! is_null($record->email_verified_at))
                 ->sortable(),
 
-            IconColumn::make('mfa_enabled')->label('MFA')->boolean()->getStateUsing(fn ($record) => $record->hasMfaEnabled())->sortable(),
+            IconColumn::make('mfa_enabled')->label('MFA')->boolean()->getStateUsing(fn ($record) => $record->hasMfaEnabled())->sortable(
+                query: fn (Builder $query, string $direction): Builder => $query->orderByRaw($direction === 'desc' ? 'mfa_methods is not null desc' : 'mfa_methods is not null asc'),
+            ),
 
             TextColumn::make('mfa_methods')->label('MFA Methods')->badge()->separator(',')->limit(2),
 

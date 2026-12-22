@@ -530,7 +530,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
             'client_id' => $application->client_id,
             'total_users' => $usersCount,
             'active_users' => $activeUsersCount,
-            'total_logins' => $application->users()->sum('pivot.login_count') ?? 0,
+            'total_logins' => (int) $application->users()->sum('user_applications.login_count'),
             'created_at' => $application->created_at,
             'updated_at' => $application->updated_at,
         ];

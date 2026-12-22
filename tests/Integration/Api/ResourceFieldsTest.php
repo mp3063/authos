@@ -4,6 +4,7 @@ namespace Tests\Integration\Api;
 
 use App\Models\Application;
 use App\Models\Invitation;
+use App\Models\SSOSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -67,7 +68,41 @@ class ResourceFieldsTest extends IntegrationTestCase
             'uploaded' => ['avatars/me.png', 'https://files.example.com/avatars/me.png'],
             'from a social login' => ['https://lh3.example.com/me.png', 'https://lh3.example.com/me.png'],
             'none' => [null, null],
+            'blank' => ['', null],
         ];
+    }
+
+    #[Test]
+    public function the_organization_application_list_filters_by_active_state(): void
+    {
+        $active = Application::factory()->create(['organization_id' => $this->owner->organization_id, 'is_active' => true]);
+        $inactive = Application::factory()->create(['organization_id' => $this->owner->organization_id, 'is_active' => false]);
+        $url = "/api/v1/organizations/{$this->owner->organization_id}/applications?filter[is_active]=";
+
+        $this->assertSame([$active->id], $this->getJson($url.'true')->assertOk()->json('data.*.id'));
+        $this->assertSame([$inactive->id], $this->getJson($url.'false')->assertOk()->json('data.*.id'));
+    }
+
+    #[Test]
+    public function the_metrics_of_one_application_sum_its_logins(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $application->users()->attach($this->owner->id, ['login_count' => 3, 'granted_at' => now()]);
+
+        $application->users()->attach(User::factory()->create()->id, ['login_count' => 2, 'granted_at' => now()]);
+
+        $this->getJson("/api/v1/organizations/{$this->owner->organization_id}/metrics/applications?application_id={$application->id}")
+            ->assertOk()
+            ->assertJsonPath('data.total_logins', 5);
+    }
+
+    #[Test]
+    public function a_single_user_counts_their_active_sessions(): void
+    {
+        SSOSession::factory()->create(['user_id' => $this->owner->id]);
+        SSOSession::factory()->create(['user_id' => $this->owner->id, 'expires_at' => now()->subHour()]);
+
+        $this->getJson("/api/v1/users/{$this->owner->id}")->assertOk()->assertJsonPath('data.sessions_count', 1);
     }
 
     #[Test]
