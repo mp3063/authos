@@ -24,7 +24,6 @@ class RoleResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'display_name' => $this->display_name ?? $this->name,
-            'description' => $this->description,
             'guard_name' => $this->guard_name,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

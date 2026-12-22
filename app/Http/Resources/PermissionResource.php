@@ -24,7 +24,6 @@ class PermissionResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'display_name' => $this->display_name ?? $this->name,
-            'description' => $this->description,
             'guard_name' => $this->guard_name,
             'category' => $this->category ?? 'general',
             'created_at' => $this->created_at?->toISOString(),

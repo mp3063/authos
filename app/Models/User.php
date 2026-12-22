@@ -21,6 +21,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Laravel\Passport\HasApiTokens;
 use Override;
 use SensitiveParameter;
@@ -90,6 +92,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'is_active' => 'boolean',
             'password' => 'hashed',
             'password_changed_at' => 'datetime',
             'profile' => 'array',
@@ -333,6 +336,13 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
                 ->whereNull('roles.organization_id')
                 ->where('roles.name', 'Super Admin')
                 ->select('model_has_roles.model_id')));
+    }
+
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar === null || Str::startsWith($this->avatar, ['http://', 'https://'])
+            ? $this->avatar
+            : Storage::disk('public')->url($this->avatar);
     }
 
     /**

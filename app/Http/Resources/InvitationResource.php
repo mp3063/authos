@@ -24,7 +24,7 @@ class InvitationResource extends JsonResource
             'id' => $this->id,
             'email' => $this->email,
             'organization_id' => $this->organization_id,
-            'invited_by' => $this->invited_by,
+            'invited_by' => $this->inviter_id,
             'accepted_by' => $this->accepted_by,
             'role' => $this->role,
             'status' => $this->status,
