@@ -45,6 +45,10 @@ class ExportUsersJob implements ShouldQueue
     {
         Log::info("Starting export job {$this->exportJob->id}");
 
+        if ($this->exportJob->isCancelledInDatabase()) {
+            return;
+        }
+
         try {
             // Mark as processing
             $this->exportJob->markAsProcessing();
@@ -85,6 +89,10 @@ class ExportUsersJob implements ShouldQueue
                     }
                 }
             });
+
+            if ($this->exportJob->isCancelledInDatabase()) {
+                return;
+            }
 
             // Generate file
             $parser = $service->getParser($this->exportJob->file_format);

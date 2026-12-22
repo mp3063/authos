@@ -50,6 +50,10 @@ class ProcessBulkImportJob implements ShouldQueue
     {
         Log::info("Starting bulk import job {$this->importJob->id}");
 
+        if ($this->importJob->isCancelledInDatabase()) {
+            return;
+        }
+
         $creator = $this->importJob->createdBy;
         if (! $creator instanceof User || $creator->isDeactivated()) {
             $this->importJob->markAsFailed('The user who started this import no longer has access.');
@@ -129,6 +133,10 @@ class ProcessBulkImportJob implements ShouldQueue
 
             // Determine final status
             $this->importJob->refresh();
+            if ($this->importJob->wasCancelled()) {
+                return;
+            }
+
             $this->importJob->markAsCompleted();
 
             if ($this->importJob->failed_records > 0) {
@@ -251,6 +259,10 @@ class ProcessBulkImportJob implements ShouldQueue
 
         // Process in batches
         foreach (array_chunk($recordsToProcess, $batchSize) as $batch) {
+            if ($this->importJob->isCancelledInDatabase()) {
+                return;
+            }
+
             try {
                 // Create users directly for test compatibility
                 foreach ($batch as $record) {

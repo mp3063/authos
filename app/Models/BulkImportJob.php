@@ -94,6 +94,11 @@ class BulkImportJob extends Model
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    public function isCancelledInDatabase(): bool
+    {
+        return self::whereKey($this->getKey())->value('status') === self::STATUS_CANCELLED;
+    }
+
     /**
      * Add validation errors for a specific record
      */
