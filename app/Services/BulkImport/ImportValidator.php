@@ -212,7 +212,7 @@ class ImportValidator
             ->exists();
 
         if (! $exists) {
-            return ["Role '{$roleName}' does not exist"];
+            return ['The role does not exist'];
         }
 
         return [];

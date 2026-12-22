@@ -45,6 +45,18 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_does_not_repeat_an_unknown_role_in_the_reason(): void
+    {
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', "email,name,password,role\nann@example.com,Ann,Password123!,Shifted-Secret");
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $this->assertSame([['The role does not exist']], array_column($job->fresh()->errors, 'errors'));
+        $this->assertStringNotContainsString('Shifted-Secret', (string) Storage::get($job->fresh()->error_file_path));
+    }
+
+    #[Test]
     public function it_imports_every_valid_row_next_to_invalid_ones(): void
     {
         $job = $this->import(['not-an-email', 'also-wrong', 'first@example.com', 'second@example.com', 'third@example.com']);
