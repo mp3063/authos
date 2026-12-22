@@ -43,6 +43,15 @@ class LastLoginTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_single_user_shows_the_latest_sign_in(): void
+    {
+        $this->actingAs($this->owner, 'api')
+            ->getJson("/api/v1/users/{$this->member->id}")
+            ->assertOk()
+            ->assertJsonPath('data.last_login_at', '2026-12-01T08:30:00.000000Z');
+    }
+
+    #[Test]
     public function the_user_list_sorts_by_the_latest_sign_in(): void
     {
         $earlier = User::factory()->create(['organization_id' => $this->owner->organization_id]);
