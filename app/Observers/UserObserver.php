@@ -5,11 +5,14 @@ namespace App\Observers;
 use App\Events\UserCreatedEvent;
 use App\Events\UserDeletedEvent;
 use App\Events\UserUpdatedEvent;
+use App\Models\Application;
 use App\Models\User;
+use App\Models\UserApplication;
 use App\Services\Auth\MfaEnforcementRevoker;
 use App\Services\CacheInvalidationService;
 use App\Services\SSO\SsoSessionManager;
 use Illuminate\Database\Eloquent\Builder;
+use Laravel\Passport\Passport;
 
 class UserObserver
 {
@@ -87,9 +90,21 @@ class UserObserver
 
         $user->applications()->detach($foreign($user->applications()->getQuery())->pluck('applications.id')->all());
         $user->unsetRelation('applications');
+        UserApplication::revokeTokens($user->id, $foreign($this->applicationsWithTokens($user))->pluck('id')->all());
 
         $user->ssoSessions()->whereHas('application', $foreign)->distinct()->pluck('application_id')
             ->each(fn (int $applicationId) => $this->ssoSessions->revokeUserSessions($user->id, $applicationId));
+    }
+
+    /**
+     * @return Builder<Application>
+     */
+    private function applicationsWithTokens(User $user): Builder
+    {
+        $clientIds = Passport::token()->newQuery()->where('user_id', $user->id)->distinct()->pluck('client_id')
+            ->merge(Passport::authCode()->newQuery()->where('user_id', $user->id)->distinct()->pluck('client_id'));
+
+        return Application::query()->whereIn('passport_client_id', $clientIds->unique()->all());
     }
 
     private function revokeIfMfaSetUpIsNowRequired(User $user): void

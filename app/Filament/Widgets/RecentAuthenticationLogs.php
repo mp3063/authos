@@ -8,7 +8,7 @@ use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 class RecentAuthenticationLogs extends BaseWidget
 {
@@ -25,7 +25,7 @@ class RecentAuthenticationLogs extends BaseWidget
         return $table
             ->query(
                 static::scopeToOrganizationThrough(AuthenticationLog::query(), 'user')
-                    ->with(['user', 'application' => fn (BelongsTo $application) => static::scopeToOrganization($application->getQuery())])
+                    ->with(['user', 'application' => fn (Relation $application) => static::scopeToOrganization($application->getQuery())])
                     ->latest()
                     ->limit(10)
             )

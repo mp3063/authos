@@ -14,7 +14,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 class UserActivityWidget extends BaseWidget
 {
@@ -35,7 +35,7 @@ class UserActivityWidget extends BaseWidget
         return $table
             ->query(
                 $this->scopedLogs()
-                    ->with(['user', 'application' => fn (BelongsTo $application) => static::scopeToOrganization($application->getQuery())])
+                    ->with(['user' => fn (Relation $user) => static::scopeToOrganization($user->getQuery()), 'application' => fn (Relation $application) => static::scopeToOrganization($application->getQuery())])
                     ->latest()
                     ->limit(50)
             )
@@ -91,7 +91,7 @@ class UserActivityWidget extends BaseWidget
 
             TextColumn::make('user.name')
                 ->label('User')
-                ->placeholder('System')
+                ->placeholder(fn ($record): string => $record->user_id === null ? 'System' : 'Former member')
                 ->limit(25)
                 ->tooltip(fn ($record) => $record->user?->email)
                 ->url(fn ($record) => $record->user && $user->can('viewAny', User::class) ?

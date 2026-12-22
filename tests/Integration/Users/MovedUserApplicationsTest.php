@@ -59,6 +59,66 @@ class MovedUserApplicationsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function moving_revokes_tokens_of_a_foreign_application_the_user_never_had_a_grant_for(): void
+    {
+        $this->member->applications()->detach();
+        foreach ([$this->foreign, $this->own] as $application) {
+            Passport::token()->forceFill([
+                'id' => 'token-'.$application->id, 'user_id' => $this->member->id, 'client_id' => $application->passport_client_id, 'scopes' => [], 'revoked' => false, 'expires_at' => now()->addHour(),
+            ])->save();
+            Passport::authCode()->forceFill([
+                'id' => 'code-'.$application->id, 'user_id' => $this->member->id, 'client_id' => $application->passport_client_id, 'scopes' => '[]', 'revoked' => false, 'expires_at' => now()->addHour(),
+            ])->save();
+        }
+
+        $this->move($this->owner->organization_id);
+
+        $this->assertDatabaseMissing('oauth_access_tokens', ['id' => 'token-'.$this->foreign->id]);
+        $this->assertDatabaseMissing('oauth_auth_codes', ['id' => 'code-'.$this->foreign->id]);
+        $this->assertDatabaseHas('oauth_access_tokens', ['id' => 'token-'.$this->own->id]);
+        $this->assertDatabaseHas('oauth_auth_codes', ['id' => 'code-'.$this->own->id]);
+    }
+
+    #[Test]
+    public function the_activity_widget_does_not_show_the_previous_organization_who_the_user_is_now(): void
+    {
+        $log = AuthenticationLog::factory()->create(['user_id' => $this->member->id, 'application_id' => $this->foreign->id, 'event' => 'sso_login_success']);
+        $this->move($this->owner->organization_id);
+        $this->member->update(['name' => 'Name after the move', 'email' => 'after@example.com']);
+        $this->actingAs($this->previousOwner);
+
+        Livewire::test(UserActivityWidget::class)
+            ->assertCanSeeTableRecords([$log])
+            ->assertSee('Former member')
+            ->mountTableAction('view_details', $log)
+            ->assertDontSee('Name after the move')
+            ->assertDontSee('after@example.com')
+            ->assertDontSee($this->owner->organization->name);
+    }
+
+    #[Test]
+    public function searching_and_sorting_the_logs_does_not_reveal_foreign_application_names(): void
+    {
+        $this->foreign->update(['name' => 'AAA foreign']);
+        $middle = Application::factory()->create(['name' => 'MMM shop', 'organization_id' => $this->owner->organization_id]);
+        [$foreignLog, $ownLog, $middleLog] = array_map(
+            fn (Application $application) => AuthenticationLog::factory()->create(['user_id' => $this->member->id, 'application_id' => $application->id, 'event' => 'sso_login_success']),
+            [$this->foreign, $this->own, $middle],
+        );
+        $this->move($this->owner->organization_id);
+        $this->actingAs($this->owner);
+
+        Livewire::test(ListAuthenticationLogs::class)->searchTable('AAA foreign')->assertCanNotSeeTableRecords([$foreignLog]);
+        Livewire::test(ListAuthenticationLogs::class)->searchTable('Own shop')->assertCanSeeTableRecords([$ownLog]);
+        foreach ([ListAuthenticationLogs::class, ListSSOSessions::class] as $page) {
+            $column = Livewire::test($page)->sortTable('application.name');
+            $sql = $column->instance()->getFilteredSortedTableQuery()->toRawSql();
+            $this->assertStringContainsString('"applications"."organization_id" = '.$this->owner->organization_id, substr($sql, (int) strpos($sql, 'order by')));
+        }
+        Livewire::test(ListAuthenticationLogs::class)->sortTable('application.name')->assertCanSeeTableRecords([$middleLog, $ownLog], inOrder: true);
+    }
+
+    #[Test]
     public function leaving_every_organization_removes_all_access(): void
     {
         $this->move(null);

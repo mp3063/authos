@@ -23,7 +23,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use UnitEnum;
 
 class SSOSessionResource extends Resource
@@ -73,7 +73,7 @@ class SSOSessionResource extends Resource
             TextColumn::make('application.name')
                 ->label('Application')
                 ->badge()
-                ->sortable(),
+                ->sortable(query: fn (Builder $query, string $direction): Builder => static::orderByOwnApplicationName($query, $direction)),
 
             TextColumn::make('ip_address')
                 ->label('IP Address')
@@ -215,6 +215,6 @@ class SSOSessionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application' => fn (BelongsTo $application) => static::scopeToOrganization($application->getQuery())]), 'user');
+        return static::scopeToOrganizationThrough(parent::getEloquentQuery()->with(['user', 'application' => fn (Relation $application) => static::scopeToOrganization($application->getQuery())]), 'user');
     }
 }
