@@ -128,12 +128,8 @@ class ExportUsersJob implements ShouldQueue
      */
     private function buildQuery(ExportOptions $options)
     {
-        $query = User::query()->with('organization');
-
-        // Filter by organization
-        if ($options->organizationId) {
-            $query->where('organization_id', $options->organizationId);
-        }
+        $organizationId = $this->exportJob->organization_id;
+        $query = User::query()->with('organization')->where('organization_id', $organizationId);
 
         // Filter by date range
         if ($options->dateFrom) {
@@ -160,9 +156,9 @@ class ExportUsersJob implements ShouldQueue
                 ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
                 ->where('model_has_roles.model_type', (new User)->getMorphClass())
                 ->whereIn('roles.name', $options->roles)
-                ->when($options->organizationId, fn ($roles) => $roles->where(fn ($scoped) => $scoped
+                ->where(fn ($scoped) => $scoped
                     ->whereNull('roles.organization_id')
-                    ->orWhere('roles.organization_id', $options->organizationId)))
+                    ->orWhere('roles.organization_id', $organizationId))
                 ->select('model_has_roles.model_id'));
         }
 

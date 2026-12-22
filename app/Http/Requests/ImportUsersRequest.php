@@ -82,6 +82,7 @@ class ImportUsersRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'organization_id.required' => 'Your account needs an organization to import users into',
             'file.required' => 'Please upload a file to import',
             'file.max' => 'File size must not exceed 10MB',
             'file.mimes' => 'File must be in CSV, JSON, or Excel format',

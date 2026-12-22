@@ -80,6 +80,7 @@ curl -X POST http://authos.test/api/v1/bulk/users/export \
 
 **Parameters:**
 - `format` (required): Export format (csv, json, xlsx)
+- `organization_id` (super admins only, default: your own organization): Organization to export. Everyone else exports their own organization.
 - `fields` (optional): Fields to include in export
 - `roles` (optional): Filter by roles
 - `date_from` (optional): Filter by creation date
