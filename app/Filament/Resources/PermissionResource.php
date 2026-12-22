@@ -297,8 +297,9 @@ class PermissionResource extends Resource
                 ->query(function (Builder $query, array $data): Builder {
                     return $query->when(
                         $data['value'],
-                        fn (Builder $query, $category): Builder => $query->where('name', 'like', "$category.%")
-                            ->orWhere('name', 'like', "%$category%"),
+                        fn (Builder $query, $category): Builder => $query->where(fn (Builder $names): Builder => $names
+                            ->where('name', 'like', "$category.%")
+                            ->orWhere('name', 'like', "%$category%")),
                     );
                 }),
 
