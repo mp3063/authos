@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\AuthenticationLog;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -28,6 +29,6 @@ trait HasLastLogin
      */
     private function successfulLogins(): array
     {
-        return ['authenticationLogs as last_login_at' => fn (Builder $logs) => $logs->whereIn('event', ['login_success', 'social_login_success', 'sso_login_success'])];
+        return ['authenticationLogs as last_login_at' => fn (Builder $logs) => $logs->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)];
     }
 }

@@ -21,12 +21,15 @@ class UsersExport extends TextValueBinder implements FromCollection, WithCustomV
 
     protected bool $includeActivity;
 
-    public function __construct(Collection $users, bool $includeRoles = true, bool $includeApplications = true, bool $includeActivity = false)
+    private UserColumns $columns;
+
+    public function __construct(Collection $users, bool $includeRoles = true, bool $includeApplications = true, bool $includeActivity = false, ?UserColumns $columns = null)
     {
         $this->users = $users;
         $this->includeRoles = $includeRoles;
         $this->includeApplications = $includeApplications;
         $this->includeActivity = $includeActivity;
+        $this->columns = $columns ?? new UserColumns;
     }
 
     public function collection(): Collection
@@ -36,15 +39,7 @@ class UsersExport extends TextValueBinder implements FromCollection, WithCustomV
 
     public function headings(): array
     {
-        $headings = [
-            'ID',
-            'Name',
-            'Email',
-            'Created At',
-            'Last Login',
-            'MFA Enabled',
-            'Status',
-        ];
+        $headings = $this->columns->headings();
 
         if ($this->includeRoles) {
             $headings[] = 'Roles';
@@ -67,15 +62,7 @@ class UsersExport extends TextValueBinder implements FromCollection, WithCustomV
 
     public function map($user): array
     {
-        $row = [
-            $user->id,
-            $user->name,
-            $user->email,
-            $user->created_at->format('Y-m-d H:i:s'),
-            $user->last_login_at ? $user->last_login_at->format('Y-m-d H:i:s') : 'Never',
-            $user->hasMfaEnabled() ? 'Yes' : 'No',
-            $user->is_active ? 'Active' : 'Inactive',
-        ];
+        $row = $this->columns->texts($user);
 
         if ($this->includeRoles) {
             $row[] = $user->roles->pluck('name')->join(', ');

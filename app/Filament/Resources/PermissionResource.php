@@ -9,6 +9,7 @@ use App\Filament\Resources\PermissionResource\Pages\ViewPermission;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CacheInvalidationService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -327,10 +328,9 @@ class PermissionResource extends Resource
                     ->color('success')
                     ->schema([
                         Select::make('role')
-                            ->relationship('roles', 'name', function ($query, $livewire) {
-                                $record = $livewire->getRecord();
+                            ->relationship('roles', 'name', function ($query, Permission $record) {
                                 $guardName = $record->guard_name;
-                                $organizationId = $record->organization_id;
+                                $organizationId = $record->getAttribute('organization_id');
 
                                 // Filter by guard_name to prevent duplicates
                                 $query->where('guard_name', $guardName);
@@ -355,6 +355,7 @@ class PermissionResource extends Resource
                     ])
                     ->action(function ($record, $data) {
                         $record->roles()->syncWithoutDetaching([$data['role']]);
+                        app(CacheInvalidationService::class)->invalidateDefinitionCaches(Role::whereKey($data['role'])->value('organization_id'));
                         Notification::make()
                             ->title('Permission assigned to role')
                             ->success()
@@ -432,6 +433,7 @@ class PermissionResource extends Resource
                         foreach ($records as $record) {
                             $role->permissions()->syncWithoutDetaching([$record->id]);
                         }
+                        app(CacheInvalidationService::class)->invalidateDefinitionCaches(Role::whereKey($data['role'])->value('organization_id'));
                     })
                     ->successNotificationTitle('Permissions assigned to role')
                     ->failureNotificationTitle(fn (int $successCount, int $totalCount): string => "{$successCount} of {$totalCount} permissions assigned to role"),

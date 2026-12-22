@@ -6637,6 +6637,7 @@ paths:
               properties:
                 fields:
                   type: array
+                  description: 'The columns to export. Without it the file has every column except updated_at, roles and applications. roles and applications do the same as include_roles and include_applications.'
                   items:
                     type: string
                     enum:

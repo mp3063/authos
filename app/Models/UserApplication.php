@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CacheInvalidationService;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Laravel\Passport\Passport;
 
@@ -23,6 +24,13 @@ class UserApplication extends Pivot
     protected static function booted(): void
     {
         static::deleted(fn (UserApplication $access) => self::revokeTokens($access->user_id, [$access->application_id]));
+        static::saved(self::invalidateCaches(...));
+        static::deleted(self::invalidateCaches(...));
+    }
+
+    private static function invalidateCaches(UserApplication $access): void
+    {
+        app(CacheInvalidationService::class)->invalidateOrganizationCaches(User::withTrashed()->whereKey($access->user_id)->value('organization_id'));
     }
 
     public static function recordLogin(int $userId, int $applicationId): void

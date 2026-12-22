@@ -28,7 +28,7 @@ class OrganizationObserver
     {
         $organization->setupDefaultRoles();
 
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/organizations');
+        $this->cacheInvalidationService->invalidateOrganizationCaches($organization->id);
     }
 
     /**
@@ -37,7 +37,6 @@ class OrganizationObserver
     public function updated(Organization $organization): void
     {
         $this->cacheInvalidationService->invalidateOrganizationCaches($organization->id);
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/organizations');
 
         if ($organization->requiresMfa() && ! $organization->newInstance(['settings' => $organization->getOriginal('settings')])->requiresMfa()) {
             RevokeCredentialsForOrganizationMfaJob::dispatch($organization)->afterCommit();
@@ -93,7 +92,6 @@ class OrganizationObserver
         RevokeOrganizationMemberCredentialsJob::dispatch($organization)->afterCommit();
 
         $this->cacheInvalidationService->invalidateOrganizationCaches($organization->id);
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/organizations');
     }
 
     /**
@@ -102,6 +100,5 @@ class OrganizationObserver
     public function forceDeleted(Organization $organization): void
     {
         $this->cacheInvalidationService->invalidateOrganizationCaches($organization->id);
-        $this->cacheInvalidationService->invalidateEndpointCaches('/api/organizations');
     }
 }

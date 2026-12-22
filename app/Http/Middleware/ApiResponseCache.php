@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\CacheInvalidationService;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class ApiResponseCache
 {
+    public function __construct(private readonly CacheInvalidationService $caches) {}
+
     /**
      * Handle an incoming request.
      */
@@ -27,11 +30,12 @@ class ApiResponseCache
         }
 
         $cacheKey = $this->getCacheKey($request);
+        $version = $this->caches->versionFor(auth('api')->user());
 
         // Try to get from cache
         $cachedResponse = Cache::get($cacheKey);
 
-        if ($cachedResponse) {
+        if (($cachedResponse['version'] ?? null) === $version) {
             Log::debug('API cache hit', ['key' => $cacheKey]);
 
             return response()->json($cachedResponse['data'], $cachedResponse['status'])
@@ -46,6 +50,7 @@ class ApiResponseCache
         // Only cache successful JSON responses
         if ($response instanceof JsonResponse && $response->getStatusCode() === 200) {
             $responseData = [
+                'version' => $version,
                 'data' => $response->getData(true),
                 'status' => $response->getStatusCode(),
                 'headers' => $this->getCacheableHeaders($response),
@@ -72,7 +77,7 @@ class ApiResponseCache
         $userId = $user ? $user->id : 'anonymous';
 
         // Include user permissions in cache key for authorization-dependent responses
-        $permissions = $user ? $user->getAllPermissions()->pluck('name')->sort()->implode(',') : '';
+        $permissions = $user ? $user->organizationPermissionNames()->sort()->implode(',') : '';
 
         $key = sprintf(
             'api_cache:%s:%s:%s:%s:%s',

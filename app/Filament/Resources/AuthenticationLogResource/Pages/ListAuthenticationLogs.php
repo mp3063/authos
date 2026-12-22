@@ -46,17 +46,17 @@ class ListAuthenticationLogs extends ListRecords
                 ->badge(fn () => static::getResource()::getEloquentQuery()->whereDate('created_at', today())->count()),
 
             'successful_logins' => Tab::make('Successful Logins')
-                ->modifyQueryUsing(fn (Builder $query) => $query->where('event', 'login_success'))
-                ->badge(fn () => static::getResource()::getEloquentQuery()->where('event', 'login_success')->whereDate('created_at', today())->count()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS))
+                ->badge(fn () => static::getResource()::getEloquentQuery()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->whereDate('created_at', today())->count()),
 
             'failed_attempts' => Tab::make('Failed Attempts')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('event', ['login_failed', 'failed_mfa']))
-                ->badge(fn () => static::getResource()::getEloquentQuery()->whereIn('event', ['login_failed', 'failed_mfa'])->whereDate('created_at', today())->count())
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('event', AuthenticationLog::FAILED_SIGN_INS))
+                ->badge(fn () => static::getResource()::getEloquentQuery()->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->whereDate('created_at', today())->count())
                 ->badgeColor('danger'),
 
             'mfa_events' => Tab::make('MFA Events')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa']))
-                ->badge(fn () => static::getResource()::getEloquentQuery()->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa'])->whereDate('created_at', today())->count()),
+                ->modifyQueryUsing(fn (Builder $query) => $query->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa', 'mfa_verification_failed']))
+                ->badge(fn () => static::getResource()::getEloquentQuery()->whereIn('event', ['mfa_challenge', 'mfa_success', 'failed_mfa', 'mfa_verification_failed'])->whereDate('created_at', today())->count()),
 
             'suspicious' => Tab::make('Suspicious Activity')
                 ->modifyQueryUsing(fn (Builder $query) => $query->where('event', 'suspicious_activity'))

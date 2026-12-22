@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\RoleResource\RelationManagers;
 
+use App\Services\CacheInvalidationService;
 use Filament\Actions\AttachAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DetachAction;
@@ -38,6 +39,8 @@ class PermissionsRelationManager extends RelationManager
      */
     public function table(Table $table): Table
     {
+        $dropCachedAnswers = fn () => app(CacheInvalidationService::class)->invalidateDefinitionCaches($this->getOwnerRecord()->getAttribute('organization_id'));
+
         return $table
             ->recordTitleAttribute('name')
             ->columns([
@@ -74,16 +77,17 @@ class PermissionsRelationManager extends RelationManager
                     ]),
             ])
             ->headerActions([
-                AttachAction::make()->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
+                AttachAction::make()->after($dropCachedAnswers)->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                     ->preloadRecordSelect()
                     ->multiple(),
             ])
             ->recordActions([
-                DetachAction::make()->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord())),
+                DetachAction::make()->after($dropCachedAnswers)->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord())),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
                     DetachBulkAction::make()
+                        ->after($dropCachedAnswers)
                         ->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))
                         ->authorizeIndividualRecords(fn (): bool => Gate::allows('update', $this->getOwnerRecord())),
                 ]),

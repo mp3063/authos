@@ -53,7 +53,7 @@ class BulkDataController extends BaseController
         try {
             $format = $request->get('format', 'csv');
             $filters = $request->get('filters', []);
-            $fields = $request->get('fields', ['name', 'email', 'is_active', 'created_at']);
+            $fields = $request->input('fields') ?: null;
             $includeRoles = $request->boolean('include_roles', false);
             $includeApplications = $request->boolean('include_applications', false);
 

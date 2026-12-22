@@ -5,6 +5,7 @@ namespace App\Services\Ldap;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\CacheInvalidationService;
 use Exception;
 use Illuminate\Support\Facades\Log;
 use Spatie\Permission\PermissionRegistrar;
@@ -112,6 +113,7 @@ class LdapUserMapper
             $registrar->setPermissionsTeamId($previousTeamId);
             $user->setPermissionsTeamId($previousTeamId);
             $user->unsetRelation('roles');
+            app(CacheInvalidationService::class)->invalidateOrganizationCaches($user->organization_id);
         }
     }
 

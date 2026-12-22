@@ -120,6 +120,65 @@ class DirectUserExportTest extends IntegrationTestCase
         ]], json_decode((string) Storage::disk('local')->get($path), true));
     }
 
+    /**
+     * @param  array<int, string>  $fields
+     * @param  array<int, string>  $columns
+     */
+    #[Test]
+    #[DataProvider('columnSelections')]
+    public function it_exports_only_the_requested_fields(string $format, array $fields, array $columns): void
+    {
+        $rows = $this->export(['format' => $format, 'fields' => $fields, 'filters' => ['role' => 'Organization Owner']]);
+
+        $this->assertSame([$columns], array_map(array_keys(...), $rows));
+    }
+
+    /**
+     * @return array<string, array{string, array<int, string>, array<int, string>}>
+     */
+    public static function columnSelections(): array
+    {
+        $everything = ['id', 'name', 'email', 'is_active', 'created_at', 'updated_at', 'last_login_at', 'roles', 'applications'];
+
+        return [
+            'csv, one field' => ['csv', ['email'], ['Email']],
+            'xlsx, one field' => ['xlsx', ['email'], ['Email']],
+            'csv, roles' => ['csv', ['email', 'roles'], ['Email', 'Roles', 'Custom Roles']],
+            'csv, no selection' => ['csv', [], ['ID', 'Name', 'Email', 'Created At', 'Last Login', 'MFA Enabled', 'Status']],
+            'csv, everything' => ['csv', $everything, ['ID', 'Name', 'Email', 'Created At', 'Updated At', 'Last Login', 'Status', 'Roles', 'Custom Roles', 'Applications']],
+            'xlsx, everything' => ['xlsx', $everything, ['ID', 'Name', 'Email', 'Created At', 'Updated At', 'Last Login', 'Status', 'Roles', 'Custom Roles', 'Applications', 'Application Login Counts']],
+        ];
+    }
+
+    #[Test]
+    public function each_requested_column_holds_its_own_value(): void
+    {
+        $this->owner->forceFill(['updated_at' => '2026-01-05 10:00:00'])->saveQuietly();
+
+        $rows = $this->export(['format' => 'csv', 'fields' => ['updated_at', 'is_active', 'email'], 'filters' => ['role' => 'Organization Owner']]);
+
+        $this->assertSame([['Email' => 'owner@example.com', 'Updated At' => '2026-01-05 10:00:00', 'Status' => 'Active']], $rows);
+    }
+
+    #[Test]
+    public function the_json_format_contains_only_the_requested_fields(): void
+    {
+        $this->requestExport(['format' => 'json', 'fields' => ['email', 'applications'], 'filters' => ['role' => 'Organization Owner']]);
+
+        [$path] = Storage::disk('local')->files('exports');
+        $this->assertSame([['email' => 'owner@example.com', 'applications' => []]], json_decode((string) Storage::disk('local')->get($path), true));
+    }
+
+    #[Test]
+    public function the_csv_format_does_not_carry_formulas(): void
+    {
+        $this->owner->update(['name' => '=HYPERLINK("https://evil.example")']);
+
+        $rows = $this->export(['format' => 'csv', 'filters' => ['role' => 'Organization Owner']]);
+
+        $this->assertSame('\'=HYPERLINK("https://evil.example")', $rows[0]['Name']);
+    }
+
     #[Test]
     public function the_json_format_leaves_out_what_was_not_asked_for(): void
     {

@@ -26,11 +26,11 @@ class AuthStatsOverview extends BaseWidget
         $totalOrganizations = Organization::count();
         $activeOrganizations = Organization::where('is_active', true)->count();
 
-        $todayLogins = AuthenticationLog::where('event', 'login_success')
+        $todayLogins = AuthenticationLog::whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->whereDate('created_at', today())
             ->count();
 
-        $todayFailedLogins = AuthenticationLog::whereIn('event', ['login_failed', 'failed_mfa'])
+        $todayFailedLogins = AuthenticationLog::whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
             ->whereDate('created_at', today())
             ->count();
 

@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\CustomRole;
+use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +18,8 @@ use Spatie\Permission\PermissionRegistrar;
 
 class UserRoleService
 {
+    public function __construct(private readonly CacheInvalidationService $caches) {}
+
     /**
      * Roles the editor may grant to or revoke from a member of the organization.
      *
@@ -279,6 +283,7 @@ class UserRoleService
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
         $user->unsetRelation('roles');
+        $this->caches->invalidateOrganizationCaches($user->organization_id);
     }
 
     private function scopeToAssignableRoles(Builder|QueryBuilder $query, User $caller, ?int $organizationId): void
@@ -329,6 +334,32 @@ class UserRoleService
         $this->forgetRoles($user);
 
         return $removed > 0;
+    }
+
+    /**
+     * Remove every grant that does not belong to the user's organization, except global roles.
+     */
+    public function removeGrantsOfOtherOrganizations(User $user): void
+    {
+        DB::table('model_has_roles')
+            ->where('model_type', $user->getMorphClass())
+            ->where('model_id', $user->id)
+            ->where(fn (QueryBuilder $grants) => $grants
+                ->where('organization_id', '!=', $user->organization_id)
+                ->orWhereIn('role_id', Role::query()->where('organization_id', '!=', $user->organization_id)->select('id')))
+            ->delete();
+
+        DB::table('model_has_permissions')
+            ->where('model_type', $user->getMorphClass())
+            ->where('model_id', $user->id)
+            ->where(fn (QueryBuilder $grants) => $grants->whereNull('organization_id')->orWhere('organization_id', '!=', $user->organization_id))
+            ->whereNotIn('permission_id', Permission::query()->whereNotNull('organization_id')->where('organization_id', $user->organization_id)->select('id'))
+            ->delete();
+
+        $user->customRoles()->detach(CustomRole::withTrashed()->where('organization_id', '!=', $user->organization_id)->pluck('id')->all());
+        $user->unsetRelation('customRoles')->unsetRelation('permissions');
+
+        $this->forgetRoles($user);
     }
 
     /**
