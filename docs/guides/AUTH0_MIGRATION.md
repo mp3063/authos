@@ -18,7 +18,6 @@ Complete guide for migrating from Auth0 to AuthOS using the built-in migration t
 
 The Auth0 migration system provides comprehensive tools to migrate your data from an Auth0 tenant to AuthOS, including:
 
-- **Organizations** - Multi-tenant structure with branding
 - **Users** - Complete user profiles with metadata
 - **Applications** - OAuth 2.0 clients with credentials
 - **Roles & Permissions** - RBAC configuration
