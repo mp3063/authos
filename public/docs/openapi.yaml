@@ -31,6 +31,8 @@ info:
     errors use `{ "success": false, "error": "validation_failed", "error_description", "errors" }`. Error
     responses never include exception text.
 
+    An empty map, such as `settings` or `tags`, is sent as `[]`.
+
     ## Rate limits
     - `api`: 60 requests per minute per user (per IP when unauthenticated)
     - `auth`: 10 requests per minute per IP
@@ -1392,6 +1394,7 @@ paths:
                           type: string
                         name:
                           type: string
+                          nullable: true
                         scopes:
                           type: array
                           items:
@@ -1405,6 +1408,7 @@ paths:
                               type: string
                             email:
                               type: string
+                          nullable: true
                         created_at:
                           type: string
                           format: date-time
@@ -1532,11 +1536,11 @@ paths:
                           type: string
                         granted_at:
                           type: string
-                          format: date-time
+                          example: '2026-12-22 18:09:39'
                         last_login_at:
                           type: string
-                          format: date-time
                           nullable: true
+                          example: '2026-12-22 18:09:39'
                         login_count:
                           type: integer
         401:
@@ -1803,6 +1807,7 @@ paths:
                         type: string
                       organization_id:
                         type: integer
+                        nullable: true
                   access_token:
                     type: string
                   token_type:
@@ -2584,13 +2589,8 @@ paths:
                           type: string
                         options:
                           type: object
-                          properties:
-                            format:
-                              type: string
-                            update_existing:
-                              type: boolean
-                            skip_invalid:
-                              type: boolean
+                          additionalProperties: true
+                          description: 'The options the job was started with'
                         validation_report:
                           type: object
                           nullable: true
@@ -2620,10 +2620,12 @@ paths:
                           nullable: true
                         file_path:
                           type: string
+                          nullable: true
                         file_format:
                           type: string
                         file_size:
                           type: integer
+                          nullable: true
                         error_file_path:
                           type: string
                           nullable: true
@@ -4657,11 +4659,14 @@ paths:
                   total:
                     type: integer
                   by_type:
-                    type: array
-                    items: {}
+                    type: object
+                    additionalProperties:
+                      type: integer
+                    description: 'Count per exception class'
                   by_hour:
                     type: array
-                    items: {}
+                    items:
+                      type: integer
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -4749,7 +4754,7 @@ paths:
                         total:
                           type: integer
                   days:
-                    type: string
+                    type: integer
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -5100,6 +5105,8 @@ paths:
                         properties:
                           active:
                             type: integer
+                          inactive:
+                            type: integer
                       mfa_required_count:
                         type: integer
                       avg_users_per_org:
@@ -5210,6 +5217,7 @@ paths:
                   updated_at:
                     type: string
                     format: date-time
+                    nullable: true
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -5418,6 +5426,8 @@ paths:
                     type: object
                     properties:
                       active:
+                        type: integer
+                      inactive:
                         type: integer
                   mfa_required_count:
                     type: integer
@@ -5978,7 +5988,7 @@ paths:
                         type: object
                       recent_activity:
                         type: array
-                        items: []
+                        items: {}
                       message:
                         type: string
         401:
@@ -6096,7 +6106,7 @@ paths:
                         description: 'An empty list when nothing is set'
                       recent_activity:
                         type: array
-                        items: []
+                        items: {}
                       message:
                         type: string
         401:
@@ -6180,7 +6190,7 @@ paths:
                         type: object
                       recent_activity:
                         type: array
-                        items: []
+                        items: {}
                       message:
                         type: string
         401:
@@ -10182,6 +10192,7 @@ paths:
                       password_changed_at:
                         type: string
                         format: date-time
+                        nullable: true
                       active_sessions:
                         type: integer
                       recent_logins:
@@ -10627,9 +10638,11 @@ paths:
                   settings:
                     type: object
                     additionalProperties: true
+                    nullable: true
                   configuration:
                     type: object
                     additionalProperties: true
+                    nullable: true
                   is_active:
                     type: boolean
                   created_at:
@@ -14082,7 +14095,7 @@ components:
           example: true
         data:
           type: array
-          items: []
+          items: {}
         meta:
           type: object
           properties:
@@ -14206,6 +14219,8 @@ components:
             - pending
             - accepted
             - expired
+            - declined
+            - cancelled
           example: pending
         token:
           type: string
@@ -14252,7 +14267,7 @@ components:
             name:
               type: string
             is_active:
-              type: integer
+              type: boolean
             avatar_url:
               type: string
               nullable: true
@@ -14265,6 +14280,7 @@ components:
             email_verified_at:
               type: string
               format: date-time
+              nullable: true
             last_login_at:
               type: string
               nullable: true
@@ -14276,6 +14292,7 @@ components:
               description: 'Always null'
             organization_id:
               type: integer
+              nullable: true
             created_at:
               type: string
               format: date-time
