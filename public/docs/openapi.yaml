@@ -2592,21 +2592,26 @@ paths:
                             skip_invalid:
                               type: boolean
                         validation_report:
-                          type: string
+                          type: object
                           nullable: true
+                          additionalProperties: true
                         errors:
                           type: array
-                          items: {}
                           nullable: true
+                          items:
+                            type: object
                         records:
-                          type: string
+                          type: array
                           nullable: true
+                          items:
+                            type: object
                         filters:
                           type: object
                           nullable: true
                         columns:
-                          type: string
+                          type: object
                           nullable: true
+                          additionalProperties: true
                         export_type:
                           type: string
                           nullable: true
@@ -2629,7 +2634,7 @@ paths:
                           type: string
                           nullable: true
                         processing_time:
-                          type: string
+                          type: integer
                           nullable: true
                         created_at:
                           type: string
@@ -12251,12 +12256,15 @@ paths:
                         passport_client_id:
                           type: string
                         scopes:
-                          type: string
+                          type: array
                           nullable: true
+                          items:
+                            type: string
                         post_logout_redirect_uris:
                           type: array
-                          items: {}
                           nullable: true
+                          items:
+                            type: string
                   meta:
                     type: object
                     properties:
@@ -13803,7 +13811,6 @@ components:
         updated_at:
           type: string
           format: date-time
-      nullable: true
     UserProfile:
       type: object
       properties:
@@ -14204,7 +14211,9 @@ components:
           type: string
           example: abc123def456
         invited_by:
-          $ref: '#/components/schemas/User'
+          type: string
+          nullable: true
+          description: 'Always null; see inviter'
         expires_at:
           type: string
           format: date-time
@@ -14226,7 +14235,7 @@ components:
           type: string
           format: date-time
         accepted_by:
-          type: string
+          type: integer
           nullable: true
         metadata:
           type: object
@@ -14264,6 +14273,7 @@ components:
             social_providers:
               type: string
               nullable: true
+              description: 'Always null'
             organization_id:
               type: integer
             created_at:
