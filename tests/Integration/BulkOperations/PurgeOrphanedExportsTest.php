@@ -4,6 +4,7 @@ namespace Tests\Integration\BulkOperations;
 
 use App\Models\AuditExport;
 use App\Models\BulkImportJob;
+use App\Models\ComplianceReport;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Storage;
@@ -103,6 +104,25 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
         $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 1 files')->assertSuccessful();
         Storage::disk('local')->assertMissing($export);
         $this->assertCount(10, Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function it_deletes_compliance_report_files_without_a_row(): void
+    {
+        $orphaned = ComplianceReport::factory()->completed()->create();
+        $kept = ComplianceReport::factory()->expired()->create();
+        $keptFiles = [$kept->file_path_pdf, $kept->file_path_json, "compliance_reports/{$kept->organization_id}/notes.pdf"];
+        foreach ([$orphaned->file_path_pdf, $orphaned->file_path_json, ...$keptFiles] as $path) {
+            Storage::disk('local')->put($path, 'report');
+        }
+        $orphaned->organization->forceDelete();
+        $this->assertModelMissing($orphaned);
+
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 0 files')->assertSuccessful();
+        $this->travel(31)->days();
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 9 files')->assertSuccessful();
+
+        $this->assertEqualsCanonicalizing([...self::UNKNOWN, ...$keptFiles], Storage::disk('local')->allFiles());
     }
 
     #[Test]

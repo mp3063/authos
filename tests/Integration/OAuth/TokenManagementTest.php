@@ -3,6 +3,7 @@
 namespace Tests\Integration\OAuth;
 
 use App\Models\Application;
+use App\Models\AuthenticationLog;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
@@ -405,5 +406,21 @@ class TokenManagementTest extends TestCase
         ]);
 
         return $tokenResponse->json();
+    }
+
+    #[Test]
+    public function a_user_revokes_only_their_own_tokens_by_id(): void
+    {
+        $user = $this->createApiUser();
+        $bearer = $user->createToken('Current')->accessToken;
+        $own = $user->createToken('Other device')->token;
+        $foreign = $this->createApiUser()->createToken('Foreign')->token;
+
+        $this->withToken($bearer)->postJson('/api/v1/auth/revoke', ['token_id' => $foreign->id])->assertOk();
+        $this->withToken($bearer)->postJson('/api/v1/auth/revoke', ['token_id' => $own->id])->assertOk();
+
+        $this->assertFalse($foreign->fresh()->revoked);
+        $this->assertTrue($own->fresh()->revoked);
+        $this->assertSame(1, AuthenticationLog::where('event', 'token_revoked')->count());
     }
 }

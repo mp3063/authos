@@ -174,16 +174,7 @@
                             "type": "noauth"
                         },
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"refresh_token\": \"{{refreshToken}}\"\n}"
-                        },
+                        "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/v1/auth/refresh",
                             "host": [
@@ -229,7 +220,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"Password123!\",\n    \"password_confirmation\": \"Password123!\",\n    \"organization_name\": \"Acme Corp\"\n}"
+                            "raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"Password123!\",\n    \"password_confirmation\": \"Password123!\",\n    \"terms_accepted\": true\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/auth/register",
@@ -296,16 +287,7 @@
                     "name": "Link Social Account",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"provider\": \"google\",\n    \"provider_id\": \"12345678901234567890\",\n    \"access_token\": \"provider_access_token\"\n}"
-                        },
+                        "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/v1/auth/social/link",
                             "host": [
@@ -688,7 +670,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"email\": \"admin@authservice.com\",\n    \"mfa_token\": \"123456\"\n}"
+                            "raw": "{\n    \"challenge_token\": \"CHALLENGE_TOKEN\",\n    \"totp_code\": \"123456\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/auth/mfa/verify",
@@ -710,7 +692,16 @@
                     "name": "Regenerate Backup Codes",
                     "request": {
                         "method": "POST",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"password\": \"Password123!\"\n}"
+                        },
                         "url": {
                             "raw": "{{baseUrl}}/v1/mfa/backup-codes/regenerate",
                             "host": [
@@ -819,7 +810,16 @@
                     "name": "Get Recovery Codes",
                     "request": {
                         "method": "POST",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"password\": \"Password123!\"\n}"
+                        },
                         "url": {
                             "raw": "{{baseUrl}}/v1/mfa/recovery-codes",
                             "host": [
@@ -839,7 +839,16 @@
                     "name": "Regenerate Recovery Codes",
                     "request": {
                         "method": "POST",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"password\": \"Password123!\"\n}"
+                        },
                         "url": {
                             "raw": "{{baseUrl}}/v1/mfa/recovery-codes/regenerate",
                             "host": [
@@ -1035,6 +1044,12 @@
                                     "key": "client_id",
                                     "value": "{{clientId}}",
                                     "type": "text"
+                                },
+                                {
+                                    "key": "auth_token",
+                                    "value": "AUTH_TOKEN",
+                                    "type": "text",
+                                    "description": "From the consent screen"
                                 }
                             ]
                         },
@@ -1078,6 +1093,12 @@
                                     "key": "client_id",
                                     "value": "{{clientId}}",
                                     "type": "text"
+                                },
+                                {
+                                    "key": "auth_token",
+                                    "value": "AUTH_TOKEN",
+                                    "type": "text",
+                                    "description": "From the consent screen"
                                 }
                             ]
                         },
@@ -1272,33 +1293,7 @@
                             "type": "noauth"
                         },
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/x-www-form-urlencoded"
-                            }
-                        ],
-                        "body": {
-                            "mode": "urlencoded",
-                            "urlencoded": [
-                                {
-                                    "key": "refresh_token",
-                                    "value": "{{refreshToken}}",
-                                    "type": "text",
-                                    "description": "The refresh token to exchange for a new access token"
-                                },
-                                {
-                                    "key": "client_id",
-                                    "value": "{{clientId}}",
-                                    "type": "text"
-                                },
-                                {
-                                    "key": "client_secret",
-                                    "value": "{{clientSecret}}",
-                                    "type": "text"
-                                }
-                            ]
-                        },
+                        "header": [],
                         "url": {
                             "raw": "{{oauthBaseUrl}}/oauth/token/refresh",
                             "host": [
@@ -1578,7 +1573,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"application_id\": \"{{applicationId}}\"\n}"
+                            "raw": "{\n    \"application_id\": \"{{applicationId}}\",\n    \"permissions\": [\n        \"read\"\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/users/{{userId}}/applications",
@@ -1681,7 +1676,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"role_ids\": [\n        1,\n        2\n    ]\n}"
+                            "raw": "{\n    \"roles\": [\n        \"User\"\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/users/{{userId}}/roles",
@@ -1860,7 +1855,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"My Web Application\",\n    \"description\": \"Production web application\",\n    \"redirect_uris\": [\"https://myapp.com/callback\"],\n    \"scopes\": [\"openid\", \"profile\", \"email\"]\n}"
+                            "raw": "{\n    \"organization_id\": \"{{organizationId}}\",\n    \"name\": \"My Web Application\",\n    \"description\": \"Production web application\",\n    \"redirect_uris\": [\n        \"https://myapp.com/callback\"\n    ],\n    \"scopes\": [\n        \"openid\",\n        \"profile\",\n        \"email\"\n    ],\n    \"allowed_grant_types\": [\n        \"authorization_code\",\n        \"refresh_token\"\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/applications",
@@ -2387,7 +2382,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"user_ids\": [1, 2, 3],\n    \"role_id\": 2\n}"
+                            "raw": "{\n    \"user_ids\": [\n        1,\n        2,\n        3\n    ],\n    \"role\": \"User\",\n    \"action\": \"assign\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/bulk/assign-roles",
@@ -2517,7 +2512,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"users\": [\n        {\"email\": \"user1@example.com\", \"role\": \"User\"},\n        {\"email\": \"user2@example.com\", \"role\": \"User\"}\n    ]\n}"
+                            "raw": "{\n    \"invitations\": [\n        {\n            \"email\": \"user1@example.com\",\n            \"role\": \"User\"\n        },\n        {\n            \"email\": \"user2@example.com\",\n            \"role\": \"User\"\n        }\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/bulk/invite-users",
@@ -2801,7 +2796,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"format\": \"csv\",\n    \"data_types\": [\"users\", \"applications\"]\n}"
+                            "raw": "{\n    \"data_type\": \"users\",\n    \"format\": \"csv\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/export",
@@ -2897,7 +2892,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"email\": \"newuser@example.com\",\n    \"role\": \"User\",\n    \"message\": \"Welcome to our organization!\"\n}"
+                            "raw": "{\n    \"email\": \"newuser@example.com\",\n    \"role\": \"User\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/invitations",
@@ -3293,7 +3288,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"mfa_required\": true,\n    \"allowed_domains\": [\"example.com\"],\n    \"session_timeout\": 3600\n}"
+                            "raw": "{\n    \"require_mfa\": true,\n    \"allowed_domains\": [\n        \"example.com\"\n    ],\n    \"session_timeout\": 3600\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/settings",
@@ -3441,16 +3436,7 @@
                     "name": "Accept Invitation",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"name\": \"John Doe\",\n    \"password\": \"SecurePassword123!\",\n    \"password_confirmation\": \"SecurePassword123!\"\n}"
-                        },
+                        "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/v1/invitations/{{invitationToken}}/accept",
                             "host": [
@@ -3926,7 +3912,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"organization_id\": \"{{organizationId}}\",\n    \"provider\": \"saml\",\n    \"settings\": {\n        \"entity_id\": \"https://sso.example.com\",\n        \"sso_url\": \"https://sso.example.com/login\",\n        \"certificate\": \"-----BEGIN CERTIFICATE-----...\"\n    }\n}"
+                            "raw": "{\n    \"application_id\": \"{{applicationId}}\",\n    \"callback_url\": \"https://myapp.com/sso/callback\",\n    \"logout_url\": \"https://myapp.com/sso/logout\",\n    \"settings\": {\n        \"entity_id\": \"https://sso.example.com\",\n        \"sso_url\": \"https://sso.example.com/login\",\n        \"certificate\": \"-----BEGIN CERTIFICATE-----...\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/configurations",
@@ -4059,7 +4045,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"session_token\": \"SSO_SESSION_TOKEN\"\n}"
+                            "raw": "{\n    \"token\": \"SSO_SESSION_TOKEN\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/logout",
@@ -4080,16 +4066,7 @@
                     "name": "Synchronized Logout",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"logout_all_applications\": true\n}"
-                        },
+                        "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/logout/synchronized",
                             "host": [
@@ -4145,7 +4122,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"session_token\": \"SSO_SESSION_TOKEN\"\n}"
+                            "raw": "{\n    \"refresh_token\": \"SSO_REFRESH_TOKEN\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/refresh",
@@ -4257,7 +4234,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"certificate\": \"-----BEGIN CERTIFICATE-----\\n...\\n-----END CERTIFICATE-----\",\n    \"type\": \"signing\"\n}"
+                            "raw": "{\n    \"x509_cert\": \"-----BEGIN CERTIFICATE-----\\n...\\n-----END CERTIFICATE-----\",\n    \"cert_type\": \"idp\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/saml/certificates/{{configId}}",
@@ -4302,7 +4279,16 @@
                     "name": "Rotate SAML Certificate",
                     "request": {
                         "method": "POST",
-                        "header": [],
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"new_x509_cert\": \"-----BEGIN CERTIFICATE-----\\n...\\n-----END CERTIFICATE-----\",\n    \"cert_type\": \"idp\"\n}"
+                        },
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/saml/certificates/{{configId}}/rotate",
                             "host": [
@@ -4409,16 +4395,7 @@
                     "name": "Revoke SSO Sessions",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"session_tokens\": [\"TOKEN1\", \"TOKEN2\"]\n}"
-                        },
+                        "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/sessions/revoke",
                             "host": [
@@ -4516,7 +4493,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"session_token\": \"SSO_SESSION_TOKEN\"\n}"
+                            "raw": "{\n    \"token\": \"SSO_SESSION_TOKEN\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/validate",
@@ -4780,7 +4757,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"organization_id\": \"{{organizationId}}\",\n    \"report_type\": \"soc2\",\n    \"frequency\": \"monthly\",\n    \"recipients\": [\"compliance@example.com\", \"security@example.com\"],\n    \"format\": \"pdf\"\n}"
+                            "raw": "{\n    \"report_type\": \"soc2\",\n    \"frequency\": \"monthly\",\n    \"recipients\": [\n        \"compliance@example.com\",\n        \"security@example.com\"\n    ]\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/enterprise/compliance/schedule",
@@ -4939,7 +4916,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"domain\": \"auth.mycompany.com\",\n    \"organization_id\": \"{{organizationId}}\"\n}"
+                            "raw": "{\n    \"domain\": \"auth.mycompany.com\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/enterprise/domains",
@@ -5011,7 +4988,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"organization_id\": \"{{organizationId}}\",\n    \"host\": \"ldap.example.com\",\n    \"port\": 389,\n    \"username\": \"cn=admin,dc=example,dc=com\",\n    \"password\": \"admin_password\",\n    \"base_dn\": \"dc=example,dc=com\",\n    \"user_filter\": \"(objectClass=person)\",\n    \"use_tls\": true,\n    \"sync_enabled\": true,\n    \"sync_schedule\": \"daily\"\n}"
+                            "raw": "{\n    \"host\": \"ldap.example.com\",\n    \"port\": 389,\n    \"username\": \"cn=admin,dc=example,dc=com\",\n    \"password\": \"admin_password\",\n    \"base_dn\": \"dc=example,dc=com\",\n    \"user_filter\": \"(objectClass=person)\",\n    \"use_tls\": true\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/enterprise/ldap/configure",
@@ -5033,16 +5010,7 @@
                     "name": "Sync LDAP Users",
                     "request": {
                         "method": "POST",
-                        "header": [
-                            {
-                                "key": "Content-Type",
-                                "value": "application/json"
-                            }
-                        ],
-                        "body": {
-                            "mode": "raw",
-                            "raw": "{\n    \"organization_id\": \"{{organizationId}}\",\n    \"dry_run\": false\n}"
-                        },
+                        "header": [],
                         "url": {
                             "raw": "{{baseUrl}}/v1/enterprise/ldap/sync",
                             "host": [
@@ -5154,7 +5122,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"primary_color\": \"#1E40AF\",\n    \"secondary_color\": \"#3B82F6\",\n    \"custom_css\": \".login-button { border-radius: 8px; }\",\n    \"favicon_url\": \"https://cdn.example.com/favicon.ico\"\n}"
+                            "raw": "{\n    \"primary_color\": \"#1E40AF\",\n    \"secondary_color\": \"#3B82F6\",\n    \"custom_css\": \".login-button { border-radius: 8px; }\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/enterprise/organizations/{{organizationId}}/branding",
@@ -5356,7 +5324,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"url\": \"https://myapp.com/webhooks\",\n    \"events\": [\n        \"user.created\",\n        \"user.updated\",\n        \"user.deleted\"\n    ],\n    \"secret\": \"webhook_secret_key\",\n    \"description\": \"User lifecycle events\"\n}"
+                            "raw": "{\n    \"name\": \"User events\",\n    \"url\": \"https://myapp.com/webhooks\",\n    \"events\": [\n        \"user.created\",\n        \"user.updated\",\n        \"user.deleted\"\n    ],\n    \"description\": \"User lifecycle events\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/webhooks",
