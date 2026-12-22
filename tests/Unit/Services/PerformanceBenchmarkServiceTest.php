@@ -347,9 +347,8 @@ class PerformanceBenchmarkServiceTest extends TestCase
     {
         Log::shouldReceive('debug')->twice();
 
-        $result = $this->service->benchmark('memory_test', function () {
-            $data = [];
-            // Allocate more memory to ensure measurable difference
+        $data = [];
+        $result = $this->service->benchmark('memory_test', function () use (&$data) {
             for ($i = 0; $i < 10000; $i++) {
                 $data[] = str_repeat('x', 10000);
             }

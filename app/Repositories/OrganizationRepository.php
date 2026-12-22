@@ -58,7 +58,7 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
             $query->where('created_at', '<=', $filters['created_to']);
         }
 
-        return $query->orderBy('created_at', 'desc')->paginate($perPage);
+        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate($perPage);
     }
 
     /**
@@ -225,7 +225,7 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
         // Skip withCount due to Laravel compatibility issue - will default to 0 in resource
 
         // Apply sorting
-        $query->orderBy($sort, $order);
+        $query->orderBy($sort, $order)->orderBy('id', $order);
 
         return $query->paginate($perPage);
     }

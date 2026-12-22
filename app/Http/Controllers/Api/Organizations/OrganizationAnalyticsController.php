@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\Organizations;
 
-use App\Exports\SpreadsheetText;
+use App\Exports\RowsExport;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\CacheableResponse;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
@@ -19,6 +19,8 @@ use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Maatwebsite\Excel\Excel as ExcelFormat;
+use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrganizationAnalyticsController extends BaseController
@@ -213,16 +215,16 @@ class OrganizationAnalyticsController extends BaseController
             };
 
             // Generate file content based on format
-            $fileExtension = $format === 'xlsx' ? 'csv' : $format;
             $content = match ($format) {
-                'csv', 'xlsx' => $this->arrayToCsv($exportData),
+                'csv' => $this->arrayToCsv($exportData),
+                'xlsx' => Excel::raw(RowsExport::fromRecords($exportData), ExcelFormat::XLSX),
                 'json' => json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
                 default => json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
             };
 
             // Store file
             $timestamp = now()->format('Y-m-d_His');
-            $filePath = "exports/org-{$organization->id}-{$dataType}-{$timestamp}.{$fileExtension}";
+            $filePath = "exports/org-{$organization->id}-{$dataType}-{$timestamp}.{$format}";
 
             Storage::disk('local')->put($filePath, $content);
 
@@ -469,28 +471,12 @@ class OrganizationAnalyticsController extends BaseController
             return '';
         }
 
+        $export = RowsExport::fromRecords($data);
         $output = fopen('php://temp', 'r+');
+        fputcsv($output, $export->headings(), escape: '');
 
-        // If the data is an associative array (not a list of rows), wrap it
-        if (! array_is_list($data)) {
-            $data = [$this->flattenArray($data)];
-        } else {
-            $data = array_map(fn ($row) => is_array($row) ? $this->flattenArray($row) : [$row], $data);
-        }
-
-        // Write header row from first element keys
-        $firstRow = reset($data);
-        if (is_array($firstRow)) {
-            fputcsv($output, array_keys($firstRow), escape: '');
-        }
-
-        // Write data rows
-        foreach ($data as $row) {
-            if (is_array($row)) {
-                fputcsv($output, array_map(fn ($value) => is_array($value) ? json_encode($value) : SpreadsheetText::escape($value), $row), escape: '');
-            } else {
-                fputcsv($output, [SpreadsheetText::escape($row)], escape: '');
-            }
+        foreach ($export->array() as $row) {
+            fputcsv($output, $row, escape: '');
         }
 
         rewind($output);
@@ -498,25 +484,5 @@ class OrganizationAnalyticsController extends BaseController
         fclose($output);
 
         return $csv;
-    }
-
-    /**
-     * Flatten nested array with dot notation keys
-     */
-    private function flattenArray(array $array, string $prefix = ''): array
-    {
-        $result = [];
-
-        foreach ($array as $key => $value) {
-            $newKey = $prefix === '' ? $key : $prefix.'.'.$key;
-
-            if (is_array($value) && ! empty($value) && ! array_is_list($value)) {
-                $result = array_merge($result, $this->flattenArray($value, $newKey));
-            } else {
-                $result[$newKey] = is_array($value) ? json_encode($value) : $value;
-            }
-        }
-
-        return $result;
     }
 }

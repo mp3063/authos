@@ -84,7 +84,7 @@ class OrganizationUsersController extends BaseController
 
         $sort = $request->get('sort', 'created_at');
         $order = $request->get('order', 'desc');
-        $query->orderBy($sort, $order);
+        $query->orderBy($sort, $order)->orderBy('id', $order);
 
         $users = $query->paginate((int) $request->get('per_page', 15));
 
@@ -128,7 +128,7 @@ class OrganizationUsersController extends BaseController
 
         $sort = $request->get('sort', 'created_at');
         $order = $request->get('order', 'desc');
-        $query->orderBy($sort, $order);
+        $query->orderBy($sort, $order)->orderBy('id', $order);
 
         $applications = $query->paginate((int) $request->get('per_page', 15));
 

@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\SecurityIncident;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -435,6 +436,24 @@ class OrganizationAnalyticsTest extends IntegrationTestCase
 
         $excelResponse->assertOk();
         $this->assertEquals('xlsx', $excelResponse->json('data.format'));
+    }
+
+    #[Test]
+    public function it_exports_an_excel_file_that_opens(): void
+    {
+        Storage::fake('local');
+        $user = User::factory()->create(['organization_id' => $this->organization->id, 'name' => '=1+1']);
+        $owner = $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
+
+        $path = $this->actingAs($owner, 'api')
+            ->postJson("/api/v1/organizations/{$this->organization->id}/export", ['format' => 'xlsx', 'data_type' => 'users'])
+            ->assertOk()
+            ->json('data.file_path');
+
+        $this->assertStringEndsWith('.xlsx', $path);
+        $rows = IOFactory::load(Storage::disk('local')->path($path))->getActiveSheet()->toArray(calculateFormulas: false);
+        $this->assertSame(['id', 'name', 'email'], array_slice($rows[0], 0, 3));
+        $this->assertSame("'=1+1", collect($rows)->firstWhere(2, $user->email)[1]);
     }
 
     #[Test]

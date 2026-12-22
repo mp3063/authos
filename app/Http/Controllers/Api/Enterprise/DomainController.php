@@ -32,6 +32,7 @@ class DomainController extends BaseController
             $domains = CustomDomain::query()
                 ->when(! $user->isSuperAdmin(), fn ($query) => $query->where('organization_id', $user->organization_id))
                 ->orderBy('created_at', 'desc')
+                ->orderBy('id', 'desc')
                 ->paginate($request->input('per_page', 15));
 
             return $this->paginatedResponse($domains, 'Domains retrieved successfully');

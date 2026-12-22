@@ -33,7 +33,7 @@ class UserSessionController extends BaseController
         $perPage = $request->input('per_page', 15);
         $page = $request->input('page', 1);
 
-        $query = $user->tokens()->where('revoked', false)->orderBy('created_at', 'desc');
+        $query = $user->tokens()->where('revoked', false)->orderBy('created_at', 'desc')->orderBy('id', 'desc');
 
         // Check if pagination is requested
         if ($request->has('per_page') || $request->has('page')) {

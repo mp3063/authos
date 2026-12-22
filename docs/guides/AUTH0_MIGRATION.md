@@ -18,7 +18,6 @@ Complete guide for migrating from Auth0 to AuthOS using the built-in migration t
 
 The Auth0 migration system provides comprehensive tools to migrate your data from an Auth0 tenant to AuthOS, including:
 
-- **Organizations** - Multi-tenant structure with branding
 - **Users** - Complete user profiles with metadata
 - **Applications** - OAuth 2.0 clients with credentials
 - **Roles & Permissions** - RBAC configuration
@@ -50,9 +49,9 @@ read:user_idp_tokens
 6. Copy the Client ID and Client Secret
 7. Generate token: `POST https://{domain}/oauth/token`
 
-### 2. Target Organization (Optional)
+### 2. Target Organization
 
-If you want to import all data into a specific organization:
+All data is imported into one existing organization. Look up its ID:
 
 ```bash
 herd php artisan tinker
@@ -88,6 +87,7 @@ Perform a dry run to see what will be imported:
 herd php artisan migrate:auth0 \
     --domain=your-tenant.auth0.com \
     --token=your-management-api-token \
+    --organization=1 \
     --dry-run \
     --export=migration-plan.json
 ```
@@ -112,25 +112,22 @@ herd php artisan migrate:auth0 \
 
 ## Migration Process
 
-The migration happens in 4 phases:
+Everything is imported into the organization given with `--organization`. Auth0 organizations are listed in the plan but not imported; create the target organization first.
 
-### Phase 1: Organizations
-- Imports organization structure
-- Imports custom branding (logos, colors)
-- Imports organization metadata
+The migration happens in 3 phases:
 
-### Phase 2: Roles
+### Phase 1: Roles
 - Imports custom roles
 - Maps permissions to AuthOS permission system
 - Skips system roles (admin, user, etc.)
 
-### Phase 3: Applications
+### Phase 2: Applications
 - Imports OAuth 2.0 clients
 - Generates new client credentials
 - Imports redirect URIs and settings
 - Skips Auth0 system clients
 
-### Phase 4: Users
+### Phase 3: Users
 - Imports user profiles
 - Handles passwords based on strategy
 - Imports social accounts
@@ -252,7 +249,7 @@ Execute Auth0 migration.
 herd php artisan migrate:auth0 \
     --domain=your-tenant.auth0.com \
     --token=your-token \
-    [--organization=ID] \
+    --organization=ID \
     [--dry-run] \
     [--strategy=lazy|reset|hash] \
     [--export=path/to/plan.json] \
@@ -262,7 +259,7 @@ herd php artisan migrate:auth0 \
 **Options:**
 - `--domain`: Auth0 tenant domain (e.g., example.auth0.com)
 - `--token`: Auth0 Management API token
-- `--organization`: Target organization ID (optional)
+- `--organization`: Target organization ID (required, also for a dry run)
 - `--dry-run`: Perform dry run without changes
 - `--strategy`: Password migration strategy (default: lazy)
 - `--export`: Export migration plan to JSON file
@@ -365,7 +362,6 @@ $rollbackService->rollback($migrationResult);
 - All imported users (with `imported_from_auth0` flag)
 - All imported applications
 - All imported roles
-- All imported organizations
 
 **Note:** Rollback only works for non-dry-run migrations.
 
@@ -421,8 +417,8 @@ After successful migration:
    - Have rollback plan ready
 
 4. **Incremental migration:**
-   - Migrate organizations first
-   - Then roles and applications
+   - Create the target organization first
+   - Then migrate roles and applications
    - Finally migrate users
    - Test between each phase
 
@@ -479,6 +475,7 @@ herd php artisan migrate:auth0-test \
 herd php artisan migrate:auth0 \
     --domain=example.auth0.com \
     --token=eyJ... \
+    --organization=1 \
     --dry-run \
     --export=migration-plan.json
 

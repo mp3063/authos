@@ -69,7 +69,7 @@ abstract class BaseRepository implements BaseRepositoryInterface
 
         $this->applyFilters($query, $filters);
 
-        return $query->paginate($perPage);
+        return $query->orderBy($query->getModel()->getQualifiedKeyName())->paginate($perPage);
     }
 
     /**

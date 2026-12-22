@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exports\RowsExport;
 use App\Exports\SpreadsheetText;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
 use App\Models\AuthenticationLog;
@@ -15,11 +16,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Excel as ExcelFormat;
+use Maatwebsite\Excel\Facades\Excel;
 
 class OrganizationReportController extends BaseController
 {
     use AuthorizesRequests;
     use FindsOrgScopedOrganizations;
+
+    private const array USER_ACTIVITY_COLUMNS = ['user_id', 'name', 'email', 'login_count', 'last_login', 'activity_score'];
 
     protected OrganizationReportingService $reportingService;
 
@@ -141,7 +146,7 @@ class OrganizationReportController extends BaseController
         // Handle CSV format
         if ($format === 'csv') {
             $handle = fopen('php://temp', 'r+');
-            fputcsv($handle, ['user_id', 'name', 'email', 'login_count', 'last_login', 'activity_score'], escape: '');
+            fputcsv($handle, self::USER_ACTIVITY_COLUMNS, escape: '');
             foreach ($formattedReport['users'] as $user) {
                 fputcsv($handle, SpreadsheetText::escapeRow($user), escape: '');
             }
@@ -157,10 +162,12 @@ class OrganizationReportController extends BaseController
 
         // Handle Excel format
         if ($format === 'xlsx') {
-            // For now, return Excel-like response headers
-            return response()->json($formattedReport, 200)
-                ->header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-                ->header('Content-Disposition', 'attachment; filename="user_activity_report.xlsx"');
+            $export = new RowsExport(self::USER_ACTIVITY_COLUMNS, $formattedReport['users']->values()->all());
+
+            return response()->make(Excel::raw($export, ExcelFormat::XLSX), 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => 'attachment; filename="user_activity_report.xlsx"',
+            ]);
         }
 
         // Handle PDF format

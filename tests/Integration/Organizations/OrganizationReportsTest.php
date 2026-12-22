@@ -9,7 +9,9 @@ use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Services\OrganizationReportingService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Token;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -393,23 +395,23 @@ class OrganizationReportsTest extends IntegrationTestCase
     #[Test]
     public function test_can_download_report_as_excel(): void
     {
-        // ARRANGE: Create data
-        User::factory()->count(3)->create([
-            'organization_id' => $this->organization->id,
-        ]);
+        $user = User::factory()->create(['organization_id' => $this->organization->id, 'name' => '=1+1']);
+        $app = Application::factory()->create(['organization_id' => $this->organization->id]);
+        $app->users()->attach($user->id, ['granted_at' => now(), 'login_count' => 3, 'last_login_at' => now()]);
 
-        // ACT: Generate report as Excel
         $response = $this->actingAs($this->admin, 'api')
-            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/user-activity?format=xlsx");
+            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/user-activity?format=xlsx")
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->assertHeader('Content-Disposition', 'attachment; filename="user_activity_report.xlsx"');
 
-        // ASSERT: Verify response
-        $response->assertOk();
-
-        // ASSERT: Verify headers
-        $this->assertTrue(
-            $response->headers->has('Content-Type') &&
-            str_contains($response->headers->get('Content-Type'), 'spreadsheet')
-        );
+        Storage::fake('local');
+        Storage::disk('local')->put('report.xlsx', $response->getContent());
+        $rows = IOFactory::load(Storage::disk('local')->path('report.xlsx'))->getActiveSheet()->toArray(calculateFormulas: false);
+        $this->assertSame(['user_id', 'name', 'email', 'login_count', 'last_login', 'activity_score'], $rows[0]);
+        $exported = collect($rows)->firstWhere(2, $user->email);
+        $this->assertSame("'=1+1", $exported[1]);
+        $this->assertSame(['3', '15'], [$exported[3], $exported[5]]);
     }
 
     #[Test]

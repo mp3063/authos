@@ -13,6 +13,7 @@ use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\NormalizeEmailInput;
 use App\Http\Middleware\OAuthSecurity;
 use App\Http\Middleware\RejectInactiveApiUsers;
+use App\Http\Middleware\RejectNullCharacters;
 use App\Http\Middleware\RestrictMfaSetupTokens;
 use App\Http\Middleware\SanitizeApiResponse;
 use App\Http\Middleware\SecurityHeaders;
@@ -58,6 +59,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             SecurityHeaders::class,
+            RejectNullCharacters::class,
             NormalizeEmailInput::class,
             EndStaleWebSessions::class,
         ]);
@@ -77,12 +79,14 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             SetPermissionContext::class,
             SanitizeApiResponse::class,
+            RejectNullCharacters::class,
             NormalizeEmailInput::class,
             RestrictMfaSetupTokens::class,
             RejectInactiveApiUsers::class,
         ]);
 
         $middleware->prependToPriorityList(AuthenticatesRequests::class, EndStaleWebSessions::class);
+        $middleware->prependToPriorityList(EndStaleWebSessions::class, RejectNullCharacters::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, SetPermissionContext::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RestrictMfaSetupTokens::class);
         $middleware->appendToPriorityList(AuthenticatesRequests::class, RejectInactiveApiUsers::class);
