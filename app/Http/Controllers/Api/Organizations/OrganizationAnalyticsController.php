@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Organizations;
 
+use App\Exports\RowsExport;
 use App\Exports\SpreadsheetText;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\CacheableResponse;
@@ -19,6 +20,8 @@ use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Maatwebsite\Excel\Excel as ExcelFormat;
+use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrganizationAnalyticsController extends BaseController
@@ -213,16 +216,16 @@ class OrganizationAnalyticsController extends BaseController
             };
 
             // Generate file content based on format
-            $fileExtension = $format === 'xlsx' ? 'csv' : $format;
             $content = match ($format) {
-                'csv', 'xlsx' => $this->arrayToCsv($exportData),
+                'csv' => $this->arrayToCsv($exportData),
+                'xlsx' => $this->arrayToXlsx($exportData),
                 'json' => json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
                 default => json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
             };
 
             // Store file
             $timestamp = now()->format('Y-m-d_His');
-            $filePath = "exports/org-{$organization->id}-{$dataType}-{$timestamp}.{$fileExtension}";
+            $filePath = "exports/org-{$organization->id}-{$dataType}-{$timestamp}.{$format}";
 
             Storage::disk('local')->put($filePath, $content);
 
@@ -471,12 +474,7 @@ class OrganizationAnalyticsController extends BaseController
 
         $output = fopen('php://temp', 'r+');
 
-        // If the data is an associative array (not a list of rows), wrap it
-        if (! array_is_list($data)) {
-            $data = [$this->flattenArray($data)];
-        } else {
-            $data = array_map(fn ($row) => is_array($row) ? $this->flattenArray($row) : [$row], $data);
-        }
+        $data = $this->tabulate($data);
 
         // Write header row from first element keys
         $firstRow = reset($data);
@@ -498,6 +496,25 @@ class OrganizationAnalyticsController extends BaseController
         fclose($output);
 
         return $csv;
+    }
+
+    private function arrayToXlsx(array $data): string
+    {
+        $rows = $this->tabulate($data);
+
+        return Excel::raw(new RowsExport(array_keys($rows[0] ?? []), $rows), ExcelFormat::XLSX);
+    }
+
+    /**
+     * Turn a list of records, or one associative array, into flat rows
+     *
+     * @return array<int, array<array-key, mixed>>
+     */
+    private function tabulate(array $data): array
+    {
+        return array_is_list($data)
+            ? array_map(fn ($row) => is_array($row) ? $this->flattenArray($row) : [$row], $data)
+            : [$this->flattenArray($data)];
     }
 
     /**
