@@ -49,9 +49,10 @@ trait InteractsWithOrganizationRoles
         return $query->whereIn($this->getQualifiedKeyName(), DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
             ->where('model_has_roles.model_type', $this->getMorphClass())
-            ->where('model_has_roles.organization_id', $organizationId)
             ->where('roles.name', $role)
             ->where(fn (QueryBuilder $roles) => $roles->whereNull('roles.organization_id')->orWhere('roles.organization_id', $organizationId))
+            ->where(fn (QueryBuilder $assignments) => $assignments->where('model_has_roles.organization_id', $organizationId)
+                ->orWhere(fn (QueryBuilder $global) => $global->whereNull('model_has_roles.organization_id')->whereNull('roles.organization_id')))
             ->select('model_has_roles.model_id'));
     }
 

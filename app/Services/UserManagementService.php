@@ -91,7 +91,7 @@ class UserManagementService extends BaseService implements UserManagementService
             $updateData['profile'] = array_merge($user->profile ?? [], $userData['profile']);
         }
 
-        $user->update($updateData);
+        DB::transaction(fn (): bool => $user->update($updateData));
 
         // Log user update event
         if (request()) {

@@ -3,17 +3,24 @@
 namespace Tests\Integration\Users;
 
 use App\Filament\Resources\AuthenticationLogResource\Pages\ListAuthenticationLogs;
+use App\Filament\Resources\SecurityIncidentResource\Pages\ListSecurityIncidents;
+use App\Filament\Resources\SecurityIncidentResource\Pages\ViewSecurityIncident;
 use App\Filament\Resources\SSOSessionResource\Pages\ListSSOSessions;
+use App\Filament\Widgets\ApplicationAccessMatrix;
 use App\Filament\Widgets\RecentAuthenticationLogs;
 use App\Filament\Widgets\UserActivityWidget;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
+use App\Models\SecurityIncident;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Services\SSO\SsoSessionManager;
 use Laravel\Passport\Passport;
 use Livewire\Livewire;
+use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class MovedUserApplicationsTest extends IntegrationTestCase
@@ -121,9 +128,51 @@ class MovedUserApplicationsTest extends IntegrationTestCase
     #[Test]
     public function leaving_every_organization_removes_all_access(): void
     {
+        SSOSession::factory()->create(['user_id' => $this->member->id, 'application_id' => $this->foreign->id]);
+
         $this->move(null);
 
         $this->assertSame(0, $this->member->applications()->count());
+        $this->assertSame(0, $this->member->ssoSessions()->active()->count());
+    }
+
+    #[Test]
+    public function a_move_whose_cleanup_fails_does_not_happen(): void
+    {
+        $this->mock(SsoSessionManager::class, fn (MockInterface $mock) => $mock->shouldReceive('revokeUserSessions')->andThrow(new RuntimeException('down')));
+        SSOSession::factory()->create(['user_id' => $this->member->id, 'application_id' => $this->foreign->id]);
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
+
+        $this->putJson("/api/v1/users/{$this->member->id}", ['organization_id' => $this->owner->organization_id])->assertServerError();
+
+        $this->assertSame($this->previousOwner->organization_id, $this->member->fresh()->organization_id);
+        $this->assertSame(2, $this->member->applications()->count());
+    }
+
+    #[Test]
+    public function the_access_matrix_drops_a_moved_user_at_once(): void
+    {
+        $this->actingAs($this->previousOwner);
+        $names = fn (): array => Livewire::test(ApplicationAccessMatrix::class)->instance()->getViewData()['users']->pluck('name')->all();
+        $this->assertContains($this->member->name, $names());
+
+        $this->move($this->owner->organization_id);
+
+        $this->assertNotContains($this->member->name, $names());
+    }
+
+    #[Test]
+    public function security_incidents_do_not_show_the_previous_organization_who_the_user_is_now(): void
+    {
+        $incident = SecurityIncident::factory()->create(['user_id' => $this->member->id, 'organization_id' => $this->previousOwner->organization_id]);
+        $this->move($this->owner->organization_id);
+        $this->member->update(['name' => 'Name after the move', 'email' => 'after@example.com']);
+        $this->actingAs($this->previousOwner);
+
+        foreach ([Livewire::test(ListSecurityIncidents::class), Livewire::test(ViewSecurityIncident::class, ['record' => $incident->getRouteKey()])] as $page) {
+            $page->assertSee('Former member')->assertDontSee('Name after the move')->assertDontSee('after@example.com');
+        }
+        Livewire::test(ListSecurityIncidents::class)->searchTable('Name after the move')->assertCanNotSeeTableRecords([$incident]);
     }
 
     #[Test]

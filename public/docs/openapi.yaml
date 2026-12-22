@@ -4047,7 +4047,7 @@ paths:
                 background:
                   type: string
                   format: binary
-                  description: 'Types: png,jpg,jpeg; max 5120 KB'
+                  description: 'Types: png,jpg,jpeg; max 5120 KB and 4000x4000 pixels'
               required:
                 - background
       parameters:
@@ -4090,7 +4090,7 @@ paths:
                 logo:
                   type: string
                   format: binary
-                  description: 'Types: png,jpg,jpeg; max 2048 KB'
+                  description: 'Types: png,jpg,jpeg; max 2048 KB, 200x200 to 2000x2000 pixels'
               required:
                 - logo
       parameters:

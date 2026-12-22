@@ -85,6 +85,16 @@ class DirectUserExportTest extends IntegrationTestCase
         $exported = array_column($this->export(['format' => 'csv', 'filters' => ['role' => 'Organization Owner']], $admin), 'Email');
 
         $this->assertSame([['owner@example.com'], ['owner@example.com']], [$listed, $exported]);
+        $this->assertSame(['owner@example.com'], $this->getJson("/api/v1/users?organization_id={$organizationId}&role=Organization%20Owner")->assertOk()->json('data.*.email'));
+    }
+
+    #[Test]
+    public function the_role_filter_finds_a_global_role(): void
+    {
+        $admin = $this->createApiSuperAdmin();
+        $admin->update(['organization_id' => $this->owner->organization_id, 'email' => 'root@example.com']);
+
+        $this->assertSame(['root@example.com'], array_column($this->export(['format' => 'csv', 'filters' => ['role' => 'Super Admin']], $admin), 'Email'));
     }
 
     #[Test]

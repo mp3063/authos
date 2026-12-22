@@ -35,6 +35,7 @@ class CacheInvalidationService
         ];
 
         $this->invalidateByPatterns($patterns);
+        Cache::forget("access_matrix_{$organizationId}");
 
         Log::debug('Invalidated organization caches', ['organization_id' => $organizationId]);
     }

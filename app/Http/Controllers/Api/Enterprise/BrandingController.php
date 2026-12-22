@@ -102,7 +102,7 @@ class BrandingController extends BaseController
         $organization = $this->findOrganizationForBranding($organizationId, 'update');
 
         $request->validate([
-            'logo' => ['required', 'image', 'max:2048', 'mimes:png,jpg,jpeg', 'dimensions:min_width=200,min_height=200'],
+            'logo' => ['required', 'image', 'max:2048', 'mimes:png,jpg,jpeg', 'dimensions:min_width=200,min_height=200,max_width=2000,max_height=2000'],
         ]);
 
         try {
@@ -126,7 +126,7 @@ class BrandingController extends BaseController
         $organization = $this->findOrganizationForBranding($organizationId, 'update');
 
         $request->validate([
-            'background' => ['required', 'image', 'max:5120', 'mimes:png,jpg,jpeg'],
+            'background' => ['required', 'image', 'max:5120', 'mimes:png,jpg,jpeg', 'dimensions:max_width=4000,max_height=4000'],
         ]);
 
         try {

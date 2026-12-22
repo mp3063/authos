@@ -329,6 +329,13 @@ class BrandingTest extends IntegrationTestCase
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['logo']);
 
+        foreach (['logo' => 2100, 'background' => 4100] as $type => $size) {
+            $this->actingAsApiUserWithToken($admin, ['enterprise.branding.manage'])
+                ->postJson("/api/v1/enterprise/organizations/{$organization->id}/branding/{$type}", [$type => UploadedFile::fake()->image('image.png', $size, 300)->size(100)])
+                ->assertStatus(422)
+                ->assertJsonValidationErrors([$type]);
+        }
+
         // TEST 4: Valid logo should work
         $validLogo = UploadedFile::fake()->image('logo.png', 300, 300)->size(500);
 

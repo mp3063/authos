@@ -106,9 +106,16 @@ class UserController extends BaseController
         }
     }
 
+    /**
+     * @param  Builder<User>  $query
+     */
     private function applyRoleAndMfaFilters(Builder $query, ListRequest $request): void
     {
-        if ($request->has('role')) {
+        $organizationId = $request->user()->isSuperAdmin() ? $request->integer('organization_id') : $request->user()->organization_id;
+
+        if ($request->has('role') && $organizationId) {
+            $query->withRoleInOrganization($request->role, $organizationId);
+        } elseif ($request->has('role')) {
             $query->whereHas('roles', function ($roleQuery) use ($request) {
                 $roleQuery->where('name', $request->role);
             });
