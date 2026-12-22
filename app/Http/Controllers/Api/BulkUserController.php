@@ -270,6 +270,14 @@ class BulkUserController extends BaseController
             return $denied;
         }
 
+        $denial = $job->hasFailed() ? $this->service->retryDenial($job) : null;
+        if ($denial !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => $denial,
+            ], 409);
+        }
+
         try {
             $retried = $this->service->retry($job);
 

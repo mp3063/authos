@@ -15,7 +15,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 
 class ExportUsersJob implements ShouldQueue
 {
@@ -45,10 +44,11 @@ class ExportUsersJob implements ShouldQueue
     {
         Log::info("Starting export job {$this->exportJob->id}");
 
-        try {
-            // Mark as processing
-            $this->exportJob->markAsProcessing();
+        if (! $this->exportJob->markAsProcessing()) {
+            return;
+        }
 
+        try {
             // Get options
             $options = ExportOptions::fromArray($this->exportJob->options);
 
@@ -60,7 +60,9 @@ class ExportUsersJob implements ShouldQueue
             $this->exportJob->update(['total_records' => $total]);
 
             if ($total === 0) {
-                throw new RuntimeException('No users found matching the export criteria');
+                $this->exportJob->markAsFailed('No users found matching the export criteria');
+
+                return;
             }
 
             Log::info("Exporting {$total} users");
@@ -86,6 +88,10 @@ class ExportUsersJob implements ShouldQueue
                 }
             });
 
+            if (! $this->exportJob->isStillProcessing()) {
+                return;
+            }
+
             // Generate file
             $parser = $service->getParser($this->exportJob->file_format);
             $filename = "users_export_{$this->exportJob->id}_".now()->format('YmdHis').".{$this->exportJob->file_format}";
@@ -99,8 +105,12 @@ class ExportUsersJob implements ShouldQueue
                 'valid_records' => $processedCount,
             ]);
 
-            // Mark as completed
-            $this->exportJob->markAsCompleted();
+            if (! $this->exportJob->markAsCompleted()) {
+                Storage::delete($filePath);
+                $this->exportJob->update(['file_path' => null]);
+
+                return;
+            }
 
             Log::info("Completed export job {$this->exportJob->id}");
 
@@ -109,9 +119,6 @@ class ExportUsersJob implements ShouldQueue
                 'exception' => $e,
             ]);
 
-            $this->exportJob->markAsFailed('Export failed');
-
-            // Re-throw to mark job as failed in queue
             throw $e;
         }
     }

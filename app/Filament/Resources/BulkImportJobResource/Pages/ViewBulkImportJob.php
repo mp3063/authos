@@ -7,7 +7,6 @@ use App\Models\BulkImportJob;
 use Filament\Actions;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
-use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -27,25 +26,10 @@ class ViewBulkImportJob extends ViewRecord
                 ->color('info')
                 ->requiresConfirmation()
                 ->modalHeading('Retry Job')
-                ->modalDescription('Are you sure you want to retry this failed job? The status will be reset to pending.')
+                ->modalDescription('Are you sure you want to retry this failed job? It starts again from the first row.')
                 ->visible(fn (BulkImportJob $record) => $record->hasFailed())
                 ->action(function (BulkImportJob $record) {
-                    $record->update([
-                        'status' => BulkImportJob::STATUS_PENDING,
-                        'processed_records' => 0,
-                        'successful_records' => 0,
-                        'failed_records' => 0,
-                        'errors' => null,
-                        'started_at' => null,
-                        'completed_at' => null,
-                        'processing_time' => null,
-                    ]);
-
-                    Notification::make()
-                        ->title('Job queued for retry')
-                        ->body("Job #{$record->id} has been reset to pending.")
-                        ->success()
-                        ->send();
+                    BulkImportJobResource::retryJob($record);
 
                     $this->refreshFormData([
                         'status',
@@ -67,13 +51,7 @@ class ViewBulkImportJob extends ViewRecord
                 ->modalDescription('Are you sure you want to cancel this job? This action cannot be undone.')
                 ->visible(fn (BulkImportJob $record) => $record->isInProgress())
                 ->action(function (BulkImportJob $record) {
-                    $record->markAsCancelled();
-
-                    Notification::make()
-                        ->title('Job cancelled')
-                        ->body("Job #{$record->id} has been cancelled.")
-                        ->success()
-                        ->send();
+                    BulkImportJobResource::cancelJob($record);
 
                     $this->refreshFormData([
                         'status',

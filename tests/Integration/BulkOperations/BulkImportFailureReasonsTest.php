@@ -83,7 +83,7 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     public function it_writes_rejected_text_as_text_in_the_report(): void
     {
         $job = $this->import([]);
-        $job->update(['records' => [['email' => 'x,=1+1', 'name' => 'Wrong']], 'errors' => null]);
+        $job->update(['status' => BulkImportJob::STATUS_PENDING, 'records' => [['email' => 'x,=1+1', 'name' => 'Wrong']], 'errors' => null]);
 
         (new ProcessBulkImportJob($job))->handle();
 
@@ -99,6 +99,7 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
         Storage::put('imports/users.csv', "email,name,password\n".implode("\n", array_map(fn (string $email): string => "{$email},Imported User,Password123!", $emails)));
         $job = BulkImportJob::factory()->create([
             'organization_id' => $this->organization->id,
+            'created_by' => $this->createSuperAdmin()->id,
             'type' => 'import',
             'file_format' => 'csv',
             'file_path' => 'imports/users.csv',

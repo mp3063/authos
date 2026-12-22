@@ -16,7 +16,7 @@ class BulkJobProcessingTimeTest extends IntegrationTestCase
     public function it_stores_the_elapsed_whole_seconds(string $finish): void
     {
         $this->freezeSecond();
-        $job = BulkImportJob::factory()->create(['started_at' => now()]);
+        $job = BulkImportJob::factory()->create(['status' => BulkImportJob::STATUS_PROCESSING, 'started_at' => now()]);
 
         $this->travel(90)->seconds();
         $this->travel(400)->milliseconds();
@@ -28,7 +28,7 @@ class BulkJobProcessingTimeTest extends IntegrationTestCase
     #[Test]
     public function it_stores_no_time_for_a_job_that_never_started(): void
     {
-        $job = BulkImportJob::factory()->create(['started_at' => null]);
+        $job = BulkImportJob::factory()->create(['status' => BulkImportJob::STATUS_PENDING, 'started_at' => null]);
 
         $job->markAsCancelled();
 

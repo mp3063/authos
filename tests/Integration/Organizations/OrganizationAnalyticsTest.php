@@ -255,7 +255,7 @@ class OrganizationAnalyticsTest extends IntegrationTestCase
                 'organization_id' => $this->organization->id,
                 'type' => $type,
                 'severity' => 'medium',
-                'created_at' => now()->subDays(rand(1, 6)),
+                'detected_at' => now()->subDays(rand(1, 6)),
             ]);
         }
 
@@ -290,9 +290,9 @@ class OrganizationAnalyticsTest extends IntegrationTestCase
     #[Test]
     public function it_counts_only_incidents_of_the_organization_inside_the_period(): void
     {
-        $inside = ['created_at' => now()->subDay()];
+        $inside = ['detected_at' => now()->subDay()];
         SecurityIncident::factory()->create($inside + ['organization_id' => $this->organization->id, 'user_id' => $this->admin->id]);
-        SecurityIncident::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->admin->id, 'created_at' => now()->subDays(60)]);
+        SecurityIncident::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->admin->id, 'detected_at' => now()->subDays(60)]);
         SecurityIncident::factory()->create($inside + ['organization_id' => $this->createOrganization()->id, 'user_id' => null]);
         SecurityIncident::factory()->create($inside + ['organization_id' => null, 'user_id' => null]);
 

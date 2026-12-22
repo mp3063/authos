@@ -119,13 +119,14 @@ class BulkImportService
      */
     public function cancel(BulkImportJob $job): bool
     {
-        if ($job->isInProgress()) {
-            $job->markAsCancelled();
+        return $job->markAsCancelled();
+    }
 
-            return true;
-        }
-
-        return false;
+    public function retryDenial(BulkImportJob $job): ?string
+    {
+        return $job->type === BulkImportJob::TYPE_IMPORT && ! $job->creatorMayRun()
+            ? 'The user who started this import may no longer import users. Upload the file again.'
+            : null;
     }
 
     /**
@@ -133,14 +134,17 @@ class BulkImportService
      */
     public function retry(BulkImportJob $job): BulkImportJob
     {
-        if (! $job->hasFailed()) {
+        $claimed = BulkImportJob::whereKey($job->id)
+            ->where('status', BulkImportJob::STATUS_FAILED)
+            ->update(['status' => BulkImportJob::STATUS_PENDING]);
+
+        if ($claimed === 0) {
             throw new RuntimeException('Only failed jobs can be retried');
         }
 
-        // Reset job status
-        $job->update([
-            'status' => BulkImportJob::STATUS_PENDING,
+        $job->refresh()->update([
             'processed_records' => 0,
+            'successful_records' => 0,
             'failed_records' => 0,
             'errors' => null,
             'started_at' => null,

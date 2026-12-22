@@ -187,7 +187,7 @@ class ExceptionTextIsNotLeakedTest extends IntegrationTestCase
     #[Test]
     public function it_stores_a_fixed_error_for_a_failed_bulk_import_job(): void
     {
-        $importJob = BulkImportJob::factory()->create();
+        $importJob = BulkImportJob::factory()->create(['status' => BulkImportJob::STATUS_PROCESSING]);
 
         (new ProcessBulkImportJob($importJob))->failed(new Exception(self::SECRET));
 

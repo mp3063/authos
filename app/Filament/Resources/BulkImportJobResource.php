@@ -8,6 +8,7 @@ use App\Filament\Resources\BulkImportJobResource\Pages\ViewBulkImportJob;
 use App\Models\BulkImportJob;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\BulkImport\BulkImportService;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -19,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use RuntimeException;
 use UnitEnum;
 
 class BulkImportJobResource extends Resource
@@ -202,26 +204,9 @@ class BulkImportJobResource extends Resource
                 ->color('info')
                 ->requiresConfirmation()
                 ->modalHeading('Retry Job')
-                ->modalDescription('Are you sure you want to retry this failed job? The status will be reset to pending.')
+                ->modalDescription('Are you sure you want to retry this failed job? It starts again from the first row.')
                 ->visible(fn (BulkImportJob $record): bool => $record->hasFailed())
-                ->action(function (BulkImportJob $record) {
-                    $record->update([
-                        'status' => BulkImportJob::STATUS_PENDING,
-                        'processed_records' => 0,
-                        'successful_records' => 0,
-                        'failed_records' => 0,
-                        'errors' => null,
-                        'started_at' => null,
-                        'completed_at' => null,
-                        'processing_time' => null,
-                    ]);
-
-                    Notification::make()
-                        ->title('Job queued for retry')
-                        ->body("Job #{$record->id} has been reset to pending.")
-                        ->success()
-                        ->send();
-                }),
+                ->action(fn (BulkImportJob $record) => static::retryJob($record)),
 
             Action::make('cancel')
                 ->authorize('update')
@@ -232,16 +217,45 @@ class BulkImportJobResource extends Resource
                 ->modalHeading('Cancel Job')
                 ->modalDescription('Are you sure you want to cancel this job? This action cannot be undone.')
                 ->visible(fn (BulkImportJob $record): bool => $record->isInProgress())
-                ->action(function (BulkImportJob $record) {
-                    $record->markAsCancelled();
-
-                    Notification::make()
-                        ->title('Job cancelled')
-                        ->body("Job #{$record->id} has been cancelled.")
-                        ->success()
-                        ->send();
-                }),
+                ->action(fn (BulkImportJob $record) => static::cancelJob($record)),
         ];
+    }
+
+    public static function retryJob(BulkImportJob $record): void
+    {
+        $service = app(BulkImportService::class);
+        $denial = $service->retryDenial($record);
+
+        if ($denial !== null) {
+            Notification::make()->title('Job not retried')->body($denial)->warning()->send();
+
+            return;
+        }
+
+        try {
+            $service->retry($record);
+        } catch (RuntimeException) {
+            Notification::make()->title('Job not retried')->body('Only failed jobs can be retried.')->warning()->send();
+
+            return;
+        }
+
+        Notification::make()
+            ->title('Job queued for retry')
+            ->body("Job #{$record->id} has been queued again.")
+            ->success()
+            ->send();
+    }
+
+    public static function cancelJob(BulkImportJob $record): void
+    {
+        $cancelled = app(BulkImportService::class)->cancel($record);
+
+        Notification::make()
+            ->title($cancelled ? 'Job cancelled' : 'Job not cancelled')
+            ->body($cancelled ? "Job #{$record->id} has been cancelled." : 'The job has already finished.')
+            ->status($cancelled ? 'success' : 'warning')
+            ->send();
     }
 
     public static function getPages(): array

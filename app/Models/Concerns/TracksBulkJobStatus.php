@@ -3,15 +3,16 @@
 namespace App\Models\Concerns;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 trait TracksBulkJobStatus
 {
     /**
      * Mark the job as processing
      */
-    public function markAsProcessing(): void
+    public function markAsProcessing(): bool
     {
-        $this->update([
+        return $this->transition([
             'status' => self::STATUS_PROCESSING,
             'started_at' => now(),
         ]);
@@ -28,9 +29,9 @@ trait TracksBulkJobStatus
     /**
      * Mark the job as completed
      */
-    public function markAsCompleted(): void
+    public function markAsCompleted(): bool
     {
-        $this->update([
+        return $this->transition([
             'status' => self::STATUS_COMPLETED,
             'completed_at' => now(),
             'processing_time' => $this->processingTime(),
@@ -40,7 +41,7 @@ trait TracksBulkJobStatus
     /**
      * Mark the job as failed
      */
-    public function markAsFailed(?string $error = null): void
+    public function markAsFailed(?string $error = null): bool
     {
         $data = [
             'status' => self::STATUS_FAILED,
@@ -57,19 +58,33 @@ trait TracksBulkJobStatus
             $data['errors'] = $errors;
         }
 
-        $this->update($data);
+        return $this->transition($data);
     }
 
     /**
      * Mark the job as cancelled
      */
-    public function markAsCancelled(): void
+    public function markAsCancelled(): bool
     {
-        $this->update([
+        return $this->transition([
             'status' => self::STATUS_CANCELLED,
             'completed_at' => now(),
             'processing_time' => $this->processingTime(),
         ]);
+    }
+
+    /**
+     * Only a waiting or running job can change its status: a cancelled, finished or deleted one stays as it is.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function transition(array $attributes): bool
+    {
+        return DB::transaction(function () use ($attributes): bool {
+            $current = self::whereKey($this->getKey())->lockForUpdate()->value('status');
+
+            return in_array($current, [self::STATUS_PENDING, self::STATUS_PROCESSING], true) && $this->update($attributes);
+        });
     }
 
     private function processingTime(): ?int

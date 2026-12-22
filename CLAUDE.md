@@ -282,7 +282,7 @@ RATE_LIMIT_AUTH=10
 ### Security Features
 - Multi-tenant isolation
 - Enhanced security headers (CSP, HSTS, Permissions-Policy)
-- Intrusion detection (brute force, SQL injection, XSS)
+- Intrusion detection on failed sign-ins (brute force, credential stuffing); the SQL injection, XSS, unusual sign-in and API rate checks in `IntrusionDetectionService` are deliberately not wired up, because they would flag ordinary traffic
 - Progressive account lockout (5min → 24hrs)
 - Automatic IP blocking
 - Security incident management
