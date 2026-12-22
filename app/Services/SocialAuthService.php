@@ -459,8 +459,8 @@ class SocialAuthService
             AuthenticationLog::create([
                 'user_id' => $user->id,
                 'event' => $success ? 'social_login_success' : 'social_login_failed',
-                'ip_address' => request()->ip(),
-                'user_agent' => request()->userAgent(),
+                'ip_address' => request()->ip() ?? '127.0.0.1',
+                'user_agent' => request()->userAgent() ?? 'Unknown',
                 'metadata' => [
                     'provider' => $provider,
                     'provider_display_name' => $user->getProviderDisplayName(),

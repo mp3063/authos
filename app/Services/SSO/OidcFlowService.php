@@ -93,14 +93,7 @@ class OidcFlowService
             return $this->issuer->challenge($user, $ssoConfig, $attributes);
         }
 
-        $result = $this->issuer->issue($user, $ssoConfig, $attributes);
-
-        $this->logAuthenticationEvent($session->user_id, $session->application_id, 'sso_login_success', true, [
-            'provider' => 'oidc',
-            'session_id' => $result['session']['id'],
-        ]);
-
-        return $result;
+        return $this->issuer->issue($user, $ssoConfig, $attributes);
     }
 
     /**

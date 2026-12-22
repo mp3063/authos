@@ -25,6 +25,23 @@ class UserApplication extends Pivot
         static::deleted(fn (UserApplication $access) => self::revokeTokens($access->user_id, [$access->application_id]));
     }
 
+    public static function recordLogin(int $userId, int $applicationId): void
+    {
+        self::query()
+            ->where('user_id', $userId)
+            ->where('application_id', $applicationId)
+            ->increment('login_count', 1, ['last_login_at' => now()]);
+    }
+
+    public static function recordClientLogin(int $userId, string $clientId): void
+    {
+        $applicationId = Application::query()->where('passport_client_id', $clientId)->value('id');
+
+        if ($applicationId !== null) {
+            self::recordLogin($userId, $applicationId);
+        }
+    }
+
     /**
      * @param  array<int, int|string>  $applicationIds
      */

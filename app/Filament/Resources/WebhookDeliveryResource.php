@@ -193,7 +193,7 @@ class WebhookDeliveryResource extends Resource
     {
         return [
             SelectFilter::make('webhook')
-                ->relationship('webhook', 'name')
+                ->relationship('webhook', 'name', fn (Builder $query) => static::scopeToOrganization($query))
                 ->searchable()
                 ->preload(),
 

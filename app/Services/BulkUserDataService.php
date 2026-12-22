@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -59,13 +60,15 @@ class BulkUserDataService
             ]);
         }
 
+        $this->applyRequestFilters($query, $options);
+
         // Load relationships
         $with = [];
         if ($includeRoles) {
             $with['customRoles'] = fn ($customRoles) => $customRoles->where('custom_roles.organization_id', $organization->id);
         }
-        if ($includeApplications) {
-            $with[] = 'applications';
+        if ($includeApplications || $includeActivity) {
+            $with['applications'] = fn ($applications) => $applications->where('applications.organization_id', $organization->id);
         }
 
         $users = $query->with($with)->get();
@@ -93,7 +96,7 @@ class BulkUserDataService
         if ($format === 'xlsx') {
             Excel::store(new UsersExport($users, $includeRoles, $includeApplications, $includeActivity), $exportPath);
         } else {
-            $this->generateCsvExport($users, $organization, $exportPath, $includeRoles, $includeApplications);
+            $this->generateCsvExport($users, $exportPath, $includeRoles, $includeApplications);
         }
 
         $downloadUrl = Storage::url($exportPath);
@@ -105,6 +108,20 @@ class BulkUserDataService
             'format' => $format,
             'expires_at' => now()->addHours(24), // Files expire in 24 hours
         ];
+    }
+
+    /**
+     * @param  Builder<User>  $query
+     * @param  array<string, mixed>  $filters
+     */
+    private function applyRequestFilters(Builder $query, array $filters): void
+    {
+        $query
+            ->when(isset($filters['is_active']), fn (Builder $users) => $users->where('is_active', filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN)))
+            ->when(isset($filters['has_mfa']), fn (Builder $users) => $users->whereNull('mfa_methods', 'and', filter_var($filters['has_mfa'], FILTER_VALIDATE_BOOLEAN)))
+            ->when($filters['role'] ?? null, fn (Builder $users, string $role) => $users->whereHas('roles', fn (Builder $roles) => $roles->where('name', $role)))
+            ->when($filters['created_after'] ?? null, fn (Builder $users, string $date) => $users->where('created_at', '>=', Carbon::parse($date)->startOfDay()))
+            ->when($filters['created_before'] ?? null, fn (Builder $users, string $date) => $users->where('created_at', '<=', Carbon::parse($date)->endOfDay()));
     }
 
     /**
@@ -148,7 +165,7 @@ class BulkUserDataService
     /**
      * Generate CSV export
      */
-    private function generateCsvExport(Collection $users, Organization $organization, string $exportPath, bool $includeRoles, bool $includeApplications): void
+    private function generateCsvExport(Collection $users, string $exportPath, bool $includeRoles, bool $includeApplications): void
     {
         $csv = Writer::createFromFileObject(new SplTempFileObject);
 
@@ -182,7 +199,7 @@ class BulkUserDataService
             }
 
             if ($includeApplications) {
-                $row[] = $user->applications->where('organization_id', $organization->id)->pluck('name')->join(', ');
+                $row[] = $user->applications->pluck('name')->join(', ');
             }
 
             $csv->insertOne($row);

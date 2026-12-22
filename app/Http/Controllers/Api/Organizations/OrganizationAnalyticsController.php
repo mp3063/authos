@@ -378,8 +378,6 @@ class OrganizationAnalyticsController extends BaseController
             ->groupBy('model_id');
 
         return $users->map(function (User $user) use ($rolesByUser): array {
-            $lastLogin = $user->applications->max(fn ($application) => $application->pivot->last_login_at);
-
             return [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -388,7 +386,7 @@ class OrganizationAnalyticsController extends BaseController
                 'mfa_enabled' => (bool) $user->mfa_enabled,
                 'email_verified_at' => $user->email_verified_at?->toIso8601String(),
                 'created_at' => $user->created_at->toIso8601String(),
-                'last_login_at' => $lastLogin ? Carbon::parse($lastLogin)->toIso8601String() : null,
+                'last_login_at' => $user->getAttribute('last_login_at')?->toIso8601String(),
                 'roles' => ($rolesByUser[$user->id] ?? collect())->pluck('name')->unique()->implode(', '),
                 'applications' => $user->applications->pluck('name')->implode(', '),
             ];

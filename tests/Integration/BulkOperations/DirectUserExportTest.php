@@ -1,0 +1,101 @@
+<?php
+
+namespace Tests\Integration\BulkOperations;
+
+use App\Models\Application;
+use App\Models\User;
+use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\IntegrationTestCase;
+
+class DirectUserExportTest extends IntegrationTestCase
+{
+    private User $owner;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+        $this->owner = $this->createApiOrganizationOwner(['email' => 'owner@example.com', 'created_at' => '2026-01-01', 'mfa_methods' => null]);
+        User::factory()->create(['organization_id' => $this->owner->organization_id, 'email' => 'off@example.com', 'is_active' => false, 'created_at' => '2026-02-01', 'mfa_methods' => null]);
+        User::factory()->create(['organization_id' => $this->owner->organization_id, 'email' => 'mfa@example.com', 'mfa_methods' => ['totp'], 'created_at' => '2026-03-01']);
+    }
+
+    /**
+     * @param  array<string, string>  $filters
+     * @param  array<int, string>  $expected
+     */
+    #[Test]
+    #[DataProvider('filters')]
+    public function it_applies_the_filters_it_accepts(array $filters, array $expected): void
+    {
+        $this->assertEqualsCanonicalizing($expected, array_column($this->export(['format' => 'csv', 'filters' => $filters]), 'Email'));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, array<int, string>}>
+     */
+    public static function filters(): array
+    {
+        return [
+            'none' => [[], ['owner@example.com', 'off@example.com', 'mfa@example.com']],
+            'active' => [['is_active' => 'true'], ['owner@example.com', 'mfa@example.com']],
+            'inactive' => [['is_active' => '0'], ['off@example.com']],
+            'with mfa' => [['has_mfa' => '1'], ['mfa@example.com']],
+            'without mfa' => [['has_mfa' => 'false'], ['owner@example.com', 'off@example.com']],
+            'role' => [['role' => 'Organization Owner'], ['owner@example.com']],
+            'created after' => [['created_after' => '2026-02-01'], ['off@example.com', 'mfa@example.com']],
+            'created before' => [['created_before' => '2026-02-01'], ['owner@example.com', 'off@example.com']],
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('formats')]
+    public function it_leaves_out_applications_of_another_organization(string $format): void
+    {
+        foreach (['Own shop' => $this->owner->organization_id, 'Foreign shop' => $this->createOrganization()->id] as $name => $organizationId) {
+            $this->owner->applications()->attach(Application::factory()->create(['name' => $name, 'organization_id' => $organizationId])->id, ['granted_at' => now()]);
+        }
+
+        $rows = (string) json_encode($this->export(['format' => $format, 'include_applications' => true]));
+
+        $this->assertStringContainsString('Own shop', $rows);
+        $this->assertStringNotContainsString('Foreign shop', $rows);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function formats(): array
+    {
+        return ['csv' => ['csv'], 'xlsx' => ['xlsx']];
+    }
+
+    #[Test]
+    public function it_ignores_options_smuggled_in_as_filters(): void
+    {
+        $foreign = Application::factory()->create(['organization_id' => $this->createOrganization()->id]);
+        $this->owner->applications()->attach($foreign->id, ['granted_at' => now(), 'login_count' => 7]);
+
+        $rows = $this->export(['format' => 'xlsx', 'filters' => ['include_activity' => true, 'application_ids' => [$foreign->id]]]);
+
+        $this->assertCount(3, $rows);
+        $this->assertArrayNotHasKey('Total Logins', $rows[0]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<int, array<string, mixed>>
+     */
+    private function export(array $input): array
+    {
+        $this->actingAs($this->owner, 'api')->postJson("/api/v1/organizations/{$this->owner->organization_id}/bulk/export-users", $input)->assertOk();
+        [$path] = Storage::disk('local')->files('exports');
+        $rows = IOFactory::load(Storage::disk('local')->path($path))->getActiveSheet()->toArray();
+
+        return array_map(fn (array $row): array => array_combine($rows[0], $row), array_slice($rows, 1));
+    }
+}

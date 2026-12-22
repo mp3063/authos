@@ -2,9 +2,11 @@
 
 namespace App\Services\SSO;
 
+use App\Models\AuthenticationLog;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Models\UserApplication;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\AuthenticationLogService;
@@ -22,8 +24,9 @@ class SsoSessionIssuer
 
     /**
      * @param  array{ip_address: string, user_agent: string, new_session?: bool, metadata?: array<string, mixed>}  $attributes
+     * @param  array<string, mixed>  $logMetadata
      */
-    public function issue(User $user, SSOConfiguration $configuration, array $attributes): array
+    public function issue(User $user, SSOConfiguration $configuration, array $attributes, array $logMetadata = []): array
     {
         $this->refuseDeactivated($user);
 
@@ -40,6 +43,7 @@ class SsoSessionIssuer
             : $this->sessions->createOrUpdateSession($user, $application, $attributes['ip_address'], $attributes['user_agent']);
         $session->expires_at = $expiresAt;
         $this->sessions->updateSessionMetadata($session, $attributes['metadata'] ?? []);
+        $this->recordLogin($session, $configuration, $logMetadata);
 
         return [
             'success' => true,
@@ -64,6 +68,23 @@ class SsoSessionIssuer
                 'expires_in' => $session->expires_at->timestamp - now()->timestamp,
             ],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function recordLogin(SSOSession $session, SSOConfiguration $configuration, array $metadata): void
+    {
+        UserApplication::recordLogin($session->user_id, $session->application_id);
+        AuthenticationLog::create([
+            'user_id' => $session->user_id,
+            'application_id' => $session->application_id,
+            'event' => 'sso_login_success',
+            'success' => true,
+            'ip_address' => request()->ip() ?? '127.0.0.1',
+            'user_agent' => request()->userAgent() ?? 'Unknown',
+            'metadata' => ['provider' => $configuration->provider, 'sso_configuration_id' => $configuration->id, 'session_id' => $session->id, ...$metadata],
+        ]);
     }
 
     /**

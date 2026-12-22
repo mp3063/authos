@@ -52,8 +52,10 @@ class UserResource extends JsonResource
 
     private function avatarUrl(): ?string
     {
-        return $this->avatar === null || Str::startsWith($this->avatar, ['http://', 'https://'])
-            ? $this->avatar
-            : Storage::disk('public')->url($this->avatar);
+        if (blank($this->avatar)) {
+            return null;
+        }
+
+        return Str::startsWith($this->avatar, ['http://', 'https://']) ? $this->avatar : Storage::disk('public')->url($this->avatar);
     }
 }

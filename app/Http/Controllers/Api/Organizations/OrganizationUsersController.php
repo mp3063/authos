@@ -85,9 +85,11 @@ class OrganizationUsersController extends BaseController
 
         $sort = $request->get('sort', 'created_at');
         $order = $request->get('order', 'desc');
-        $query->orderBy($sort, $order)->orderBy('id', $order);
+        $sort === 'last_login_at'
+            ? $query->orderByRaw($order === 'asc' ? 'last_login_at asc nulls last' : 'last_login_at desc nulls last')
+            : $query->orderBy($sort, $order);
 
-        $users = $query->paginate((int) $request->get('per_page', 15));
+        $users = $query->orderBy('id', $order)->paginate((int) $request->get('per_page', 15));
 
         return $this->paginatedResponse(
             $users,
@@ -123,7 +125,7 @@ class OrganizationUsersController extends BaseController
         }
 
         if ($request->has('filter.is_active')) {
-            $isActive = filter_var($request->get('filter.is_active'), FILTER_VALIDATE_BOOLEAN);
+            $isActive = filter_var($request->input('filter.is_active'), FILTER_VALIDATE_BOOLEAN);
             $query->where('is_active', $isActive);
         }
 

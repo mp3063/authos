@@ -167,21 +167,8 @@ class MfaVerificationController extends Controller
             ], 401);
         }
 
-        $result = $this->ssoSessions->issue($user, $configuration, $context['attributes']);
         $method = $this->verifiedMethod($request);
-
-        $this->authLogService->logAuthenticationEvent(
-            $user,
-            'sso_login_success',
-            [
-                'mfa_verified' => true,
-                'method' => $method,
-                'sso_configuration_id' => $configuration->id,
-                'session_id' => $result['session']['id'],
-            ],
-            $request,
-            true
-        );
+        $result = $this->ssoSessions->issue($user, $configuration, $context['attributes'], ['mfa_verified' => true, 'method' => $method]);
 
         return response()->json($this->withRecoveryCodeWarning($result, $user, $method));
     }
