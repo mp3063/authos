@@ -257,6 +257,21 @@ class ProcessBulkImportJob implements ShouldQueue
                     }
 
                     try {
+                        $existing = $options->updateExisting ? $this->existingMember($data['email']) : null;
+
+                        if ($existing !== null) {
+                            if (! $this->updateExistingUser($existing, $data)) {
+                                $this->importJob->addValidationError($record['row'] ?? 0, $data, ['You cannot update this user.']);
+                                $failedCount++;
+
+                                continue;
+                            }
+
+                            $successfulCount++;
+
+                            continue;
+                        }
+
                         $userData = [
                             'name' => $data['name'] ?? 'Unknown',
                             'email' => $data['email'],
@@ -276,7 +291,7 @@ class ProcessBulkImportJob implements ShouldQueue
                     } catch (\Exception $e) {
                         $this->importJob->addValidationError($record['row'] ?? 0, $data, [$this->failureReason($data['email'])]);
                         $failedCount++;
-                        Log::warning("Failed to create user {$data['email']}: ".$e->getMessage());
+                        Log::warning("Failed to import user {$data['email']}: ".$e->getMessage());
                     }
                 }
 
@@ -308,6 +323,28 @@ class ProcessBulkImportJob implements ShouldQueue
                 ]);
             }
         }
+    }
+
+    private function existingMember(string $email): ?User
+    {
+        return User::forEmail($email)->where('organization_id', $this->importJob->organization_id)->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function updateExistingUser(User $existing, array $data): bool
+    {
+        $creator = $this->importJob->createdBy;
+        if ($creator === null || $creator->cannot('update', $existing)) {
+            return false;
+        }
+
+        if (! empty($data['name'])) {
+            $existing->update(['name' => $data['name']]);
+        }
+
+        return true;
     }
 
     private function failureReason(string $email): string
