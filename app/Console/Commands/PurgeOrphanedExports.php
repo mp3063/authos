@@ -46,9 +46,9 @@ class PurgeOrphanedExports extends Command
     }
 
     /**
-     * @return Collection<int, string>
+     * @return array<int, string>
      */
-    private function orphans(FilesystemAdapter $disk, int $cutoff): Collection
+    private function orphans(FilesystemAdapter $disk, int $cutoff): array
     {
         return collect([...$disk->files('imports'), ...$disk->files('exports')])
             ->filter(fn (string $path): bool => preg_match(self::OWN_NAMES, $path) === 1 && $disk->lastModified($path) < $cutoff)
@@ -58,6 +58,7 @@ class PurgeOrphanedExports extends Command
                 ...BulkImportJob::query()->whereIn('error_file_path', $paths)->pluck('error_file_path'),
                 ...AuditExport::query()->whereIn('file_path', $paths)->pluck('file_path'),
             ]))
-            ->values();
+            ->values()
+            ->all();
     }
 }

@@ -47,8 +47,10 @@ trait OwnsBulkJobFiles
 
     public function forgetRejectedRows(): void
     {
-        if ($this->errors !== null) {
-            $this->update(['errors' => array_map(fn (array $error): array => Arr::except($error, ['data']), $this->errors)]);
+        $errors = $this->getAttribute('errors');
+
+        if (is_array($errors)) {
+            $this->update(['errors' => array_map(fn (array $error): array => Arr::except($error, ['data']), $errors)]);
         }
     }
 
