@@ -36,6 +36,9 @@ class ImportUsersRequest extends FormRequest
                 'string',
                 'in:csv,json,xlsx,xls',
             ],
+            'organization_id' => [
+                'required',
+            ],
             'update_existing' => [
                 'sometimes',
                 'boolean',

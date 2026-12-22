@@ -27,6 +27,11 @@ class ExportUsersRequest extends FormRequest
                 'string',
                 'in:csv,json,xlsx',
             ],
+            'organization_id' => [
+                'required',
+                'integer',
+                'exists:organizations,id',
+            ],
             'fields' => [
                 'sometimes',
                 'array',

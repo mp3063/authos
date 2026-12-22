@@ -50,6 +50,23 @@ class BulkUserImportTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_super_admin_without_an_organization_gets_a_validation_error(): void
+    {
+        $admin = $this->createApiSuperAdmin();
+        $admin->update(['organization_id' => null]);
+        $this->actingAsApiUserWithToken($admin->fresh(), ['users.manage']);
+
+        $this->postJson("{$this->apiBase}/users/import", ['file' => UploadedFile::fake()->createWithContent('users.csv', 'email,name'), 'format' => 'csv'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('organization_id');
+        $this->postJson("{$this->apiBase}/users/export", ['format' => 'csv'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('organization_id');
+
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
     public function import_users_from_csv_successfully(): void
     {
         // ARRANGE: Create CSV file with valid user data
