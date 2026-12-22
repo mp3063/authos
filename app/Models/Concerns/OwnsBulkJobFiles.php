@@ -4,8 +4,9 @@ namespace App\Models\Concerns;
 
 use App\Models\BulkImportJob;
 use Carbon\CarbonInterface;
-use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
 trait OwnsBulkJobFiles
@@ -13,17 +14,11 @@ trait OwnsBulkJobFiles
     protected static function bootOwnsBulkJobFiles(): void
     {
         static::deleting(function (self $job): void {
-            if ($job->file_path !== null) {
-                $job->fileDisk()->delete($job->file_path);
-            }
-
-            if ($job->error_file_path !== null) {
-                Storage::delete($job->error_file_path);
-            }
+            $job->discardFiles();
         });
     }
 
-    public function fileDisk(): Filesystem
+    public function fileDisk(): FilesystemAdapter
     {
         return $this->type === self::TYPE_IMPORT ? Storage::disk('local') : Storage::disk();
     }
@@ -33,33 +28,37 @@ trait OwnsBulkJobFiles
         return $this->file_path !== null && $this->fileDisk()->exists($this->file_path);
     }
 
-    public function discardUpload(): void
+    public function discardUpload(): int
     {
-        if ($this->type === self::TYPE_IMPORT) {
-            $this->discardFile();
-        }
+        return $this->type === self::TYPE_IMPORT ? $this->discard('file_path', $this->fileDisk()) : 0;
     }
 
-    public function discardErrorReport(): void
+    public function discardErrorReport(): int
     {
-        if ($this->error_file_path !== null) {
-            Storage::delete($this->error_file_path);
-            $this->update(['error_file_path' => null]);
-        }
+        return $this->discard('error_file_path', Storage::disk());
     }
 
-    public function discardFiles(): void
+    public function discardFiles(): int
     {
-        $this->discardFile();
-        $this->discardErrorReport();
+        return $this->discard('file_path', $this->fileDisk()) + $this->discardErrorReport();
     }
 
-    private function discardFile(): void
+    private function discard(string $column, FilesystemAdapter $disk): int
     {
-        if ($this->file_path !== null) {
-            $this->fileDisk()->delete($this->file_path);
-            $this->update(['file_path' => null]);
+        $path = $this->getAttribute($column);
+        if ($path === null) {
+            return 0;
         }
+
+        if (! $disk->delete($path)) {
+            Log::warning('A bulk job file could not be deleted', ['job_id' => $this->id, 'path' => $path]);
+
+            return 0;
+        }
+
+        $this->update([$column => null]);
+
+        return 1;
     }
 
     /**

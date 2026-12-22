@@ -57,6 +57,43 @@ class PurgeBulkJobFilesTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_leaves_a_job_alone_that_was_retried_after_it_was_listed(): void
+    {
+        $first = $this->bulkJob(BulkImportJob::TYPE_IMPORT, BulkImportJob::STATUS_FAILED, 31);
+        $second = $this->bulkJob(BulkImportJob::TYPE_IMPORT, BulkImportJob::STATUS_FAILED, 31);
+        BulkImportJob::updated(function (BulkImportJob $job) use ($first, $second): void {
+            if ($job->is($first)) {
+                BulkImportJob::whereKey($second->id)->toBase()->update(['status' => BulkImportJob::STATUS_PENDING]);
+            }
+        });
+
+        $this->artisan('bulk-jobs:purge-files')->assertSuccessful();
+
+        Storage::disk('local')->assertMissing($first->file_path);
+        Storage::disk('local')->assertExists($second->file_path);
+    }
+
+    #[Test]
+    public function it_deletes_direct_user_exports_after_a_day_and_no_other_export(): void
+    {
+        $owner = $this->createApiOrganizationOwner(['organization_id' => $this->createOrganization()->id]);
+        $this->actingAs($owner, 'api')
+            ->postJson("/api/v1/organizations/{$owner->organization_id}/bulk/export-users", ['format' => 'csv'])
+            ->assertOk();
+        [$export] = Storage::disk('local')->files('exports');
+        Storage::disk('local')->put('exports/audit-export-1-2026-10-07-135641.json', '[]');
+        Storage::disk('local')->put('exports/users_export_5.csv', 'email');
+
+        $this->artisan('bulk-jobs:purge-files')->assertSuccessful();
+        Storage::disk('local')->assertExists($export);
+
+        $this->travel(25)->hours();
+        $this->artisan('bulk-jobs:purge-files')->assertSuccessful();
+        Storage::disk('local')->assertMissing($export);
+        $this->assertCount(2, Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
     public function a_dry_run_deletes_nothing(): void
     {
         $this->bulkJob(BulkImportJob::TYPE_IMPORT, BulkImportJob::STATUS_FAILED, 31);

@@ -74,6 +74,7 @@ class ProcessBulkImportJob implements ShouldQueue
                     throw new RuntimeException('BulkImportService is required for file-based imports');
                 }
 
+                $this->importJob->discardErrorReport();
                 $this->importJob->update([
                     'errors' => null,
                     'processed_records' => 0,

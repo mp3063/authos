@@ -108,6 +108,20 @@ class BulkUserDataService
     }
 
     /**
+     * Direct exports have no database row; their name ends in the time of the export
+     */
+    public function purgeExpiredExports(bool $dryRun = false): int
+    {
+        $expired = array_filter(
+            Storage::files('exports'),
+            fn (string $path): bool => preg_match('/\/users_export_.+_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.(csv|xlsx|json)$/', $path) === 1
+                && Storage::lastModified($path) < now()->subDay()->getTimestamp(),
+        );
+
+        return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::delete($path)));
+    }
+
+    /**
      * Import users from CSV or Excel file (extended method)
      */
     public function importUsersExtended(

@@ -7,9 +7,11 @@ use App\Jobs\ProcessBulkImportJob;
 use App\Models\BulkImportJob;
 use App\Models\User;
 use App\Services\BulkImport\BulkImportService;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
@@ -119,6 +121,64 @@ class BulkJobFilesTest extends IntegrationTestCase
         $this->assertNull($job->fresh()->error_file_path);
         Storage::assertMissing('errors/old.csv');
         Storage::disk('local')->assertExists('imports/users.csv');
+    }
+
+    #[Test]
+    public function a_file_that_could_not_be_deleted_stays_known(): void
+    {
+        $job = $this->import();
+        $disk = Mockery::mock(Storage::disk('local'))->makePartial();
+        $disk->shouldReceive('delete')->andReturnFalse();
+        Storage::set('local', $disk);
+        Log::spy();
+
+        app(BulkImportService::class)->cancel($job);
+
+        $this->assertSame([BulkImportJob::STATUS_CANCELLED, 'imports/users.csv'], [$job->fresh()->status, $job->fresh()->file_path]);
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    #[Test]
+    public function a_report_requested_during_the_import_leaves_no_second_file(): void
+    {
+        $job = $this->import('not-an-email');
+        $job->addValidationError(1, ['email' => 'not-an-email'], ['Invalid email format']);
+        $running = $job->fresh();
+        app(BulkImportService::class)->generateErrorReport($job);
+        $this->travel(5)->seconds();
+
+        app(BulkImportService::class)->generateErrorReport($running);
+
+        $this->assertSame(['exports/errors_'.$job->id.'.csv', 'imports/users.csv'], Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function a_second_attempt_of_an_export_replaces_its_file(): void
+    {
+        $job = $this->import();
+        $job->update(['type' => BulkImportJob::TYPE_EXPORT, 'file_path' => null]);
+        Storage::disk('local')->delete('imports/users.csv');
+
+        foreach (range(1, 2) as $ignored) {
+            $job->refresh()->update(['status' => BulkImportJob::STATUS_PROCESSING]);
+            (new ExportUsersJob($job->fresh()))->handle(app(BulkImportService::class));
+            $this->travel(5)->seconds();
+        }
+
+        $this->assertSame([$job->fresh()->file_path], Storage::disk('local')->allFiles());
+    }
+
+    #[Test]
+    public function a_clean_second_attempt_drops_the_report_of_the_first(): void
+    {
+        $job = $this->import();
+        Storage::put('exports/errors_old.csv', 'old');
+        $job->update(['status' => BulkImportJob::STATUS_PROCESSING, 'error_file_path' => 'exports/errors_old.csv']);
+
+        $this->runImport($job);
+
+        $this->assertSame([BulkImportJob::STATUS_COMPLETED, null], [$job->fresh()->status, $job->fresh()->error_file_path]);
+        Storage::assertMissing('exports/errors_old.csv');
     }
 
     private function runImport(BulkImportJob $job): void

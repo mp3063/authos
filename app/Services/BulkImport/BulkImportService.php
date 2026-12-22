@@ -11,6 +11,7 @@ use App\Services\BulkImport\Parsers\CsvParser;
 use App\Services\BulkImport\Parsers\ExcelParser;
 use App\Services\BulkImport\Parsers\JsonParser;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -140,11 +141,16 @@ class BulkImportService
      */
     public function retry(BulkImportJob $job): BulkImportJob
     {
-        $claimed = BulkImportJob::whereKey($job->id)
-            ->where('status', BulkImportJob::STATUS_FAILED)
-            ->update(['status' => BulkImportJob::STATUS_PENDING]);
+        $claimed = DB::transaction(function () use ($job): bool {
+            $locked = BulkImportJob::whereKey($job->id)->lockForUpdate()->first();
 
-        if ($claimed === 0) {
+            return $locked !== null
+                && $locked->hasFailed()
+                && $this->retryDenial($locked) === null
+                && $locked->update(['status' => BulkImportJob::STATUS_PENDING]);
+        });
+
+        if (! $claimed) {
             throw new RuntimeException('Only failed jobs can be retried');
         }
 
@@ -190,7 +196,7 @@ class BulkImportService
             ];
         }
 
-        $filename = "errors_{$job->id}_".now()->format('YmdHis').'.csv';
+        $filename = "errors_{$job->id}.csv";
         $path = $parser->generate($records, $filename);
 
         $job->update(['error_file_path' => $path]);

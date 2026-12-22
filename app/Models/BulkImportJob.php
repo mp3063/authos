@@ -148,7 +148,7 @@ class BulkImportJob extends Model
             return null;
         }
 
-        return Storage::url($this->file_path);
+        return $this->fileDisk()->url($this->file_path);
     }
 
     /**
