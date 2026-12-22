@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\Organizations;
 
 use App\Exports\RowsExport;
-use App\Exports\SpreadsheetText;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\CacheableResponse;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
@@ -218,7 +217,7 @@ class OrganizationAnalyticsController extends BaseController
             // Generate file content based on format
             $content = match ($format) {
                 'csv' => $this->arrayToCsv($exportData),
-                'xlsx' => $this->arrayToXlsx($exportData),
+                'xlsx' => Excel::raw(RowsExport::fromRecords($exportData), ExcelFormat::XLSX),
                 'json' => json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
                 default => json_encode($exportData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE),
             };
@@ -472,12 +471,12 @@ class OrganizationAnalyticsController extends BaseController
             return '';
         }
 
-        $rows = $this->tabulate($data);
+        $export = RowsExport::fromRecords($data);
         $output = fopen('php://temp', 'r+');
-        fputcsv($output, array_keys($rows[0]), escape: '');
+        fputcsv($output, $export->headings(), escape: '');
 
-        foreach ($rows as $row) {
-            fputcsv($output, SpreadsheetText::escapeRow($row), escape: '');
+        foreach ($export->array() as $row) {
+            fputcsv($output, $row, escape: '');
         }
 
         rewind($output);
@@ -485,44 +484,5 @@ class OrganizationAnalyticsController extends BaseController
         fclose($output);
 
         return $csv;
-    }
-
-    private function arrayToXlsx(array $data): string
-    {
-        $rows = $this->tabulate($data);
-
-        return Excel::raw(new RowsExport(array_keys($rows[0] ?? []), $rows), ExcelFormat::XLSX);
-    }
-
-    /**
-     * Turn a list of records, or one associative array, into flat rows
-     *
-     * @return array<int, array<array-key, mixed>>
-     */
-    private function tabulate(array $data): array
-    {
-        return array_is_list($data)
-            ? array_map(fn ($row) => is_array($row) ? $this->flattenArray($row) : [$row], $data)
-            : [$this->flattenArray($data)];
-    }
-
-    /**
-     * Flatten nested array with dot notation keys
-     */
-    private function flattenArray(array $array, string $prefix = ''): array
-    {
-        $result = [];
-
-        foreach ($array as $key => $value) {
-            $newKey = $prefix === '' ? $key : $prefix.'.'.$key;
-
-            if (is_array($value) && ! empty($value) && ! array_is_list($value)) {
-                $result = array_merge($result, $this->flattenArray($value, $newKey));
-            } else {
-                $result[$newKey] = is_array($value) ? json_encode($value) : $value;
-            }
-        }
-
-        return $result;
     }
 }
