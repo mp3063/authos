@@ -197,13 +197,13 @@ Download the exported file.
 
 **POST** `/api/v1/bulk/imports/{job_id}/cancel`
 
-Cancel a pending or processing job.
+Cancel a pending or processing job. A running import stops after the current batch; users created before that stay.
 
 ### Retry Failed Job
 
 **POST** `/api/v1/bulk/imports/{job_id}/retry`
 
-Retry a failed import job.
+Retry a failed import job. Answers 400 when the job has not failed, and 409 when the user who started the import may no longer create users in that organization: upload the file again.
 
 ### Delete Job
 
