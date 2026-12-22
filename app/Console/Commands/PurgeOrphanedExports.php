@@ -4,7 +4,10 @@ namespace App\Console\Commands;
 
 use App\Models\AuditExport;
 use App\Models\BulkImportJob;
+use App\Services\BulkUserDataService;
+use App\Services\OldFiles;
 use App\Services\OrganizationReportingService;
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Collection;
@@ -18,9 +21,9 @@ class PurgeOrphanedExports extends Command
                             {--days=30 : Keep files younger than this many days}
                             {--dry-run : Report what would be deleted without writing}';
 
-    protected $description = 'Delete old uploads, exports and error reports that no job or export row refers to, and PDF reports older than a day';
+    protected $description = 'Delete old uploads, exports and error reports that no job or export row refers to, and direct user exports and PDF reports older than a day';
 
-    public function handle(OrganizationReportingService $reports): int
+    public function handle(OrganizationReportingService $reports, BulkUserDataService $userData): int
     {
         $days = (int) $this->option('days');
         if ($days < 1) {
@@ -30,8 +33,8 @@ class PurgeOrphanedExports extends Command
         }
 
         $dryRun = (bool) $this->option('dry-run');
-        $cutoff = now()->subDays($days)->getTimestamp();
-        $files = $reports->purgeExpiredReports($dryRun);
+        $cutoff = now()->subDays($days);
+        $files = $reports->purgeExpiredReports($dryRun) + $userData->purgeExpiredExports($dryRun);
 
         foreach (array_unique(['local', (string) config('filesystems.default')]) as $name) {
             $disk = Storage::disk($name);
@@ -49,10 +52,10 @@ class PurgeOrphanedExports extends Command
     /**
      * @return array<int, string>
      */
-    private function orphans(FilesystemAdapter $disk, int $cutoff): array
+    private function orphans(FilesystemAdapter $disk, CarbonInterface $cutoff): array
     {
-        return collect([...$disk->files('imports'), ...$disk->files('exports')])
-            ->filter(fn (string $path): bool => preg_match(self::OWN_NAMES, $path) === 1 && $disk->lastModified($path) < $cutoff)
+        return collect(['imports', 'exports'])
+            ->flatMap(fn (string $directory): array => OldFiles::matching($disk, $directory, self::OWN_NAMES, $cutoff))
             ->chunk(500)
             ->flatMap(fn (Collection $paths): Collection => $paths->diff([
                 ...BulkImportJob::query()->whereIn('file_path', $paths)->pluck('file_path'),

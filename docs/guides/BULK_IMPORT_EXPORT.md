@@ -37,7 +37,7 @@ curl -X POST http://authos.test/api/v1/bulk/users/import \
 
 **Parameters:**
 - `file` (required): File to import (max 10MB)
-- `format` (required): File format (csv, json, xlsx)
+- `format` (optional): File format (csv, json, xlsx, xls; default: the extension of the file)
 - `update_existing` (optional): Update the name of existing users of your organization; password and roles stay (default: false)
 - `skip_invalid` (optional): Skip invalid records (default: true)
 - `send_invitations` (optional): Send email invitations (default: false)
@@ -210,7 +210,7 @@ Retry a failed import job. Answers 400 when the job has not failed, and 409 when
 
 - Uploaded file: until the import completes or is cancelled. A failed import keeps it for a retry.
 - Exports, error reports and the uploads of failed imports: 30 days, then `bulk-jobs:purge-files` deletes them (daily at 04:00). The job itself stays in the list, with the row numbers and reasons of rejected rows but without their data.
-- Files of `POST /organizations/{id}/bulk/export-users`: one day, deleted by the next run of the same command.
+- Files of `POST /organizations/{id}/bulk/export-users`: one day, then `exports:purge-orphans` deletes them (daily at 04:20, on every server, because it also cleans the server's own disk).
 
 ### Delete Job
 
