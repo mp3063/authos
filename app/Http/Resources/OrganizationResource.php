@@ -22,24 +22,21 @@ class OrganizationResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'slug' => $this->slug,
-            'domain' => $this->domain,
             'description' => $this->description,
             'website' => $this->website,
-            'logo' => $this->logo_url,
+            'logo' => $this->logo,
             'is_active' => $this->is_active,
             'settings' => $this->settings,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
-            'recent_activity' => [], // Placeholder for test compatibility
 
             // Conditional relationships
             'users' => UserResource::collection($this->whenLoaded('users')),
             'applications' => ApplicationResource::collection($this->whenLoaded('applications')),
 
             // Computed attributes
-            'users_count' => $this->users_count ?? 0,
-            'applications_count' => $this->applications_count ?? 0,
-            'active_users_count' => $this->active_users_count ?? 0,
+            'users_count' => $this->whenHas('users_count'),
+            'applications_count' => $this->whenHas('applications_count'),
 
             // Security settings (only for admin)
             'security_settings' => $this->when(

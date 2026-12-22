@@ -332,7 +332,7 @@ class UserManagementService extends BaseService implements UserManagementService
             }
 
             $data['permissions'] = $permissions->pluck('name')->unique()->values();
-            $data['last_login_at'] = $user->last_login_at ?? null;
+            $data['last_login_at'] = $user->loadLastLogin()->getAttribute('last_login_at');
             $data['applications_count'] = $user->relationLoaded('applications')
                 ? $user->applications->count()
                 : $user->applications()->count();

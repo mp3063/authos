@@ -5,6 +5,8 @@ namespace App\Http\Resources;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Override;
 
 /**
@@ -25,13 +27,10 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'name' => $this->name,
             'is_active' => $this->is_active,
-            'avatar_url' => $this->avatar_url,
-            'timezone' => $this->timezone,
-            'locale' => $this->locale,
+            'avatar_url' => $this->avatarUrl(),
             'email_verified_at' => $this->email_verified_at?->toISOString(),
-            'last_login_at' => $this->last_login_at?->toISOString(),
+            'last_login_at' => $this->whenHas('last_login_at', fn (): ?string => $this->last_login_at?->toISOString()),
             'mfa_enabled' => $this->mfa_enabled,
-            'social_providers' => $this->social_providers,
             'organization_id' => $this->organization_id,
             'organization' => new OrganizationResource($this->whenLoaded('organization')),
             'roles' => RoleResource::collection($this->whenLoaded('roles')),
@@ -48,11 +47,13 @@ class UserResource extends JsonResource
                 isset($this->applications_count),
                 $this->applications_count
             ),
-
-            'last_activity' => $this->when(
-                isset($this->last_activity),
-                $this->last_activity?->toISOString()
-            ),
         ];
+    }
+
+    private function avatarUrl(): ?string
+    {
+        return $this->avatar === null || Str::startsWith($this->avatar, ['http://', 'https://'])
+            ? $this->avatar
+            : Storage::disk('public')->url($this->avatar);
     }
 }

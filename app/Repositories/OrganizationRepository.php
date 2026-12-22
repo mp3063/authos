@@ -210,8 +210,8 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
         }
 
         // Apply filters
-        if (! empty($filters['is_active'])) {
-            $query->where('is_active', $filters['is_active'] === 'true');
+        if (isset($filters['is_active'])) {
+            $query->where('is_active', filter_var($filters['is_active'], FILTER_VALIDATE_BOOLEAN));
         }
 
         if (! empty($filters['created_after'])) {
@@ -222,7 +222,7 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
             $query->where('created_at', '<=', $filters['created_before']);
         }
 
-        // Skip withCount due to Laravel compatibility issue - will default to 0 in resource
+        $query->withCount(['organizationUsers as users_count', 'applications as applications_count']);
 
         // Apply sorting
         $query->orderBy($sort, $order)->orderBy('id', $order);

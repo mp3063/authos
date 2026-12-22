@@ -1531,54 +1531,6 @@ parameters:
 			path: app/Http/Middleware/RestrictMfaSetupTokens.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$active_sessions_count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$allowed_scopes\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$homepage_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$last_used_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$logo_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$privacy_policy_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\ApplicationResource\:\:\$terms_of_service_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/ApplicationResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$location\.$#'
 			identifier: property.notFound
 			count: 1
@@ -1615,12 +1567,6 @@ parameters:
 			path: app/Http/Resources/AuthenticationLogResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\InvitationResource\:\:\$invited_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/InvitationResource.php
-
-		-
 			message: '#^Cannot call method toISOString\(\) on string\.$#'
 			identifier: method.nonObject
 			count: 2
@@ -1633,46 +1579,10 @@ parameters:
 			path: app/Http/Resources/InvitationResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$domain\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\OrganizationResource\:\:\$logo_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/OrganizationResource.php
-
-		-
 			message: '#^Offset ''security'' on string\|null on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Http/Resources/OrganizationResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\PermissionResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/PermissionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\RoleResource\:\:\$description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/RoleResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$avatar_url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$last_activity\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$last_login_at\.$#'
@@ -1681,25 +1591,7 @@ parameters:
 			path: app/Http/Resources/UserResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$locale\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$mfa_enabled\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$social_providers\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/UserResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\UserResource\:\:\$timezone\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/UserResource.php

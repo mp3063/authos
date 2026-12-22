@@ -43,7 +43,7 @@ class BulkUserDataService
         $includeActivity = $options['include_activity'] ?? false;
 
         // Build user query - filter by organization
-        $query = User::where('organization_id', $organization->id);
+        $query = User::where('organization_id', $organization->id)->withLastLogin();
 
         // Optionally filter by applications if specified
         if (! empty($options['application_ids'])) {

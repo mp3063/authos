@@ -49,6 +49,7 @@ class OrganizationUsersController extends BaseController
         ]);
 
         $query = User::with(['roles.permissions', 'organization'])
+            ->withLastLogin()
             ->where('organization_id', $organization->id);
 
         if ($request->has('search')) {

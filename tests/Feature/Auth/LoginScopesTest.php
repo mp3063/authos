@@ -81,11 +81,14 @@ class LoginScopesTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_gives_the_default_scopes_after_mfa_when_none_were_requested(): void
+    public function it_gives_the_same_default_scopes_with_and_without_mfa(): void
     {
-        $user = $this->withMfa($this->createApiUser(['organization_id' => $this->createOrganization()->id]));
+        $organization = $this->createOrganization();
+        $plain = $this->createApiUser(['organization_id' => $organization->id]);
+        $protected = $this->withMfa($this->createApiUser(['organization_id' => $organization->id]));
 
-        $this->verifyMfa($this->challenge($user))->assertOk()->assertJsonPath('scopes', 'openid profile email');
+        $this->postJson('/api/v1/auth/login', ['email' => $plain->email, 'password' => 'password'])->assertOk()->assertJsonPath('scopes', 'openid profile email');
+        $this->verifyMfa($this->challenge($protected))->assertOk()->assertJsonPath('scopes', 'openid profile email');
     }
 
     #[Test]

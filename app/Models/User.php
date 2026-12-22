@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasLastLogin;
 use App\Models\Concerns\HasSocialLogin;
 use App\Models\Concerns\InteractsWithOrganizationRoles;
 use App\Models\Concerns\ResolvesOrganizationPermissions;
@@ -31,6 +32,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     use BelongsToOrganization;
     use HasApiTokens;
     use HasFactory;
+    use HasLastLogin;
     use HasRoles;
     use HasSocialLogin;
     use InteractsWithOrganizationRoles;
@@ -89,6 +91,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'is_active' => 'boolean',
             'password' => 'hashed',
             'password_changed_at' => 'datetime',
             'profile' => 'array',

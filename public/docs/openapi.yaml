@@ -1706,6 +1706,7 @@ paths:
                     - openid
                     - profile
                     - email
+                  description: 'Default: openid, profile and email'
               required:
                 - email
                 - password
@@ -3045,7 +3046,26 @@ paths:
           bearerAuth: []
       responses:
         200:
-          $ref: '#/components/responses/Success'
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      permissions:
+                        type: array
+                        items:
+                          type: string
+                      categories:
+                        type: object
+                        additionalProperties:
+                          type: array
+                          items:
+                            type: string
+                        description: 'Permission names per category'
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -3064,7 +3084,54 @@ paths:
           bearerAuth: []
       responses:
         200:
-          $ref: '#/components/responses/Success'
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user_activity:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          description:
+                            type: string
+                          features:
+                            type: array
+                            items:
+                              type: string
+                          date_range_supported:
+                            type: boolean
+                      application_usage:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          description:
+                            type: string
+                          features:
+                            type: array
+                            items:
+                              type: string
+                          date_range_supported:
+                            type: boolean
+                      security_audit:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          description:
+                            type: string
+                          features:
+                            type: array
+                            items:
+                              type: string
+                          date_range_supported:
+                            type: boolean
         401:
           $ref: '#/components/responses/Unauthenticated'
         403:
@@ -9482,6 +9549,7 @@ paths:
               - created_at
               - updated_at
               - last_login_at
+          description: 'last_login_at is the latest sign-in to any application'
         -
           name: role
           in: query
@@ -11218,7 +11286,23 @@ paths:
             type: integer
       responses:
         200:
-          $ref: '#/components/responses/Success'
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  cert_type:
+                    type: string
+                  rotated_at:
+                    type: string
+                    format: date-time
+                  has_previous:
+                    type: boolean
         400:
           description: 'The certificate could not be rotated'
           content:
@@ -13954,9 +14038,6 @@ components:
         updated_at:
           type: string
           format: date-time
-        domain:
-          type: string
-          nullable: true
         description:
           type: string
           nullable: true
@@ -13966,11 +14047,6 @@ components:
         logo:
           type: string
           nullable: true
-        recent_activity:
-          type: array
-          items: {}
-        active_users_count:
-          type: integer
         security_settings:
           type: object
           additionalProperties: true
@@ -14226,9 +14302,8 @@ components:
           type: string
           example: abc123def456
         invited_by:
-          type: string
-          nullable: true
-          description: 'Always null; see inviter'
+          type: integer
+          description: 'ID of the user who invited'
         expires_at:
           type: string
           format: date-time
@@ -14236,13 +14311,6 @@ components:
           type: string
           format: date-time
           nullable: true
-        application_ids:
-          type: array
-          items:
-            type: integer
-          example:
-            - 1
-            - 2
         created_at:
           type: string
           format: date-time
@@ -14271,25 +14339,12 @@ components:
             avatar_url:
               type: string
               nullable: true
-            timezone:
-              type: string
-              nullable: true
-            locale:
-              type: string
-              nullable: true
             email_verified_at:
               type: string
               format: date-time
               nullable: true
-            last_login_at:
-              type: string
-              nullable: true
             mfa_enabled:
               type: boolean
-            social_providers:
-              type: string
-              nullable: true
-              description: 'Always null'
             organization_id:
               type: integer
               nullable: true
