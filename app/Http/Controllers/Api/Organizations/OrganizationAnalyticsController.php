@@ -472,23 +472,12 @@ class OrganizationAnalyticsController extends BaseController
             return '';
         }
 
+        $rows = $this->tabulate($data);
         $output = fopen('php://temp', 'r+');
+        fputcsv($output, array_keys($rows[0]), escape: '');
 
-        $data = $this->tabulate($data);
-
-        // Write header row from first element keys
-        $firstRow = reset($data);
-        if (is_array($firstRow)) {
-            fputcsv($output, array_keys($firstRow), escape: '');
-        }
-
-        // Write data rows
-        foreach ($data as $row) {
-            if (is_array($row)) {
-                fputcsv($output, array_map(fn ($value) => is_array($value) ? json_encode($value) : SpreadsheetText::escape($value), $row), escape: '');
-            } else {
-                fputcsv($output, [SpreadsheetText::escape($row)], escape: '');
-            }
+        foreach ($rows as $row) {
+            fputcsv($output, SpreadsheetText::escapeRow($row), escape: '');
         }
 
         rewind($output);

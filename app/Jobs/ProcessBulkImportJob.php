@@ -336,7 +336,7 @@ class ProcessBulkImportJob implements ShouldQueue
     private function updateExistingUser(User $existing, array $data): bool
     {
         $creator = $this->importJob->createdBy;
-        if ($creator === null || $creator->cannot('update', $existing)) {
+        if (! $creator instanceof User || $creator->cannot('update', $existing)) {
             return false;
         }
 
