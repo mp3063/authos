@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CustomRole;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -329,6 +330,29 @@ class UserRoleService
         $this->forgetRoles($user);
 
         return $removed > 0;
+    }
+
+    /**
+     * Remove every role and permission the user was granted in an organization other than their own.
+     */
+    public function removeGrantsOfOtherOrganizations(User $user): void
+    {
+        $foreignRoleIds = Role::query()->where('organization_id', '!=', $user->organization_id)->select('id');
+
+        foreach (['model_has_roles', 'model_has_permissions'] as $table) {
+            DB::table($table)
+                ->where('model_type', $user->getMorphClass())
+                ->where('model_id', $user->id)
+                ->where(fn (QueryBuilder $grants) => $grants
+                    ->where('organization_id', '!=', $user->organization_id)
+                    ->when($table === 'model_has_roles', fn (QueryBuilder $roles) => $roles->orWhereIn('role_id', $foreignRoleIds)))
+                ->delete();
+        }
+
+        $user->customRoles()->detach(CustomRole::withTrashed()->where('organization_id', '!=', $user->organization_id)->pluck('id')->all());
+        $user->unsetRelation('customRoles')->unsetRelation('permissions');
+
+        $this->forgetRoles($user);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Models\UserApplication;
 use App\Services\Auth\MfaEnforcementRevoker;
 use App\Services\CacheInvalidationService;
 use App\Services\SSO\SsoSessionManager;
+use App\Services\UserRoleService;
 use Illuminate\Database\Eloquent\Builder;
 use Laravel\Passport\Passport;
 
@@ -18,7 +19,7 @@ class UserObserver
 {
     protected CacheInvalidationService $cacheInvalidationService;
 
-    public function __construct(CacheInvalidationService $cacheInvalidationService, private MfaEnforcementRevoker $mfaEnforcementRevoker, private SsoSessionManager $ssoSessions)
+    public function __construct(CacheInvalidationService $cacheInvalidationService, private MfaEnforcementRevoker $mfaEnforcementRevoker, private SsoSessionManager $ssoSessions, private UserRoleService $userRoles)
     {
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
@@ -64,6 +65,7 @@ class UserObserver
             }
 
             $this->removeAccessToForeignApplications($user);
+            $this->userRoles->removeGrantsOfOtherOrganizations($user);
         }
 
         $this->revokeIfMfaSetUpIsNowRequired($user);
