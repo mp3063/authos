@@ -80,11 +80,17 @@ trait TracksBulkJobStatus
      */
     private function transition(array $attributes): bool
     {
-        return DB::transaction(function () use ($attributes): bool {
+        $changed = DB::transaction(function () use ($attributes): bool {
             $current = self::whereKey($this->getKey())->lockForUpdate()->value('status');
 
             return in_array($current, [self::STATUS_PENDING, self::STATUS_PROCESSING], true) && $this->update($attributes);
         });
+
+        if ($changed && in_array($attributes['status'], [self::STATUS_COMPLETED, self::STATUS_CANCELLED], true)) {
+            $this->discardUpload();
+        }
+
+        return $changed;
     }
 
     private function processingTime(): ?int

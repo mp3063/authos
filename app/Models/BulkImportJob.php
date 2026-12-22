@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\OwnsBulkJobFiles;
 use App\Models\Concerns\TracksBulkJobStatus;
 use App\Traits\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,7 @@ class BulkImportJob extends Model
 {
     use BelongsToOrganization;
     use HasFactory;
+    use OwnsBulkJobFiles;
     use TracksBulkJobStatus;
 
     // Status constants
@@ -146,7 +148,7 @@ class BulkImportJob extends Model
             return null;
         }
 
-        return Storage::url($this->file_path);
+        return $this->fileDisk()->url($this->file_path);
     }
 
     /**
@@ -159,22 +161,6 @@ class BulkImportJob extends Model
         }
 
         return Storage::url($this->error_file_path);
-    }
-
-    /**
-     * Delete associated files when job is deleted
-     */
-    protected static function booted(): void
-    {
-        static::deleting(function (BulkImportJob $job) {
-            if ($job->file_path && Storage::exists($job->file_path)) {
-                Storage::delete($job->file_path);
-            }
-
-            if ($job->error_file_path && Storage::exists($job->error_file_path)) {
-                Storage::delete($job->error_file_path);
-            }
-        });
     }
 
     /**

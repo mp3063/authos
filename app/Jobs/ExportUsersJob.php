@@ -94,7 +94,7 @@ class ExportUsersJob implements ShouldQueue
 
             // Generate file
             $parser = $service->getParser($this->exportJob->file_format);
-            $filename = "users_export_{$this->exportJob->id}_".now()->format('YmdHis').".{$this->exportJob->file_format}";
+            $filename = "users_export_{$this->exportJob->id}.{$this->exportJob->file_format}";
             $filePath = $parser->generate($records, $filename);
 
             // Update job with file information

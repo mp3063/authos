@@ -65,7 +65,7 @@ AuthOS is an authentication and authorization service that provides:
 
 ### Security
 - OWASP Top 10 (2021) compliant
-- Intrusion detection (brute force, credential stuffing, SQL injection, XSS)
+- Intrusion detection on failed sign-ins (brute force, credential stuffing)
 - Progressive account lockout
 - Automatic IP blocking
 - Enhanced security headers (CSP, HSTS, Permissions-Policy)

@@ -74,6 +74,7 @@ class ProcessBulkImportJob implements ShouldQueue
                     throw new RuntimeException('BulkImportService is required for file-based imports');
                 }
 
+                $this->importJob->discardErrorReport();
                 $this->importJob->update([
                     'errors' => null,
                     'processed_records' => 0,
@@ -85,7 +86,7 @@ class ProcessBulkImportJob implements ShouldQueue
                 $parser = $service->getParser($this->importJob->file_format);
 
                 // Get file path
-                $filePath = Storage::path($this->importJob->file_path);
+                $filePath = $this->importJob->fileDisk()->path($this->importJob->file_path);
 
                 // Parse and validate records
                 Log::info("Validating records for import job {$this->importJob->id}");

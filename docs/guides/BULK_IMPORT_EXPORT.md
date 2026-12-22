@@ -203,7 +203,13 @@ Cancel a pending or processing job. A running import stops after the current bat
 
 **POST** `/api/v1/bulk/imports/{job_id}/retry`
 
-Retry a failed import job. Answers 400 when the job has not failed, and 409 when the user who started the import may no longer create users in that organization: upload the file again.
+Retry a failed import job. Answers 400 when the job has not failed, and 409 when the user who started the import may no longer create users in that organization or its file is gone: upload the file again.
+
+### How Long Files Are Kept
+
+- Uploaded file: until the import completes or is cancelled. A failed import keeps it for a retry.
+- Exports, error reports and the uploads of failed imports: 30 days, then `bulk-jobs:purge-files` deletes them (daily at 04:00). The job itself stays in the list.
+- Files of `POST /organizations/{id}/bulk/export-users`: one day, deleted by the next run of the same command.
 
 ### Delete Job
 

@@ -11,6 +11,7 @@ use App\Services\BulkImport\Parsers\CsvParser;
 use App\Services\BulkImport\Parsers\ExcelParser;
 use App\Services\BulkImport\Parsers\JsonParser;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -124,9 +125,15 @@ class BulkImportService
 
     public function retryDenial(BulkImportJob $job): ?string
     {
-        return $job->type === BulkImportJob::TYPE_IMPORT && ! $job->creatorMayRun()
-            ? 'The user who started this import may no longer import users. Upload the file again.'
-            : null;
+        if ($job->type !== BulkImportJob::TYPE_IMPORT) {
+            return null;
+        }
+
+        return match (true) {
+            ! $job->creatorMayRun() => 'The user who started this import may no longer import users. Upload the file again.',
+            $job->records === null && ! $job->hasUpload() => 'The uploaded file is no longer available. Upload it again.',
+            default => null,
+        };
     }
 
     /**
@@ -134,15 +141,21 @@ class BulkImportService
      */
     public function retry(BulkImportJob $job): BulkImportJob
     {
-        $claimed = BulkImportJob::whereKey($job->id)
-            ->where('status', BulkImportJob::STATUS_FAILED)
-            ->update(['status' => BulkImportJob::STATUS_PENDING]);
+        $claimed = DB::transaction(function () use ($job): bool {
+            $locked = BulkImportJob::whereKey($job->id)->lockForUpdate()->first();
 
-        if ($claimed === 0) {
+            return $locked !== null
+                && $locked->hasFailed()
+                && $this->retryDenial($locked) === null
+                && $locked->update(['status' => BulkImportJob::STATUS_PENDING]);
+        });
+
+        if (! $claimed) {
             throw new RuntimeException('Only failed jobs can be retried');
         }
 
-        $job->refresh()->update([
+        $job->refresh()->discardErrorReport();
+        $job->update([
             'processed_records' => 0,
             'successful_records' => 0,
             'failed_records' => 0,
@@ -183,30 +196,11 @@ class BulkImportService
             ];
         }
 
-        $filename = "errors_{$job->id}_".now()->format('YmdHis').'.csv';
+        $filename = "errors_{$job->id}.csv";
         $path = $parser->generate($records, $filename);
 
         $job->update(['error_file_path' => $path]);
 
         return $path;
-    }
-
-    /**
-     * Clean up old import/export jobs
-     */
-    public function cleanup(int $daysOld = 30): int
-    {
-        $jobs = BulkImportJob::where('created_at', '<', now()->subDays($daysOld))
-            ->whereIn('status', [BulkImportJob::STATUS_COMPLETED, BulkImportJob::STATUS_FAILED])
-            ->get();
-
-        $count = 0;
-        foreach ($jobs as $job) {
-            // Files will be automatically deleted by model event
-            $job->delete();
-            $count++;
-        }
-
-        return $count;
     }
 }
