@@ -6,6 +6,7 @@ use App\Filament\Resources\AuthenticationLogResource\Pages\ListAuthenticationLog
 use App\Filament\Widgets\AuthStatsOverview;
 use App\Filament\Widgets\LoginActivityChart;
 use App\Filament\Widgets\OrganizationOverviewWidget;
+use App\Filament\Widgets\UserActivityWidget;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Models\User;
@@ -84,6 +85,10 @@ class SignInCountsTest extends IntegrationTestCase
             Livewire::test(ListAuthenticationLogs::class)->set('activeTab', $tab)->{$expected ? 'assertCanSeeTableRecords' : 'assertCanNotSeeTableRecords'}([$log]);
         }
 
+        $details = Livewire::test(UserActivityWidget::class)->mountTableAction('view_details', $log);
+        $failed ? $details->assertMountedActionModalSee('Security Alert') : $details->assertMountedActionModalDontSee('Security Alert');
+        $this->assertSame($failed ? 'danger' : ($successful ? 'success' : 'info'), $log->getEventBadgeColor());
+
         $mfaTab = Livewire::test(ListAuthenticationLogs::class)->set('activeTab', 'mfa_events');
         $event === 'mfa_verification_failed' ? $mfaTab->assertCanSeeTableRecords([$log]) : $mfaTab->assertCanNotSeeTableRecords([$log]);
 
@@ -103,6 +108,8 @@ class SignInCountsTest extends IntegrationTestCase
             'wrong password' => ['login_failed', 0, 1],
             'wrong mfa code' => ['mfa_verification_failed', 0, 1],
             'failed social account' => ['social_login_failed', 0, 1],
+            'deactivated account' => ['login_blocked', 0, 1],
+            'no panel access' => ['panel_access_denied', 0, 1],
             'failed sso' => ['sso_login_failed', 0, 1],
             'no sign-in' => ['logout', 0, 0],
         ];

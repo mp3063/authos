@@ -73,10 +73,12 @@ class SignInReportsTest extends IntegrationTestCase
     public function the_application_analytics_and_the_profile_count_every_kind_of_sign_in(): void
     {
         $application = $this->member->applications()->sole();
+        AuthenticationLog::factory()->create(['user_id' => $this->owner->id, 'application_id' => $application->id, 'event' => 'sso_identity_mismatch', 'success' => false, 'created_at' => now()->subHour()]);
 
         $this->getJson("/api/v1/applications/{$application->id}/analytics")->assertOk()
             ->assertJsonPath('data.successful_logins', 3)
-            ->assertJsonPath('data.failed_logins', 2);
+            ->assertJsonPath('data.failed_logins', 3)
+            ->assertJsonPath('data.unique_active_users', 1);
 
         $this->actingAsApiUserWithToken($this->member)->getJson('/api/v1/profile/security')->assertOk()->assertJsonCount(3, 'data.recent_logins');
     }

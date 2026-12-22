@@ -97,10 +97,11 @@ class MovedUserApplicationsTest extends IntegrationTestCase
         Livewire::test(UserActivityWidget::class)
             ->assertCanSeeTableRecords([$log])
             ->assertSee('Former member')
-            ->mountTableAction('view_details', $log)
             ->assertDontSee('Name after the move')
             ->assertDontSee('after@example.com')
-            ->assertDontSee($this->owner->organization->name);
+            ->mountTableAction('view_details', $log)
+            ->assertMountedActionModalSee('Former member')
+            ->assertMountedActionModalDontSee(['Name after the move', 'after@example.com', $this->owner->organization->name]);
     }
 
     #[Test]

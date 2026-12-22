@@ -224,19 +224,17 @@ class UserActivityWidget extends BaseWidget
         $score = 0;
 
         // Event-based scoring
-        switch ($record->event) {
-            case 'login_failed':
-            case 'failed_mfa':
-            case 'mfa_verification_failed':
+        switch (true) {
+            case in_array($record->event, AuthenticationLog::FAILED_SIGN_INS, true):
                 $score += 50;
                 break;
-            case 'suspicious_activity':
+            case $record->event === 'suspicious_activity':
                 $score += 80;
                 break;
-            case 'password_reset':
+            case $record->event === 'password_reset':
                 $score += 30;
                 break;
-            case 'login_success':
+            case in_array($record->event, AuthenticationLog::SUCCESSFUL_SIGN_INS, true):
                 // Check for unusual patterns
                 if ($this->isUnusualLogin($record)) {
                     $score += 40;

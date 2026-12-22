@@ -3,6 +3,7 @@
 namespace Tests\Integration\Auth;
 
 use App\Models\AccountLockout;
+use App\Models\AuthenticationLog;
 use App\Models\IpBlocklist;
 use App\Models\Organization;
 use App\Models\SocialAccount;
@@ -61,7 +62,8 @@ class HostedSocialLoginTest extends IntegrationTestCase
         $response->assertRedirect($authorizeUrl);
         $this->assertAuthenticatedAs($user, 'web');
         $this->assertSame(now()->timestamp, session('auth_time'));
-        $this->assertAuthenticationLogged(['user_id' => $user->id, 'event' => 'login_success']);
+        $log = AuthenticationLog::where('user_id', $user->id)->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->sole();
+        $this->assertSame(['login_success', 'google'], [$log->event, $log->metadata['provider'] ?? null]);
     }
 
     #[Test]

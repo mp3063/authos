@@ -455,11 +455,9 @@ class SocialAuthController extends BaseController
             return redirect()->route('login.mfa');
         }
 
-        if (! $this->webSignIn->signIn($request, $user, false)) {
+        if (! $this->webSignIn->signIn($request, $user, false, ['provider' => $provider])) {
             return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
         }
-
-        $this->socialAuthService->logAuthentication($user, $provider, true);
 
         return redirect()->intended();
     }
