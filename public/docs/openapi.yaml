@@ -9597,6 +9597,29 @@ paths:
                                     type: string
                                     format: date-time
                                     nullable: true
+                                  permissions:
+                                    type: array
+                                    items:
+                                      type: object
+                                      properties:
+                                        id:
+                                          type: integer
+                                        name:
+                                          type: string
+                                        display_name:
+                                          type: string
+                                        guard_name:
+                                          type: string
+                                        category:
+                                          type: string
+                                        created_at:
+                                          type: string
+                                          format: date-time
+                                          nullable: true
+                                        updated_at:
+                                          type: string
+                                          format: date-time
+                                          nullable: true
                             permissions:
                               type: array
                               items:
