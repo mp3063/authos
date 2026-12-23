@@ -2,6 +2,10 @@
 
 namespace App\Services\Monitoring;
 
+use App\Models\AuthenticationLog;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -37,23 +41,11 @@ class MetricsCollectionService
             $today = now()->startOfDay();
             $last24Hours = now()->subDay();
             $last7Days = now()->subDays(7);
+            $allSignIns = [...AuthenticationLog::SUCCESSFUL_SIGN_INS, ...AuthenticationLog::FAILED_SIGN_INS];
 
-            // Total authentication attempts
-            $totalAttempts = DB::table('authentication_logs')
-                ->where('created_at', '>=', $today)
-                ->count();
-
-            // Successful logins
-            $successfulLogins = DB::table('authentication_logs')
-                ->where('created_at', '>=', $today)
-                ->where('success', true)
-                ->count();
-
-            // Failed logins
-            $failedLogins = DB::table('authentication_logs')
-                ->where('created_at', '>=', $today)
-                ->where('success', false)
-                ->count();
+            $successfulLogins = $this->signIns(AuthenticationLog::SUCCESSFUL_SIGN_INS, $today)->count();
+            $failedLogins = $this->signIns(AuthenticationLog::FAILED_SIGN_INS, $today)->count();
+            $totalAttempts = $successfulLogins + $failedLogins;
 
             // Success rate
             $successRate = $totalAttempts > 0
@@ -61,26 +53,18 @@ class MetricsCollectionService
                 : 0;
 
             // Login methods breakdown (by event type)
-            $methodsBreakdown = DB::table('authentication_logs')
+            $methodsBreakdown = $this->signIns($allSignIns, $today)
                 ->select('event', DB::raw('COUNT(*) as count'))
-                ->where('created_at', '>=', $today)
                 ->groupBy('event')
                 ->get()
                 ->pluck('count', 'event')
                 ->toArray();
 
-            // MFA usage (events containing 'mfa')
-            $mfaLogins = DB::table('authentication_logs')
-                ->where('created_at', '>=', $today)
-                ->where('event', 'like', '%mfa%')
-                ->where('success', true)
-                ->count();
+            $mfaLogins = $this->signIns(AuthenticationLog::SUCCESSFUL_SIGN_INS, $today)->where('metadata->mfa_verified', true)->count();
 
             // Failed login attempts by IP (security monitoring)
-            $suspiciousIPs = DB::table('authentication_logs')
+            $suspiciousIPs = $this->signIns(AuthenticationLog::FAILED_SIGN_INS, $last24Hours)
                 ->select('ip_address', DB::raw('COUNT(*) as attempts'))
-                ->where('created_at', '>=', $last24Hours)
-                ->where('success', false)
                 ->groupBy('ip_address')
                 ->havingRaw('COUNT(*) > 5')
                 ->orderByRaw('COUNT(*) DESC')
@@ -90,18 +74,18 @@ class MetricsCollectionService
                 ->all();
 
             // Trend data (last 7 days)
-            $trend = DB::table('authentication_logs')
-                ->select(
-                    DB::raw('DATE(created_at) as date'),
-                    DB::raw('COUNT(*) as total'),
-                    DB::raw('SUM(CASE WHEN success = true THEN 1 ELSE 0 END) as successful'),
-                    DB::raw('SUM(CASE WHEN success = false THEN 1 ELSE 0 END) as failed')
-                )
-                ->where('created_at', '>=', $last7Days)
-                ->groupBy('date')
+            $trend = $this->signIns($allSignIns, $last7Days)
+                ->select('event', DB::raw('DATE(created_at) as date'), DB::raw('COUNT(*) as count'))
+                ->groupBy('date', 'event')
                 ->orderBy('date')
                 ->get()
-                ->map(fn (object $row) => (array) $row)
+                ->groupBy('date')
+                ->map(function (Collection $events, string $date): array {
+                    $successful = $events->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->sum('count');
+
+                    return ['date' => $date, 'total' => $events->sum('count'), 'successful' => $successful, 'failed' => $events->sum('count') - $successful];
+                })
+                ->values()
                 ->all();
 
             return [
@@ -117,6 +101,14 @@ class MetricsCollectionService
                 'trend_7_days' => $trend,
             ];
         });
+    }
+
+    /**
+     * @param  array<int, string>  $events
+     */
+    private function signIns(array $events, CarbonInterface $since): Builder
+    {
+        return DB::table('authentication_logs')->whereIn('event', $events)->where('created_at', '>=', $since);
     }
 
     /**
@@ -494,16 +486,8 @@ class MetricsCollectionService
                 ->count();
 
             // MFA usage in logins
-            $totalLogins = DB::table('authentication_logs')
-                ->where('created_at', '>=', $today)
-                ->where('success', true)
-                ->count();
-
-            $mfaLogins = DB::table('authentication_logs')
-                ->where('created_at', '>=', $today)
-                ->where('success', true)
-                ->where('event', 'like', '%mfa%')
-                ->count();
+            $totalLogins = $this->signIns(AuthenticationLog::SUCCESSFUL_SIGN_INS, $today)->count();
+            $mfaLogins = $this->signIns(AuthenticationLog::SUCCESSFUL_SIGN_INS, $today)->where('metadata->mfa_verified', true)->count();
 
             $mfaUsageRate = $totalLogins > 0
                 ? round(($mfaLogins / $totalLogins) * 100, 2)
