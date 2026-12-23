@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Storage;
 
 class BulkImportJob extends Model
 {
@@ -137,30 +136,6 @@ class BulkImportJob extends Model
         $this->update([
             'validation_report' => $report,
         ]);
-    }
-
-    /**
-     * Get the file URL if it exists
-     */
-    public function getFileUrl(): ?string
-    {
-        if (! $this->file_path) {
-            return null;
-        }
-
-        return $this->fileDisk()->url($this->file_path);
-    }
-
-    /**
-     * Get the error file URL if it exists
-     */
-    public function getErrorFileUrl(): ?string
-    {
-        if (! $this->error_file_path) {
-            return null;
-        }
-
-        return Storage::url($this->error_file_path);
     }
 
     /**

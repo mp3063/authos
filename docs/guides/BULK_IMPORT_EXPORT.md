@@ -176,11 +176,12 @@ Get detailed status of a specific job.
     "error_count": 5,
     "started_at": "2024-01-15T10:30:00Z",
     "completed_at": "2024-01-15T10:35:00Z",
-    "processing_time": 300,
-    "error_file_url": "http://authos.test/storage/exports/errors_1.csv"
+    "processing_time": 300
   }
 }
 ```
+
+The answer carries no file links. Fetch the files with the two downloads below.
 
 ### Download Error Report
 
