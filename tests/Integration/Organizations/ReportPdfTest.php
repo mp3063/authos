@@ -5,6 +5,7 @@ namespace Tests\Integration\Organizations;
 use App\Models\AccountLockout;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
+use App\Models\CustomRole;
 use App\Models\IpBlocklist;
 use App\Models\SecurityIncident;
 use App\Models\User;
@@ -118,6 +119,66 @@ class ReportPdfTest extends IntegrationTestCase
             ])
             ->assertJsonPath('data.incidents_by_type', ['brute_force' => 2])
             ->assertJsonPath('data.incidents_by_severity', ['critical' => 1, 'low' => 1]);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function formats(): array
+    {
+        $formats = [];
+        foreach (['user-activity' => ['json', 'csv', 'xlsx', 'pdf'], 'application-usage' => ['json', 'pdf'], 'security-audit' => ['json', 'pdf']] as $report => $names) {
+            foreach ($names as $format) {
+                $formats["{$report} as {$format}"] = [$report, $format, str_replace('-', '_', $report).'_report_generated'];
+            }
+        }
+
+        return $formats;
+    }
+
+    #[Test]
+    #[DataProvider('formats')]
+    public function a_report_is_logged_once_in_every_format(string $report, string $format, string $event): void
+    {
+        $this->getJson("/api/v1/organizations/{$this->owner->organization_id}/reports/{$report}?format={$format}")->assertOk();
+
+        $this->assertSame($format, AuthenticationLog::where('user_id', $this->owner->id)->where('event', $event)->sole()->metadata['format']);
+    }
+
+    #[Test]
+    public function a_report_names_the_period_it_covers(): void
+    {
+        $url = "/api/v1/organizations/{$this->owner->organization_id}/reports";
+
+        $this->getJson("{$url}/security-audit?period=7days")->assertOk()->assertJsonPath('data.period', '90days');
+        $this->getJson("{$url}/user-activity?period=7days")->assertOk()->assertJsonPath('data.period', '30days');
+        $this->getJson("{$url}/user-activity?start_date=2026-01-01&end_date=2026-01-11")->assertOk()->assertJsonPath('data.period', '10days');
+        $this->getJson("{$url}/application-usage?period=7days")->assertOk()->assertJsonPath('data.period', '30days');
+    }
+
+    #[Test]
+    public function the_audit_pdf_needs_the_permission_to_read_users(): void
+    {
+        $auditor = $this->createUser(['organization_id' => $this->owner->organization_id], '');
+        CustomRole::factory()->forOrganization($this->owner->organization)->create(['permissions' => ['auth_logs.read', 'organizations.read']])->assignToUser($auditor);
+        $this->actingAsApiUserWithToken($auditor);
+        $url = "/api/v1/organizations/{$this->owner->organization_id}/reports/security-audit";
+
+        $this->getJson($url)->assertOk();
+        $this->getJson("{$url}?format=pdf")->assertForbidden();
+    }
+
+    #[Test]
+    public function the_audit_pdf_lists_at_most_a_hundred_addresses(): void
+    {
+        $report = app(OrganizationReportingService::class)->generateSecurityAuditReport($this->owner->organization_id);
+        $report['suspicious_ip_addresses'] = collect(range(1, 103))->map(fn (int $number): object => (object) ['ip_address' => "address-{$number}.", 'failed_attempts' => 10, 'affected_users' => 1, 'last_attempt' => now()]);
+
+        $html = view('reports.security_audit', ['report' => $report, 'branding' => null])->render();
+
+        $this->assertStringContainsString('address-100.', $html);
+        $this->assertStringNotContainsString('address-101.', $html);
+        $this->assertStringContainsString('3 more are not listed.', $html);
     }
 
     private function addActivity(): void

@@ -29,12 +29,15 @@
 <h2>Addresses with ten or more failed sign-ins</h2>
 <table>
     <tr><th>Address</th><th>Failed sign-ins</th><th>Users</th><th>Last</th></tr>
-    @forelse ($report['suspicious_ip_addresses'] as $address)
+    @forelse ($report['suspicious_ip_addresses']->take(100) as $address)
         <tr><td>{{ $address->ip_address }}</td><td>{{ $address->failed_attempts }}</td><td>{{ $address->affected_users }}</td><td>{{ $address->last_attempt }}</td></tr>
     @empty
         <tr><td colspan="4" class="text-muted">None</td></tr>
     @endforelse
 </table>
+@if ($report['suspicious_ip_addresses']->count() > 100)
+    <p class="meta">{{ $report['suspicious_ip_addresses']->count() - 100 }} more are not listed.</p>
+@endif
 
 <h2>Privileged users</h2>
 <table>

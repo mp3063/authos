@@ -32,7 +32,7 @@
 
 <h2>Most active application users</h2>
 <table>
-    <tr><th>Name</th><th>Email</th><th>Application sign-ins</th><th>Last sign-in</th><th>MFA</th></tr>
+    <tr><th>Name</th><th>Email</th><th>Application sign-ins (all time)</th><th>Last sign-in</th><th>MFA</th></tr>
     @forelse ($report['top_users'] as $user)
         <tr><td>{{ $user['name'] }}</td><td>{{ $user['email'] }}</td><td>{{ $user['total_logins'] }}</td><td>{{ $user['last_login_at'] }}</td><td>{{ $user['mfa_enabled'] ? 'Yes' : 'No' }}</td></tr>
     @empty

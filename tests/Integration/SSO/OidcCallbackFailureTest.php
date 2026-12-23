@@ -346,6 +346,17 @@ class OidcCallbackFailureTest extends IntegrationTestCase
         $this->assertArrayNotHasKey('token_updated_at', $session->metadata ?? []);
     }
 
+    #[Test]
+    public function a_sign_in_without_a_configuration_counts_as_failed(): void
+    {
+        $state = $this->initiate();
+        SSOConfiguration::query()->delete();
+
+        $this->postCallback($state);
+
+        $this->assertSame(1, AuthenticationLog::where('user_id', $this->user->id)->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->count());
+    }
+
     private function sessionWithIdpRefreshToken(string $idpRefreshToken): SSOSession
     {
         return SSOSession::factory()->forUser($this->user)->create([

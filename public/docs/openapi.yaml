@@ -8506,7 +8506,7 @@ paths:
             type: string
       responses:
         200:
-          description: 'Application usage report; format=pdf returns a download link'
+          description: 'Application usage report; format=pdf returns a signed download link, valid for 24 hours'
           content:
             application/json:
               schema:
@@ -8828,7 +8828,7 @@ paths:
             type: string
       responses:
         200:
-          description: 'Security audit report; format=pdf returns a download link'
+          description: 'Security audit report; format=pdf returns a signed download link, valid for 24 hours, and also needs the users.read permission'
           content:
             application/json:
               schema:
@@ -8946,7 +8946,7 @@ paths:
           description: 'Before_or_equal:end_date'
       responses:
         200:
-          description: 'User activity report; format=pdf returns a download link, format=csv returns CSV, format=xlsx returns an Excel file'
+          description: 'User activity report; format=pdf returns a signed download link, valid for 24 hours, format=csv returns CSV, format=xlsx returns an Excel file'
           content:
             application/json:
               schema:
