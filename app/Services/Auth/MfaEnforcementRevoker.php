@@ -103,13 +103,11 @@ class MfaEnforcementRevoker
     {
         $totals = self::NONE;
 
-        $organization->organizationUsers()->withTrashed()->chunkById($this->chunkSize, function (Collection $users) use (&$totals) {
-            $userIds = $users->reject(fn (User $user) => $user->isSuperAdmin())->modelKeys();
+        User::withTrashed()->notSuperAdmin()->where('organization_id', $organization->id)->chunkById($this->chunkSize, function (Collection $users) use (&$totals) {
+            $userIds = $users->modelKeys();
 
-            if ($userIds !== []) {
-                $this->endWebSessions($userIds);
-                $totals = $this->sum($totals, $this->revoke($userIds, false));
-            }
+            $this->endWebSessions($userIds);
+            $totals = $this->sum($totals, $this->revoke($userIds, false));
         });
 
         return $totals;

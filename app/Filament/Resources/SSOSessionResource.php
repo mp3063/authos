@@ -8,6 +8,7 @@ use App\Filament\Resources\SSOSessionResource\Pages\ViewSSOSession;
 use App\Models\Application;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Services\SSO\SsoSessionEnder;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -174,14 +175,10 @@ class SSOSessionResource extends Resource
                     ->action(function (Collection $records) {
                         /** @var User $authUser */
                         $authUser = Filament::auth()->user();
-                        $terminated = 0;
-
-                        $records->each(function (SSOSession $record) use ($authUser, &$terminated) {
-                            if ($record->isActive()) {
-                                $record->logout($authUser);
-                                $terminated++;
-                            }
-                        });
+                        $terminated = app(SsoSessionEnder::class)->end(
+                            SSOSession::query()->whereKey($records->modelKeys())->where('expires_at', '>', now())->whereNull('logged_out_at'),
+                            ['logged_out_by' => $authUser->id],
+                        );
 
                         Notification::make()
                             ->title('Sessions terminated')

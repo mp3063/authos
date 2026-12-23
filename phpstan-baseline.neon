@@ -391,12 +391,6 @@ parameters:
 			path: app/Filament/Resources/SSOSessionResource.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\SSOSession\)\: void given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/SSOSessionResource.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:active\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -2505,13 +2499,13 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: app/Services/Auth/MfaEnforcementRevoker.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\:\:modelKeys\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: app/Services/Auth/MfaEnforcementRevoker.php
 
 		-

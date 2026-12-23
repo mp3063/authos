@@ -329,12 +329,6 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $query->where('users.is_active', true)->where(fn (Builder $owner): Builder => $owner
             ->whereNull('users.organization_id')
             ->orWhereIn('users.organization_id', Organization::query()->where('is_active', true)->select('id'))
-            ->orWhereIn('users.id', DB::table('model_has_roles')
-                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-                ->where('model_has_roles.model_type', self::class)
-                ->whereNull('model_has_roles.organization_id')
-                ->whereNull('roles.organization_id')
-                ->where('roles.name', 'Super Admin')
-                ->select('model_has_roles.model_id')));
+            ->orWhereIn('users.id', $this->superAdminIds()));
     }
 }
