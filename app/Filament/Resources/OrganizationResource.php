@@ -21,6 +21,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\StateCasts\KeyValueStateCast;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\IconColumn;
@@ -86,7 +87,7 @@ class OrganizationResource extends Resource
                             'max_login_attempts' => 5,
                             'lockout_duration' => 900,
                         ])->rule(fn (): Closure => self::validateSessionTimeout(...))
-                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds.'),
+                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds; remove its row to switch it off.'),
                     ]),
                 ]),
             ])->columnSpanFull(),
@@ -95,7 +96,7 @@ class OrganizationResource extends Resource
 
     private static function validateSessionTimeout(string $attribute, mixed $settings, Closure $fail): void
     {
-        $timeout = collect($settings)->where('key', 'session_timeout')->last()['value'] ?? $settings['session_timeout'] ?? null;
+        $timeout = app(KeyValueStateCast::class)->get($settings)['session_timeout'] ?? null;
 
         if ($timeout !== null && filter_var($timeout, FILTER_VALIDATE_INT, ['options' => ['min_range' => Organization::MIN_SESSION_TIMEOUT, 'max_range' => Organization::MAX_SESSION_TIMEOUT]]) === false) {
             $fail('The session timeout must be between '.Organization::MIN_SESSION_TIMEOUT.' and '.Organization::MAX_SESSION_TIMEOUT.' seconds.');

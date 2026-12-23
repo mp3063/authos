@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Resources\UserResource\Pages\CreateUser;
+use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Filament\Resources\UserResource\Pages\ViewUser;
 use App\Filament\Resources\UserResource\RelationManagers\ApplicationsRelationManager;
 use App\Models\Application;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
@@ -16,6 +19,8 @@ use Tests\Integration\IntegrationTestCase;
 class UserActionAuthorizationTest extends IntegrationTestCase
 {
     use CallsHiddenActions;
+
+    private const array MFA_COLUMNS = ['mfa_methods', 'two_factor_confirmed_at', 'two_factor_recovery_codes', 'two_factor_secret'];
 
     private Organization $organization;
 
@@ -154,6 +159,71 @@ class UserActionAuthorizationTest extends IntegrationTestCase
 
         $this->assertNotEmpty($owner->fresh()->mfa_methods);
         $this->assertEmpty($peer->fresh()->mfa_methods);
+    }
+
+    #[Test]
+    public function the_user_form_shows_mfa_without_changing_it(): void
+    {
+        $mfa = Arr::only(User::factory()->withMfa()->raw(), self::MFA_COLUMNS);
+        $owner = $this->createUser(['organization_id' => $this->organization->id, ...$mfa], 'Organization Owner');
+        $peer = $this->createUser(['organization_id' => $this->organization->id, ...$mfa], 'User');
+        $this->actingAs($owner);
+
+        foreach ([$owner, $peer] as $user) {
+            $stored = $user->fresh()->only(self::MFA_COLUMNS);
+
+            Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])
+                ->assertFormFieldDisabled('mfa_methods')
+                ->assertFormFieldDisabled('two_factor_confirmed_at')
+                ->set('data.name', 'Renamed')
+                ->set('data.mfa_methods', [])
+                ->set('data.two_factor_confirmed_at', null)
+                ->call('save')
+                ->assertHasNoFormErrors();
+
+            $this->assertSame('Renamed', $user->fresh()->name);
+            $this->assertEquals($stored, $user->fresh()->only(self::MFA_COLUMNS));
+        }
+    }
+
+    #[Test]
+    public function the_user_form_gives_no_mfa_to_a_user_without_it(): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+
+        Livewire::test(EditUser::class, ['record' => $this->member->getRouteKey()])
+            ->set('data.mfa_methods', ['totp'])
+            ->set('data.two_factor_confirmed_at', now()->toDateTimeString())
+            ->call('save')
+            ->assertHasNoFormErrors();
+        Livewire::test(CreateUser::class)
+            ->assertFormFieldHidden('mfa_methods')
+            ->assertFormFieldHidden('two_factor_confirmed_at')
+            ->fillForm(['name' => 'New', 'email' => 'new@example.com', 'password' => 'Correct-Horse-1', 'organization_id' => $this->organization->id])
+            ->set('data.mfa_methods', ['totp'])
+            ->set('data.two_factor_confirmed_at', now()->toDateTimeString())
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        foreach ([$this->member->fresh(), User::firstWhere('email', 'new@example.com')] as $user) {
+            $this->assertNull($user->mfa_methods);
+            $this->assertNull($user->two_factor_confirmed_at);
+        }
+    }
+
+    #[Test]
+    public function resetting_mfa_clears_every_mfa_column(): void
+    {
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
+        [$fromList, $fromPage, $inBulk] = User::factory()->count(3)->withMfa()->create(['organization_id' => $this->organization->id]);
+        $this->actingAs($owner);
+
+        Livewire::test(ListUsers::class)->callTableAction('reset_mfa', $fromList)->callTableBulkAction('reset_mfa', [$inBulk]);
+        Livewire::test(ViewUser::class, ['record' => $fromPage->getRouteKey()])->callAction('reset_mfa');
+
+        foreach ([$fromList, $fromPage, $inBulk] as $user) {
+            $this->assertSame([], array_filter($user->fresh()->only(self::MFA_COLUMNS)));
+        }
     }
 
     #[Test]

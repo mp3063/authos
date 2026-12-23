@@ -285,9 +285,6 @@ Route::prefix('v1')->middleware(['api.version:v1', 'api.monitor'])->group(functi
         Route::get('/{id}/reports/user-activity', [OrganizationReportController::class, 'userActivity']);
         Route::get('/{id}/reports/application-usage', [OrganizationReportController::class, 'applicationUsage']);
         Route::get('/{id}/reports/security-audit', [OrganizationReportController::class, 'securityAudit']);
-        Route::post('/{id}/reports/schedule', [OrganizationReportController::class, 'scheduleReport']);
-        Route::put('/{id}/reports/schedule/{scheduleId}', [OrganizationReportController::class, 'updateSchedule']);
-        Route::delete('/{id}/reports/schedule/{scheduleId}', [OrganizationReportController::class, 'deleteSchedule']);
     });
 
     // Public invitation endpoints (no auth required for viewing, auth required for accepting)

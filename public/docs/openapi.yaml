@@ -5999,15 +5999,12 @@ paths:
                       type: boolean
                     require_mfa:
                       type: boolean
-                    session_lifetime:
-                      type: integer
-                      minimum: 15
-                      maximum: 10080
                     session_timeout:
                       type: integer
+                      nullable: true
                       minimum: 300
                       maximum: 86400
-                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
                 slug:
                   type: string
                   maxLength: 255
@@ -6091,9 +6088,10 @@ paths:
                       type: boolean
                     session_timeout:
                       type: integer
+                      nullable: true
                       minimum: 300
                       maximum: 86400
-                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
               required:
                 - organization_ids
                 - settings
@@ -7724,8 +7722,6 @@ paths:
                             type: string
                           records_count:
                             type: integer
-                          file_path:
-                            type: string
                           exported_at:
                             type: string
                             format: date-time
@@ -8565,224 +8561,6 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         429:
           $ref: '#/components/responses/TooManyRequests'
-  '/api/v1/organizations/{id}/reports/schedule':
-    post:
-      tags:
-        - Organizations
-      summary: 'Schedule a recurring report'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
-      operationId: organizationReportScheduleReport
-      security:
-        -
-          bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                delivery_method:
-                  type: string
-                  enum:
-                    - email
-                    - webhook
-                format:
-                  type: string
-                  enum:
-                    - pdf
-                    - csv
-                    - xlsx
-                frequency:
-                  type: string
-                  enum:
-                    - daily
-                    - weekly
-                    - monthly
-                include_attachments:
-                  type: boolean
-                recipients:
-                  type: array
-                  items:
-                    type: string
-                    format: email
-                report_type:
-                  type: string
-                  enum:
-                    - user_activity
-                    - application_usage
-                    - security_audit
-              required:
-                - delivery_method
-                - frequency
-                - recipients
-                - report_type
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        201:
-          description: Created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      schedule_id:
-                        type: string
-                      report_type:
-                        type: string
-                      frequency:
-                        type: string
-                      next_run_at:
-                        type: string
-                        format: date-time
-                      status:
-                        type: string
-                      delivery_method:
-                        type: string
-                      recipients:
-                        type: array
-                        items:
-                          type: string
-                  message:
-                    type: string
-        401:
-          $ref: '#/components/responses/Unauthenticated'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationFailed'
-        429:
-          $ref: '#/components/responses/TooManyRequests'
-  '/api/v1/organizations/{id}/reports/schedule/{scheduleId}':
-    put:
-      tags:
-        - Organizations
-      summary: 'Update a scheduled report'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
-      operationId: organizationReportUpdateSchedule
-      security:
-        -
-          bearerAuth: []
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                frequency:
-                  type: string
-                  enum:
-                    - daily
-                    - weekly
-                    - monthly
-                recipients:
-                  type: array
-                  items:
-                    type: string
-                    format: email
-                status:
-                  type: string
-                  enum:
-                    - active
-                    - paused
-                    - cancelled
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-        -
-          name: scheduleId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        200:
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      schedule_id:
-                        type: string
-                      frequency:
-                        type: string
-                      status:
-                        type: string
-                      updated_at:
-                        type: string
-                        format: date-time
-                  message:
-                    type: string
-        401:
-          $ref: '#/components/responses/Unauthenticated'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        422:
-          $ref: '#/components/responses/ValidationFailed'
-        429:
-          $ref: '#/components/responses/TooManyRequests'
-    delete:
-      tags:
-        - Organizations
-      summary: 'Delete a scheduled report'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
-      operationId: organizationReportDeleteSchedule
-      security:
-        -
-          bearerAuth: []
-      parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-        -
-          name: scheduleId
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        200:
-          description: Success
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-        401:
-          $ref: '#/components/responses/Unauthenticated'
-        403:
-          $ref: '#/components/responses/Forbidden'
-        404:
-          $ref: '#/components/responses/NotFound'
-        429:
-          $ref: '#/components/responses/TooManyRequests'
   '/api/v1/organizations/{id}/reports/security-audit':
     get:
       tags:
@@ -9195,21 +8973,12 @@ paths:
                       type: boolean
                 require_mfa:
                   type: boolean
-                require_reauth_for_sensitive:
-                  type: boolean
-                session_absolute_timeout:
-                  type: integer
-                  minimum: 1
-                  maximum: 43200
-                session_idle_timeout:
-                  type: integer
-                  minimum: 1
-                  maximum: 1440
                 session_timeout:
                   type: integer
+                  nullable: true
                   minimum: 300
                   maximum: 86400
-                  description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                  description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
                 settings:
                   type: object
                   properties:
@@ -9334,21 +9103,12 @@ paths:
                           type: boolean
                     require_mfa:
                       type: boolean
-                    require_reauth_for_sensitive:
-                      type: boolean
-                    session_absolute_timeout:
-                      type: integer
-                      minimum: 1
-                      maximum: 43200
-                    session_idle_timeout:
-                      type: integer
-                      minimum: 1
-                      maximum: 1440
                     session_timeout:
                       type: integer
+                      nullable: true
                       minimum: 300
                       maximum: 86400
-                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
                     sso_enabled:
                       type: boolean
                 sso_enabled:

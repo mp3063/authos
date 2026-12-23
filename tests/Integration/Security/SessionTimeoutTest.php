@@ -5,15 +5,15 @@ namespace Tests\Integration\Security;
 use App\Http\Middleware\EndStaleWebSessions;
 use App\Models\User;
 use App\Services\Auth\WebSignIn;
-use Filament\Facades\Filament;
+use Filament\Http\Middleware\Authenticate;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use stdClass;
 use Tests\Integration\IntegrationTestCase;
 
 class SessionTimeoutTest extends IntegrationTestCase
@@ -103,11 +103,12 @@ class SessionTimeoutTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function the_panel_checks_the_csrf_token_before_it_ends_the_session(): void
+    public function a_sign_out_after_the_timeout_reaches_the_login_page_before_the_csrf_check(): void
     {
-        $order = array_flip(Filament::getPanel('admin')->getMiddleware());
+        $order = array_flip(app('router')->gatherRouteMiddleware(Route::getRoutes()->getByName('filament.admin.auth.logout')));
 
-        $this->assertLessThan($order[EndStaleWebSessions::class], $order[PreventRequestForgery::class]);
+        $this->assertLessThan($order[Authenticate::class], $order[EndStaleWebSessions::class]);
+        $this->assertLessThan($order[PreventRequestForgery::class], $order[Authenticate::class]);
     }
 
     #[Test]
@@ -146,6 +147,19 @@ class SessionTimeoutTest extends IntegrationTestCase
 
         $this->travel(6)->minutes();
         $this->livewire($snapshot, $calls)->assertOk();
+        $this->travel(6)->minutes();
+
+        $this->livewire($snapshot, [self::POLL])->assertOk();
+    }
+
+    #[Test]
+    public function a_poll_that_sends_changed_fields_keeps_the_session(): void
+    {
+        $this->signedInOwner(600);
+        $snapshot = $this->snapshot();
+
+        $this->travel(6)->minutes();
+        $this->livewire($snapshot, [self::POLL], ['tableSearch' => 'anna'])->assertOk();
         $this->travel(6)->minutes();
 
         $this->livewire($snapshot, [self::POLL])->assertOk();
@@ -213,20 +227,21 @@ class SessionTimeoutTest extends IntegrationTestCase
 
     private function snapshot(): string
     {
-        preg_match('/wire:snapshot="([^"]+)"/', (string) $this->visit('/admin/users')->assertOk()->getContent(), $matches);
+        preg_match('/wire:snapshot="([^"]*tableSearch[^"]*)"/', (string) $this->visit('/admin/users')->assertOk()->getContent(), $matches);
 
         return htmlspecialchars_decode($matches[1], ENT_QUOTES);
     }
 
     /**
      * @param  array<int, array<string, mixed>>  $calls
+     * @param  array<string, mixed>  $updates
      */
-    private function livewire(string $snapshot, array $calls): TestResponse
+    private function livewire(string $snapshot, array $calls, array $updates = []): TestResponse
     {
         auth()->forgetGuards();
 
         return $this->withHeaders(['X-Livewire' => '1'])->postJson(app(HandleRequests::class)->getUpdateUri(), [
-            'components' => [['snapshot' => $snapshot, 'updates' => new stdClass, 'calls' => $calls]],
+            'components' => [['snapshot' => $snapshot, 'updates' => (object) $updates, 'calls' => $calls]],
         ], ['Accept' => '*/*']);
     }
 }

@@ -320,43 +320,8 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
         $this->assertSame($expected !== 201, $target->applications()->where('application_id', $application->id)->exists());
     }
 
-    /**
-     * @return array<string, array{0: string, 1: int}>
-     */
-    public static function reportScheduleRoles(): array
-    {
-        return [
-            'Organization Owner' => ['Organization Owner', 200],
-            'Organization Admin' => ['Organization Admin', 403],
-            'Application Manager' => ['Application Manager', 403],
-            'Organization Member' => ['Organization Member', 403],
-            'User Manager' => ['User Manager', 403],
-            'Auditor' => ['Auditor', 403],
-            'User' => ['User', 403],
-        ];
-    }
-
     #[Test]
-    #[DataProvider('reportScheduleRoles')]
-    public function the_report_schedule_endpoints_follow_the_organizations_update_permission(string $role, int $expected): void
-    {
-        $actor = $this->createUser(['organization_id' => $this->organization->id], $role, 'api');
-        Passport::actingAs($actor);
-        $base = "/api/v1/organizations/{$this->organization->id}/reports/schedule";
-        $payload = [
-            'report_type' => 'user_activity',
-            'frequency' => 'weekly',
-            'delivery_method' => 'email',
-            'recipients' => ['reports@example.com'],
-        ];
-
-        $this->postJson($base, $payload)->assertStatus($expected === 200 ? 201 : 403);
-        $this->putJson("{$base}/schedule_1", ['frequency' => 'daily'])->assertStatus($expected);
-        $this->deleteJson("{$base}/schedule_1")->assertStatus($expected);
-    }
-
-    #[Test]
-    public function the_grant_revoke_and_schedule_endpoints_do_not_reach_another_organization(): void
+    public function the_grant_and_revoke_endpoints_do_not_reach_another_organization(): void
     {
         $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
         Passport::actingAs($owner);
@@ -364,9 +329,6 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
 
         $this->postJson("{$base}/users", ['user_id' => 1, 'application_id' => 1])->assertNotFound();
         $this->deleteJson("{$base}/users/1/applications/1")->assertNotFound();
-        $this->postJson("{$base}/reports/schedule", [])->assertNotFound();
-        $this->putJson("{$base}/reports/schedule/schedule_1", [])->assertNotFound();
-        $this->deleteJson("{$base}/reports/schedule/schedule_1")->assertNotFound();
     }
 
     private function completedExport(array $filters): AuditExport

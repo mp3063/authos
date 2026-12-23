@@ -463,10 +463,11 @@ class OrganizationAnalyticsTest extends IntegrationTestCase
         $user = User::factory()->create(['organization_id' => $this->organization->id, 'name' => '=1+1']);
         $owner = $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
 
-        $path = $this->actingAs($owner, 'api')
+        $response = $this->actingAs($owner, 'api')
             ->postJson("/api/v1/organizations/{$this->organization->id}/export", ['format' => 'xlsx', 'data_type' => 'users'])
             ->assertOk()
-            ->json('data.file_path');
+            ->assertJsonMissingPath('data.file_path');
+        $path = AuditExport::findOrFail($response->json('data.export_id'))->file_path;
 
         $this->assertStringEndsWith('.xlsx', $path);
         $rows = IOFactory::load(Storage::disk('local')->path($path))->getActiveSheet()->toArray(calculateFormulas: false);

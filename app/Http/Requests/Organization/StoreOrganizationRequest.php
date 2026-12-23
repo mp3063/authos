@@ -32,7 +32,7 @@ class StoreOrganizationRequest extends FormRequest
             'settings.password_policy.require_lowercase' => ['sometimes', 'boolean'],
             'settings.password_policy.require_numbers' => ['sometimes', 'boolean'],
             'settings.password_policy.require_symbols' => ['sometimes', 'boolean'],
-            'settings.session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
+            'settings.session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
             'settings.allowed_domains' => ['sometimes', 'array'],
             'settings.allowed_domains.*' => ['string', 'regex:/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/'],
             'settings.branding' => ['sometimes', 'array'],

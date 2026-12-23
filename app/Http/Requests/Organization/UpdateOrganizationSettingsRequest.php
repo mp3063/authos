@@ -43,16 +43,10 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'mfa_methods' => ['sometimes', 'array'],
 
             // Session settings (nested)
-            'settings.session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
-            'settings.session_absolute_timeout' => ['sometimes', 'integer', 'min:1', 'max:43200'],
-            'settings.session_idle_timeout' => ['sometimes', 'integer', 'min:1', 'max:1440'],
-            'settings.require_reauth_for_sensitive' => ['sometimes', 'boolean'],
+            'settings.session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
 
             // Session settings (flat)
-            'session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
-            'session_absolute_timeout' => ['sometimes', 'integer', 'min:1', 'max:43200'],
-            'session_idle_timeout' => ['sometimes', 'integer', 'min:1', 'max:1440'],
-            'require_reauth_for_sensitive' => ['sometimes', 'boolean'],
+            'session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
 
             // Lockout policy (nested)
             'settings.lockout_policy' => ['sometimes', 'array'],
@@ -166,9 +160,6 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'settings.array' => 'Settings must be an array.',
             'settings.allow_registration.boolean' => 'Allow registration must be true or false.',
             'settings.require_email_verification.boolean' => 'Require email verification must be true or false.',
-            'settings.session_lifetime.integer' => 'Session lifetime must be an integer.',
-            'settings.session_lifetime.min' => 'Session lifetime must be at least 15 minutes.',
-            'settings.session_lifetime.max' => 'Session lifetime cannot exceed 10080 minutes (1 week).',
             'settings.password_policy.array' => 'Password policy must be an array.',
             'settings.password_policy.min_length.integer' => 'Minimum password length must be an integer.',
             'settings.password_policy.min_length.min' => 'Minimum password length must be at least 6 characters.',

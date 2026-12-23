@@ -95,11 +95,12 @@ class UserResource extends Resource
                     'sms' => 'SMS Verification',
                     'email' => 'Email Verification',
                     'backup_codes' => 'Backup Codes',
-                ])->columns(2)->dehydrateStateUsing(fn (?array $state): ?array => $state ?: null)->helperText('Select enabled MFA methods for this user'),
+                ])->columns(2)->disabled()->helperText('View only. "Reset MFA" in the user list or on the view page removes it.'),
 
                 DateTimePicker::make('two_factor_confirmed_at')
                     ->label('MFA Confirmed At')
-                    ->helperText('When the user confirmed their MFA setup'),
+                    ->disabled()
+                    ->helperText('When the user confirmed their MFA setup (view only)'),
 
                 Textarea::make('two_factor_recovery_codes')
                     ->label('Recovery Codes')
@@ -108,7 +109,7 @@ class UserResource extends Resource
                     ->disabled()
                     ->dehydrated(false)
                     ->helperText('Auto-generated recovery codes (view only)'),
-            ])->columns(2),
+            ])->columns(2)->hiddenOn('create'),
 
             Section::make('Profile & Settings')->schema([
                 KeyValue::make('profile')

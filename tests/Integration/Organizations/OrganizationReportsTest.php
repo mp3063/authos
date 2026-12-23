@@ -22,7 +22,6 @@ use Tests\Integration\IntegrationTestCase;
  * - User activity reports
  * - Application usage reports
  * - Security audit reports
- * - Scheduled automated reports
  * - Report downloads (CSV, JSON, Excel)
  * - Date range filtering
  *
@@ -30,7 +29,6 @@ use Tests\Integration\IntegrationTestCase;
  * - Reports contain accurate data
  * - Filtering works correctly
  * - Export formats are valid
- * - Scheduled reports are created
  * - Performance is acceptable
  */
 class OrganizationReportsTest extends IntegrationTestCase
@@ -277,51 +275,6 @@ class OrganizationReportsTest extends IntegrationTestCase
 
         $ids = collect($report['users_without_mfa'])->pluck('id')->all();
         $this->assertEqualsCanonicalizing([$this->admin->id, $nullMfa->id, $emptyMfa->id], $ids);
-    }
-
-    #[Test]
-    public function test_can_schedule_automated_reports(): void
-    {
-        // ARRANGE: Prepare schedule configuration
-        $scheduleConfig = [
-            'report_type' => 'user_activity',
-            'frequency' => 'weekly', // daily, weekly, monthly
-            'delivery_method' => 'email',
-            'recipients' => ['admin@example.com', 'security@example.com'],
-            'format' => 'pdf',
-            'include_attachments' => true,
-        ];
-
-        // ACT: Schedule report
-        $response = $this->actingAs($this->admin, 'api')
-            ->postJson("/api/v1/organizations/{$this->organization->id}/reports/schedule", $scheduleConfig);
-
-        // ASSERT: Verify response
-        $response->assertStatus(201)
-            ->assertJsonStructure([
-                'data' => [
-                    'schedule_id',
-                    'report_type',
-                    'frequency',
-                    'next_run_at',
-                    'status',
-                ],
-            ])
-            ->assertJson([
-                'data' => [
-                    'report_type' => 'user_activity',
-                    'frequency' => 'weekly',
-                    'status' => 'active',
-                ],
-            ]);
-
-        // ASSERT: Verify schedule created (table doesn't exist yet in this implementation)
-        // Future: Check database when report_schedules table is created
-        // $this->assertDatabaseHas('report_schedules', [
-        //     'organization_id' => $this->organization->id,
-        //     'report_type' => 'user_activity',
-        //     'frequency' => 'weekly',
-        // ]);
     }
 
     #[Test]
@@ -590,39 +543,5 @@ class OrganizationReportsTest extends IntegrationTestCase
         $metadata = $response->json('data');
         $this->assertEquals($this->organization->id, $metadata['organization_id']);
         $this->assertNotNull($metadata['generated_at']);
-    }
-
-    #[Test]
-    public function test_scheduled_reports_can_be_managed(): void
-    {
-        // ARRANGE: Create scheduled report
-        $schedule = [
-            'report_type' => 'security_audit',
-            'frequency' => 'daily',
-            'delivery_method' => 'email',
-            'recipients' => ['admin@example.com'],
-        ];
-
-        $createResponse = $this->actingAs($this->admin, 'api')
-            ->postJson("/api/v1/organizations/{$this->organization->id}/reports/schedule", $schedule);
-
-        $scheduleId = $createResponse->json('data.schedule_id');
-
-        // ACT: Update schedule
-        $updateResponse = $this->actingAs($this->admin, 'api')
-            ->putJson("/api/v1/organizations/{$this->organization->id}/reports/schedule/{$scheduleId}", [
-                'frequency' => 'weekly',
-                'status' => 'active',
-            ]);
-
-        // ASSERT: Verify update
-        $updateResponse->assertOk();
-
-        // ACT: Delete schedule
-        $deleteResponse = $this->actingAs($this->admin, 'api')
-            ->deleteJson("/api/v1/organizations/{$this->organization->id}/reports/schedule/{$scheduleId}");
-
-        // ASSERT: Verify deletion
-        $deleteResponse->assertOk();
     }
 }
