@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\Organizations;
 
-use App\Events\OrganizationSettingsChangedEvent;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
 use App\Http\Requests\Organization\StoreOrganizationRequest;
@@ -255,12 +254,6 @@ class OrganizationCrudController extends BaseController
 
         $organization->update(['settings' => $newSettings]);
 
-        $storedFields = array_values(array_intersect([...$topLevelFields, 'session_timeout', ...$nestedFields], array_keys($inputData)));
-
-        if ($storedFields !== []) {
-            OrganizationSettingsChangedEvent::dispatch($organization, $storedFields);
-        }
-
         return response()->json([
             'message' => 'Settings updated successfully',
             'data' => [
@@ -276,7 +269,7 @@ class OrganizationCrudController extends BaseController
     {
         $organization = $this->findOrganizationWithOrgScope($id, 'update');
 
-        $defaultSettings = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => $organization->settings['allow_registration'] ?? true];
+        $defaultSettings = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => data_get($organization->getAttribute('settings'), 'allow_registration') ?? true];
 
         $organization->update(['settings' => $defaultSettings]);
 

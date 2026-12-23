@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Events\OrganizationSettingsChangedEvent;
 use App\Events\OrganizationUpdatedEvent;
 use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
 use App\Jobs\RevokeOrganizationMemberCredentialsJob;
@@ -51,6 +52,26 @@ class OrganizationObserver
         }
 
         OrganizationUpdatedEvent::dispatch($organization);
+
+        $changedSettings = $this->changedSettings($organization);
+
+        if ($changedSettings !== []) {
+            OrganizationSettingsChangedEvent::dispatch($organization, $changedSettings);
+        }
+    }
+
+    /**
+     * @return array<int, int|string>
+     */
+    private function changedSettings(Organization $organization): array
+    {
+        $before = (array) $organization->getOriginal('settings');
+        $after = (array) $organization->settings;
+
+        return array_values(array_filter(
+            array_keys($before + $after),
+            fn (int|string $key): bool => ($before[$key] ?? null) !== ($after[$key] ?? null),
+        ));
     }
 
     public function deleting(Organization $organization): void
