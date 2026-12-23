@@ -7,6 +7,7 @@ use App\Models\SSOSession;
 use App\Models\User;
 use App\Services\Auth\MfaEnforcementRevoker;
 use App\Services\CacheInvalidationService;
+use App\Services\SSO\SsoSessionEnder;
 use App\Services\SSO\SsoSessionManager;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
@@ -44,7 +45,7 @@ class MassLogoutTest extends IntegrationTestCase
         $versions = fn (): array => array_map($caches->versionFor(...), [$first, $second, $other]);
         $before = $versions();
 
-        $ended = app(SsoSessionManager::class)->endSessions(SSOSession::query()->whereIn('user_id', [$first->id, $second->id]));
+        $ended = app(SsoSessionEnder::class)->end(SSOSession::query()->whereIn('user_id', [$first->id, $second->id]));
 
         $after = $versions();
         $this->assertSame(2, $ended);
@@ -61,7 +62,7 @@ class MassLogoutTest extends IntegrationTestCase
         $caches = app(CacheInvalidationService::class);
         $before = $caches->versionFor($user);
 
-        $this->assertSame(0, app(SsoSessionManager::class)->endSessions(SSOSession::query()->where('user_id', $user->id)));
+        $this->assertSame(0, app(SsoSessionEnder::class)->end(SSOSession::query()->where('user_id', $user->id)));
 
         $this->assertSame($before, $caches->versionFor($user));
     }

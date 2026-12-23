@@ -84,6 +84,16 @@ class SsoSessionIssuer
         $this->log($user->id, $configuration, $event, ['reason' => $reason]);
     }
 
+    public function recordRefusedRequest(SSOSession $pendingSession, string $reason): void
+    {
+        $user = User::find($pendingSession->user_id);
+        $configuration = SSOConfiguration::where('application_id', $pendingSession->application_id)->first();
+
+        if ($user !== null && $configuration !== null) {
+            $this->recordRefusal($user, $configuration, 'sso_callback_failed', $reason);
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $metadata
      */
