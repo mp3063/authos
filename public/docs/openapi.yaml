@@ -10271,6 +10271,7 @@ paths:
                   type: array
                   items: {}
               required:
+                - allowed_domains
                 - application_id
                 - callback_url
                 - logout_url

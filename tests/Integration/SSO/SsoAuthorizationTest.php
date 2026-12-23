@@ -75,6 +75,22 @@ class SsoAuthorizationTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_configuration_without_allowed_domains_is_refused_by_name(): void
+    {
+        $owner = $this->createApiOrganizationOwner();
+        $application = $this->createOAuthApplication(['organization_id' => $owner->organization_id]);
+
+        $this->actingAsApiUserWithToken($owner, ['sso'])
+            ->postJson('/api/v1/sso/configurations', [
+                'application_id' => $application->id,
+                'logout_url' => 'https://app.example.com/logout',
+                'callback_url' => self::CALLBACK_URL,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('allowed_domains');
+    }
+
+    #[Test]
     public function it_lets_the_organization_owner_create_update_and_delete_a_configuration(): void
     {
         $owner = $this->createApiOrganizationOwner();

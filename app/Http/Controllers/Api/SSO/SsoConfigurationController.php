@@ -83,7 +83,7 @@ class SsoConfigurationController extends Controller
             ],
             'logout_url' => 'required|url',
             'callback_url' => 'required|url',
-            'allowed_domains' => 'sometimes|array',
+            'allowed_domains' => 'required|array',
             'session_lifetime' => 'sometimes|integer|min:300',
             'settings' => 'sometimes|array',
         ]);
