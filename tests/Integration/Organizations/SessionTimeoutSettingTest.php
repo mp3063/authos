@@ -57,7 +57,7 @@ class SessionTimeoutSettingTest extends IntegrationTestCase
         $this->actingAs($this->createSuperAdmin(), 'web');
         $organization = Organization::factory()->create(['settings' => ['require_mfa' => false]]);
 
-        foreach ([['session_timeout' => $value], [['key' => 'require_mfa', 'value' => false], ['key' => 'session_timeout', 'value' => $value]]] as $state) {
+        foreach ([['session_timeout' => $value], [['key' => 'require_mfa', 'value' => false], ['key' => 'session_timeout', 'value' => $value]], json_encode(['session_timeout' => $value])] as $state) {
             $form = Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
                 ->set('data.settings', $state)
                 ->call('save');

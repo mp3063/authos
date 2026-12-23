@@ -14,7 +14,6 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Mechanisms\HandleRequests\HandleRequests;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
-use stdClass;
 use Tests\Integration\IntegrationTestCase;
 
 class SessionTimeoutTest extends IntegrationTestCase
@@ -154,6 +153,19 @@ class SessionTimeoutTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_poll_that_sends_changed_fields_keeps_the_session(): void
+    {
+        $this->signedInOwner(600);
+        $snapshot = $this->snapshot();
+
+        $this->travel(6)->minutes();
+        $this->livewire($snapshot, [self::POLL], ['tableSearch' => 'anna'])->assertOk();
+        $this->travel(6)->minutes();
+
+        $this->livewire($snapshot, [self::POLL])->assertOk();
+    }
+
+    #[Test]
     #[TestWith([null, true])]
     #[TestWith([3600, false])]
     public function remember_me_does_not_bring_back_a_session_with_a_timeout(?int $timeout, bool $signedIn): void
@@ -215,20 +227,21 @@ class SessionTimeoutTest extends IntegrationTestCase
 
     private function snapshot(): string
     {
-        preg_match('/wire:snapshot="([^"]+)"/', (string) $this->visit('/admin/users')->assertOk()->getContent(), $matches);
+        preg_match('/wire:snapshot="([^"]*tableSearch[^"]*)"/', (string) $this->visit('/admin/users')->assertOk()->getContent(), $matches);
 
         return htmlspecialchars_decode($matches[1], ENT_QUOTES);
     }
 
     /**
      * @param  array<int, array<string, mixed>>  $calls
+     * @param  array<string, mixed>  $updates
      */
-    private function livewire(string $snapshot, array $calls): TestResponse
+    private function livewire(string $snapshot, array $calls, array $updates = []): TestResponse
     {
         auth()->forgetGuards();
 
         return $this->withHeaders(['X-Livewire' => '1'])->postJson(app(HandleRequests::class)->getUpdateUri(), [
-            'components' => [['snapshot' => $snapshot, 'updates' => new stdClass, 'calls' => $calls]],
+            'components' => [['snapshot' => $snapshot, 'updates' => (object) $updates, 'calls' => $calls]],
         ], ['Accept' => '*/*']);
     }
 }
