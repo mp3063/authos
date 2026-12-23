@@ -5,6 +5,7 @@ namespace Tests\Integration\Organizations;
 use App\Events\OrganizationSettingsChangedEvent;
 use App\Filament\Resources\OrganizationResource\Pages\EditOrganization;
 use App\Models\Organization;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -45,6 +46,33 @@ class SettingsChangedEventTest extends IntegrationTestCase
         $this->postJson("/api/v1/organizations/{$this->organization->id}/settings/reset")->assertOk();
 
         $this->assertChanged(['session_timeout', 'password_policy', 'note', 'allow_registration']);
+    }
+
+    #[Test]
+    public function the_order_of_the_stored_keys_is_not_a_change(): void
+    {
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
+        $stored = array_map(fn (mixed $value): mixed => is_array($value) ? array_reverse($value) : $value, array_reverse(Organization::DEFAULT_SETTINGS));
+        DB::table('organizations')->where('id', $this->organization->id)->update(['settings' => json_encode($stored)]);
+
+        $this->postJson("/api/v1/organizations/{$this->organization->id}/settings/reset")->assertOk();
+
+        $this->assertChanged([]);
+    }
+
+    #[Test]
+    public function the_nightly_pruning_of_logs_is_not_a_settings_change(): void
+    {
+        $this->organization->update(['settings' => ['security' => ['auto_pruning_enabled' => true]]]);
+        Event::fake([OrganizationSettingsChangedEvent::class]);
+
+        $this->artisan('compliance:enforce-retention')->assertSuccessful();
+
+        $this->assertNotNull($this->organization->fresh()->settings['security']['last_pruned_at']);
+        $this->assertChanged([]);
+
+        $this->organization->fresh()->update(['settings' => ['security' => ['auto_pruning_enabled' => false]]]);
+        $this->assertChanged(['security']);
     }
 
     #[Test]

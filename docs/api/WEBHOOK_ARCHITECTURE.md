@@ -169,7 +169,7 @@ Registry of all supported webhook events with metadata.
 - `organization.updated` - Organization settings changed
 - `organization.member_added` - New member joined
 - `organization.member_removed` - Member removed
-- `organization.settings_changed` - Security/compliance settings
+- `organization.settings_changed` - Security/compliance settings; `changed_settings` lists the top-level settings whose value changed
 
 ### MFA Events (Category: mfa)
 - `mfa.enabled` - MFA enabled for user

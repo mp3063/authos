@@ -166,7 +166,7 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $settings = [
             'session_timeout' => null,
             'require_mfa' => true,
-            'password_policy' => ['min_length' => 12],
+            'password_policy' => ['min_length' => 20],
             'branding' => ['primary_color' => '#112233'],
             'unknown' => 1,
         ];
@@ -365,7 +365,8 @@ class OrganizationSettingsTest extends IntegrationTestCase
             ->assertOk();
 
         $expected = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => $kept];
-        $this->assertSame($expected, $this->organization->fresh()->settings);
+        $this->assertEquals($expected, $this->organization->fresh()->settings);
+        $this->assertSame($kept, $this->organization->fresh()->settings['allow_registration']);
         $this->assertSame($expected, $response->json('data.settings'));
     }
 

@@ -9136,7 +9136,7 @@ paths:
         - Organizations
       summary: 'Reset organization settings to defaults'
       description: |-
-        Sets every setting back to its default. allow_registration keeps its value, so that a closed organization stays closed.
+        Sets every setting back to its default and removes the settings that have none. allow_registration keeps its value, so that a closed organization stays closed.
 
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: organizationCrudResetSettings
