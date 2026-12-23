@@ -6,9 +6,13 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Rules\MemberPassword;
 use App\Services\BulkUserDataService;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -118,6 +122,52 @@ class PasswordPolicyTest extends IntegrationTestCase
 
         $this->assertFalse($this->register($organization, self::SIXTEEN));
         $this->assertTrue($this->register($organization, self::TEN));
+    }
+
+    #[Test]
+    public function an_import_checks_a_password_only_where_it_sets_one(): void
+    {
+        $organization = $this->organization(['min_length' => 14]);
+        $owner = $this->createApiOrganizationOwner(['organization_id' => $organization->id]);
+        $member = $this->createUser(['organization_id' => $organization->id, 'name' => 'Old Name'], 'User', 'api');
+        $file = UploadedFile::fake()->createWithContent('users.csv', implode("\n", [
+            'name,email,password,role,custom_role',
+            "New Name,{$member->email},".self::TEN.',User,',
+            'Invited,invited@example.com,,,',
+            'Created,created@example.com,'.self::SIXTEEN.',,',
+        ]));
+
+        $results = app(BulkUserDataService::class)->importUsersExtended($file, $organization, ['default_role' => 'User', 'update_existing' => true, 'send_invitations' => true], $owner);
+
+        $this->assertSame([], $results['failed']);
+        $this->assertSame('New Name', $member->fresh()->name);
+        $this->assertFalse(Hash::check(self::TEN, $member->fresh()->password));
+        $this->assertDatabaseHas('invitations', ['email' => 'invited@example.com', 'organization_id' => $organization->id]);
+        $this->assertTrue(User::forEmail('created@example.com')->exists());
+    }
+
+    #[Test]
+    public function the_breach_check_gives_an_unreachable_service_a_rest(): void
+    {
+        $verifier = app(UncompromisedVerifier::class);
+        $isSafe = fn (string $password): bool => $verifier->verify(['value' => $password, 'threshold' => 0]);
+        $suffix = substr(strtoupper(sha1(self::TEN)), 5);
+        $reachable = false;
+        Exceptions::fake();
+        Http::fake(function () use (&$reachable, $suffix) {
+            return $reachable ? Http::response("{$suffix}:3") : throw new ConnectionException('timeout');
+        });
+
+        $this->assertTrue($isSafe(self::TEN));
+        $this->assertTrue($isSafe(self::SIXTEEN));
+        Http::assertSentCount(0);
+        Exceptions::assertReportedCount(1);
+
+        $reachable = true;
+        $this->assertTrue($isSafe(self::TEN));
+        $this->travel(61)->seconds();
+        $this->assertFalse($isSafe(self::TEN));
+        $this->assertTrue($isSafe(self::SIXTEEN));
     }
 
     /**

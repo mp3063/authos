@@ -450,6 +450,34 @@ class OrganizationSettingsTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith([['min_length' => 14], ['max_length' => 10]])]
+    #[TestWith([['max_length' => 12], ['min_length' => 14]])]
+    #[TestWith([['max_length' => 12], ['min_length' => 14], false])]
+    public function a_password_length_range_that_is_empty_with_the_stored_policy_is_refused(array $stored, array $sent, bool $nested = true): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => $stored]]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => ['password_policy' => $sent]] : ['password_policy' => $sent])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(($nested ? 'settings.' : '').'password_policy.max_length');
+
+        $this->assertSame(['password_policy' => $stored], $this->organization->fresh()->settings);
+    }
+
+    #[Test]
+    public function a_stored_policy_that_is_only_text_can_be_replaced(): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => 'strict']]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", ['password_policy' => ['min_length' => 12]])
+            ->assertOk();
+
+        $this->assertSame(['min_length' => 12], $this->organization->fresh()->settings['password_policy']);
+    }
+
+    #[Test]
     public function test_password_policy_settings(): void
     {
         // ARRANGE: Prepare comprehensive password policy

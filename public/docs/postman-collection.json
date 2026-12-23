@@ -135,7 +135,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"token\": \"RESET_TOKEN\",\n    \"email\": \"admin@authservice.com\",\n    \"password\": \"NewPassword123!\",\n    \"password_confirmation\": \"NewPassword123!\"\n}"
+                            "raw": "{\n    \"token\": \"RESET_TOKEN\",\n    \"email\": \"admin@authservice.com\",\n    \"password\": \"StrongP@ss123\",\n    \"password_confirmation\": \"StrongP@ss123\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/auth/password/reset",
@@ -220,7 +220,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"Password123!\",\n    \"password_confirmation\": \"Password123!\",\n    \"terms_accepted\": true\n}"
+                            "raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"password\": \"StrongP@ss123\",\n    \"password_confirmation\": \"StrongP@ss123\",\n    \"terms_accepted\": true\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/auth/register",
@@ -700,7 +700,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"password\": \"Password123!\"\n}"
+                            "raw": "{\n    \"password\": \"StrongP@ss123\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/mfa/backup-codes/regenerate",
@@ -818,7 +818,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"password\": \"Password123!\"\n}"
+                            "raw": "{\n    \"password\": \"StrongP@ss123\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/mfa/recovery-codes",
@@ -847,7 +847,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"password\": \"Password123!\"\n}"
+                            "raw": "{\n    \"password\": \"StrongP@ss123\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/mfa/recovery-codes/regenerate",
@@ -1426,7 +1426,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"Jane Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"password\": \"SecurePassword123!\",\n    \"organization_id\": \"{{organizationId}}\"\n}"
+                            "raw": "{\n    \"name\": \"Jane Smith\",\n    \"email\": \"jane.smith@example.com\",\n    \"password\": \"StrongP@ss123\",\n    \"organization_id\": \"{{organizationId}}\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/users",
@@ -2225,7 +2225,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"organization_ids\": [\n        1,\n        2,\n        3\n    ],\n    \"settings\": {\n        \"mfa_required\": true,\n        \"session_timeout\": 3600\n    }\n}"
+                            "raw": "{\n    \"organization_ids\": [\n        1,\n        2,\n        3\n    ],\n    \"settings\": {\n        \"require_mfa\": true,\n        \"session_timeout\": 3600\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/organizations/bulk/update-settings",
@@ -3486,7 +3486,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"current_password\": \"OldPassword123!\",\n    \"password\": \"NewPassword123!\",\n    \"password_confirmation\": \"NewPassword123!\"\n}"
+                            "raw": "{\n    \"current_password\": \"OldPassword123!\",\n    \"password\": \"StrongP@ss123\",\n    \"password_confirmation\": \"StrongP@ss123\"\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/profile/change-password",

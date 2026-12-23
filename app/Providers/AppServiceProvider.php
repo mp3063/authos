@@ -29,6 +29,7 @@ use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
 use App\Rules\MemberPassword;
+use App\Services\Auth\BreachedPasswordVerifier;
 use App\Services\Auth\EmailUserProvider;
 use App\Services\Auth\LoginBrandingResolver;
 use App\Services\Auth\Socialite\StatelessPkceTwitterProvider;
@@ -37,7 +38,9 @@ use Closure;
 use Filament\Forms\Components\TextInput;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application as ApplicationContract;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -82,6 +85,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PassportUserRepository::class, PasswordGrantUserRepository::class);
         $this->app->bind(PassportRefreshTokenRepository::class, RefreshTokenRepository::class);
         Passport::useAuthorizationServerResponseType(new IdTokenResponse(app(IdTokenClaims::class)));
+
+        $this->app->extend(UncompromisedVerifier::class, fn () => new BreachedPasswordVerifier(app(HttpFactory::class), 3));
 
         // Performance optimization services
         $this->app->singleton(PerformanceMonitoringService::class);

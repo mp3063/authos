@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Support\Fluent;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class MemberPassword
 {
@@ -48,6 +49,25 @@ class MemberPassword
             "{$key}.require_symbols" => ['sometimes', 'boolean'],
             "{$key}.prevent_common_passwords" => ['sometimes', 'boolean'],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $sent
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    public static function mergePolicy(mixed $stored, array $sent, string $key): array
+    {
+        $policy = array_merge(is_array($stored) ? $stored : [], $sent);
+        $min = filter_var($policy['min_length'] ?? null, FILTER_VALIDATE_INT);
+        $max = filter_var($policy['max_length'] ?? null, FILTER_VALIDATE_INT);
+
+        if (is_int($min) && is_int($max) && $max < $min) {
+            throw ValidationException::withMessages(["{$key}.max_length" => "The maximum password length ({$max}) is below the minimum ({$min})."]);
+        }
+
+        return $policy;
     }
 
     public static function minLength(User|Organization|null $owner): int

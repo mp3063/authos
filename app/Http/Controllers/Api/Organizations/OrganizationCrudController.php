@@ -8,6 +8,7 @@ use App\Http\Requests\Organization\StoreOrganizationRequest;
 use App\Http\Requests\Organization\UpdateOrganizationSettingsRequest;
 use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
+use App\Rules\MemberPassword;
 use App\Services\OrganizationAnalyticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class OrganizationCrudController extends BaseController
         'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
     ];
 
-    private const array NESTED_SETTINGS = ['lockout_policy', 'password_policy', 'notifications', 'oauth'];
+    private const array NESTED_SETTINGS = ['lockout_policy', 'notifications', 'oauth'];
 
     protected OrganizationAnalyticsService $organizationService;
 
@@ -239,10 +240,15 @@ class OrganizationCrudController extends BaseController
         foreach (self::NESTED_SETTINGS as $field) {
             if (isset($inputData[$field])) {
                 $newSettings[$field] = array_merge(
-                    $currentSettings[$field] ?? [],
+                    (array) data_get($currentSettings, $field, []),
                     $inputData[$field]
                 );
             }
+        }
+
+        if (isset($inputData['password_policy'])) {
+            $key = $request->has('settings') ? 'settings.password_policy' : 'password_policy';
+            $newSettings['password_policy'] = MemberPassword::mergePolicy(data_get($currentSettings, 'password_policy'), $inputData['password_policy'], $key);
         }
 
         $organization->update(['settings' => $newSettings]);
@@ -264,7 +270,7 @@ class OrganizationCrudController extends BaseController
 
         $currentSettings = (array) $organization->settings;
         $defaultSettings = [
-            ...Arr::except($currentSettings, [...self::TOP_LEVEL_SETTINGS, 'session_timeout', ...self::NESTED_SETTINGS]),
+            ...Arr::except($currentSettings, [...self::TOP_LEVEL_SETTINGS, 'session_timeout', 'password_policy', ...self::NESTED_SETTINGS]),
             ...Organization::DEFAULT_SETTINGS,
             'allow_registration' => data_get($currentSettings, 'allow_registration') ?? true,
         ];

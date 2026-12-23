@@ -29,6 +29,7 @@ Secure password reset functionality following OWASP best practices for authentic
 - Special characters required
 - Checked against known breach databases
 - Must not be a common password
+- The `password_policy` of the user's organization can ask for a longer password or cap the length. It is checked after the token; a password it refuses (422) does not use the token up
 
 ## API Endpoints
 
