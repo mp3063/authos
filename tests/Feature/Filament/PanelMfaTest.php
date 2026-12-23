@@ -266,8 +266,8 @@ class PanelMfaTest extends IntegrationTestCase
             ->assertHasNoErrors();
 
         $registrant = User::where('email', 'new-member@example.com')->sole();
-        $this->assertAuthenticatedAs($registrant);
-        $this->get('/admin')->assertForbidden();
+        $this->assertGuest();
+        $this->actingAs($registrant)->get('/admin')->assertForbidden();
         $application = Application::factory()->create();
         $this->get($this->authorizeUrl($application))->assertRedirect(route('login'));
         $this->assertGuest();

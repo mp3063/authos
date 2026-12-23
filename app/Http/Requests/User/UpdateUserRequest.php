@@ -63,7 +63,7 @@ class UpdateUserRequest extends FormRequest
                 ]
                 : ['prohibited'],
             'organization_id' => $this->user()->isSuperAdmin()
-                ? ['sometimes', 'integer', 'exists:organizations,id']
+                ? ['sometimes', 'integer', Rule::exists('organizations', 'id')->withoutTrashed()]
                 : ['prohibited'],
             'profile' => ['sometimes', 'array'],
             'profile.timezone' => ['sometimes', 'string', 'timezone'],

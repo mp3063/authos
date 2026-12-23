@@ -320,6 +320,20 @@ class UserRoleService
         return true;
     }
 
+    public function assignDefaultRole(User $user): void
+    {
+        $defaultRoles = Role::query()
+            ->where('guard_name', 'api')
+            ->whereRaw('LOWER(name) = ?', ['user']);
+
+        $role = (clone $defaultRoles)->where('organization_id', $user->organization_id)->first()
+            ?? (clone $defaultRoles)->whereNull('organization_id')->first();
+
+        if ($role) {
+            $this->assignRole($user, (string) $role->id);
+        }
+    }
+
     /**
      * Remove role from user
      */

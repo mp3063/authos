@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 use Laravel\Passport\Token;
 use Spatie\Permission\Models\Role;
 
@@ -49,7 +50,7 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users,email',
             'password' => ['required', 'string', 'confirmed', MemberPassword::for($organization)],
             'terms_accepted' => 'required|accepted',
-            'organization_slug' => 'sometimes|string|exists:organizations,slug',
+            'organization_slug' => ['sometimes', 'string', Rule::exists('organizations', 'slug')->withoutTrashed()],
             'profile' => 'sometimes|array',
         ]);
 

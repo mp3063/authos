@@ -4,15 +4,21 @@ namespace App\Filament\Pages\Auth;
 
 use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
 use App\Models\Organization;
+use App\Models\User;
 use App\Rules\MemberPassword;
+use App\Services\UserRoleService;
+use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\RenderHook;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Filament\Support\Components\Attributes\Exposed;
 use Filament\View\PanelsRenderHook;
 
 class Register extends BaseRegister
@@ -49,6 +55,41 @@ class Register extends BaseRegister
             ->placeholder('Select an organization')
             ->required()
             ->helperText('Choose the organization you want to join.');
+    }
+
+    #[Exposed]
+    public function register(): ?RegistrationResponse
+    {
+        $response = parent::register();
+        $user = Filament::auth()->user();
+
+        if ($response === null || ! $user instanceof User || $user->canAccessPanel(Filament::getCurrentOrDefaultPanel())) {
+            return $response;
+        }
+
+        Filament::auth()->logout();
+        session()->invalidate();
+        session()->regenerateToken();
+
+        Notification::make()
+            ->title('Your account has been created')
+            ->body('You can sign in to the applications of your organization. An administrator has to give you access to this panel.')
+            ->success()
+            ->persistent()
+            ->send();
+
+        $this->redirect(Filament::getLoginUrl());
+
+        return null;
+    }
+
+    protected function afterRegister(): void
+    {
+        $user = $this->form->getRecord();
+
+        if ($user instanceof User) {
+            app(UserRoleService::class)->assignDefaultRole($user);
+        }
     }
 
     protected function getPasswordFormComponent(): Component

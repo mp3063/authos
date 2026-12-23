@@ -37,7 +37,7 @@ class StoreUserRequest extends FormRequest
             'organization_id' => [
                 'required',
                 'integer',
-                'exists:organizations,id',
+                Rule::exists('organizations', 'id')->withoutTrashed(),
                 ...($this->user()->isSuperAdmin() ? [] : [Rule::in([$this->user()->organization_id])]),
             ],
             'profile' => ['sometimes', 'array'],
