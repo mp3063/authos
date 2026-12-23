@@ -7,6 +7,8 @@ use Illuminate\Http\UploadedFile;
 
 interface FileParserInterface
 {
+    public const string EXTRA_COLUMNS = '_extra_columns';
+
     /**
      * Parse the uploaded file and return records
      *

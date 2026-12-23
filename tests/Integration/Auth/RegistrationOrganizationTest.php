@@ -80,7 +80,9 @@ class RegistrationOrganizationTest extends IntegrationTestCase
 
         $this->registerInThePanel($organization)->assertHasNoErrors()->assertRedirect('/admin');
 
-        $this->assertAuthenticatedAs(User::where('email', self::EMAIL)->sole());
+        $member = User::where('email', self::EMAIL)->sole();
+        $this->assertAuthenticatedAs($member);
+        $this->assertCount(1, $this->assignedRolesNamed($member, 'User'));
     }
 
     private function registerThroughTheApi(Organization $organization): TestResponse

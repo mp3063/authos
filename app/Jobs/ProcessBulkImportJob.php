@@ -245,6 +245,9 @@ class ProcessBulkImportJob implements ShouldQueue
 
         $defaultRole = $options->defaultRole !== null ? $this->grantableDefaultRole($options->defaultRole) : null;
 
+        // One hash for all: bcrypt per row would run a large file into the job timeout. Nobody knows the password.
+        $password = Hash::make(Str::random(64));
+
         // Process in batches
         foreach (array_chunk($recordsToProcess, $batchSize) as $batch) {
             if (! $this->importJob->isStillProcessing()) {
@@ -282,7 +285,7 @@ class ProcessBulkImportJob implements ShouldQueue
                         $userData = [
                             'name' => $data['name'] ?? 'Unknown',
                             'email' => $data['email'],
-                            'password' => Hash::make(Str::random(64)),
+                            'password' => $password,
                             'organization_id' => $this->importJob->organization_id,
                             'email_verified_at' => now(),
                         ];

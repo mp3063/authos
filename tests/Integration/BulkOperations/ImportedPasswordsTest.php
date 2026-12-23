@@ -46,6 +46,27 @@ class ImportedPasswordsTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith(['true', true])]
+    #[TestWith(['false', false])]
+    #[TestWith(['1', true])]
+    public function the_import_reads_the_flags_a_form_sends_as_text(string $sent, bool $stored): void
+    {
+        Storage::fake('local');
+        $send = fn (string $flag) => $this->actingAsApiUserWithToken($this->createApiOrganizationOwner())->post('/api/v1/bulk/users/import', [
+            'file' => UploadedFile::fake()->createWithContent('users.csv', "email,name\n"),
+            'format' => 'csv',
+            'skip_invalid' => $flag,
+            'update_existing' => $flag,
+        ], ['Accept' => 'application/json']);
+
+        $send($sent)->assertCreated();
+        $send('maybe')->assertUnprocessable()->assertJsonValidationErrors(['skip_invalid', 'update_existing']);
+
+        $options = BulkImportJob::sole()->options;
+        $this->assertSame([$stored, $stored], [$options['skip_invalid'], $options['update_existing']]);
+    }
+
+    #[Test]
     #[TestWith(["email,name\nann@example.com,Ann"])]
     #[TestWith(["email,name,password\nann@example.com,Ann,"])]
     #[TestWith(["email,name,password\nann@example.com,Ann,short"])]

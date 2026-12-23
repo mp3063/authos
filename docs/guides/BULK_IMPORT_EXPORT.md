@@ -310,6 +310,7 @@ row,email,name,errors
 - **Email already exists**: Duplicate email (when not updating)
 - **Missing required fields**: Required fields are empty
 - **Invalid role**: Role doesn't exist in system
+- **More columns than the header**: Usually a comma in a value without quotes
 
 ## Performance Considerations
 
@@ -322,17 +323,10 @@ row,email,name,errors
 ### File Size Limits
 
 - Maximum file size: 10MB
-- Estimated capacity:
-  - CSV: ~50,000 users
-  - JSON: ~30,000 users
-  - Excel: ~40,000 users
 
 ### Processing Time
 
-- Small files (< 100 users): 1-2 seconds
-- Medium files (100-1,000 users): 5-30 seconds
-- Large files (1,000-10,000 users): 1-5 minutes
-- Very large files (> 10,000 users): 5-15 minutes
+An import job is stopped after 10 minutes and tried again, up to three times. A new attempt reports the users created before as "Email already exists in the system". Split very large files, and check the first part before you send the rest.
 
 ## Security Features
 

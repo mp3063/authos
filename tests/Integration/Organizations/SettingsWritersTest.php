@@ -6,6 +6,7 @@ use App\Filament\Resources\OrganizationResource\Pages\CreateOrganization;
 use App\Filament\Resources\OrganizationResource\Pages\EditOrganization;
 use App\Models\Organization;
 use Closure;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -56,6 +57,22 @@ class SettingsWritersTest extends IntegrationTestCase
         $this->assertFalse($settings['allow_registration']);
         $this->assertNotNull(data_get($settings, $writes));
         $this->assertTrue($lock->get());
+    }
+
+    #[Test]
+    public function a_bulk_policy_that_conflicts_with_a_change_made_meanwhile_is_refused(): void
+    {
+        $organization = Organization::factory()->create(['settings' => ['password_policy' => ['min_length' => 10]]]);
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
+        DB::listen(function (QueryExecuted $query) use ($organization): void {
+            if (preg_match('/^select \* from "organizations" where "id" in \(/', $query->sql) === 1) {
+                DB::table('organizations')->where('id', $organization->id)->update(['settings' => json_encode(['password_policy' => ['min_length' => 20]])]);
+            }
+        });
+
+        $this->postJson('/api/v1/organizations/bulk/update-settings', ['organization_ids' => [$organization->id], 'settings' => ['password_policy' => ['max_length' => 12]]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('settings.password_policy.max_length');
     }
 
     #[Test]

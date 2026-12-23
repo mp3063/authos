@@ -28,6 +28,10 @@ class CsvParser implements FileParserInterface
         }
 
         try {
+            if (fread($handle, 3) !== "\xEF\xBB\xBF") {
+                rewind($handle);
+            }
+
             // Read header row
             $headers = fgetcsv($handle, escape: '');
             if ($headers === false) {
@@ -49,13 +53,10 @@ class CsvParser implements FileParserInterface
                 }
 
                 // Combine headers with values
-                $record = array_combine($headers, $row);
+                $extra = array_filter(array_slice($row, count($headers)), fn (?string $cell): bool => trim((string) $cell) !== '');
+                $record = array_combine($headers, array_pad(array_slice($row, 0, count($headers)), count($headers), null));
 
-                if ($record === false) {
-                    throw new RuntimeException("Failed to parse row {$rowNumber}");
-                }
-
-                yield $rowNumber => $record;
+                yield $rowNumber => $extra === [] ? $record : [...$record, self::EXTRA_COLUMNS => true];
             }
         } finally {
             fclose($handle);

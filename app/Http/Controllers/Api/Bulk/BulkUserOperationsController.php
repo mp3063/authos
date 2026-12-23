@@ -343,6 +343,8 @@ class BulkUserOperationsController extends BaseController
                 'updated_count' => $updatedCount,
                 'settings' => [...$settings, ...($policy === null ? [] : ['password_policy' => $policy])],
             ], sprintf('Successfully updated settings for %d organizations', $updatedCount));
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             report($e);
 

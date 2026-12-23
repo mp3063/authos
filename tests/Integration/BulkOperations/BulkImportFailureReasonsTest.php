@@ -69,6 +69,35 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function an_uneven_row_is_reported_and_does_not_stop_the_others(): void
+    {
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', implode("\n", [
+            "\xEF\xBB\xBF\"Email\",name,note",
+            'first@example.com,First,x',
+            'long@example.com,Doe, Jane,x',
+            'short@example.com,Short',
+            'padded@example.com,Padded,x,,',
+        ]));
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $this->assertSame([[3, ['The row has more columns than the header']]], array_map(fn (array $error): array => [$error['row'], $error['errors']], $job->fresh()->errors));
+        $this->assertEqualsCanonicalizing(
+            ['first@example.com', 'short@example.com', 'padded@example.com'],
+            User::where('organization_id', $this->organization->id)->pluck('email')->all(),
+        );
+    }
+
+    #[Test]
+    public function the_random_password_is_hashed_once_for_the_whole_import(): void
+    {
+        $this->import(['first@example.com', 'second@example.com', 'third@example.com']);
+
+        $this->assertCount(1, User::where('organization_id', $this->organization->id)->pluck('password')->unique());
+    }
+
+    #[Test]
     public function it_completes_on_a_retry_after_a_failed_attempt(): void
     {
         $job = $this->import(['first@example.com', 'second@example.com'], run: false);

@@ -10,6 +10,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\Models\Role;
 use Tests\Integration\IntegrationTestCase;
 
@@ -201,6 +202,21 @@ class BulkUserImportTest extends IntegrationTestCase
         $this->assertDatabaseHas('bulk_import_jobs', [
             'file_format' => 'json',
         ]);
+    }
+
+    #[Test]
+    #[TestWith(['users.csv', 201])]
+    #[TestWith(['users.txt', 422])]
+    public function a_csv_that_looks_like_plain_text_is_accepted_by_its_extension(string $name, int $status): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'import');
+        file_put_contents($path, "email,name\nann@example.com,Doe, Ann\n");
+
+        $this->actingAsApiUserWithToken($this->adminUser)
+            ->post("{$this->apiBase}/users/import", ['file' => new UploadedFile($path, $name, test: true), 'format' => 'csv'], ['Accept' => 'application/json'])
+            ->assertStatus($status);
+
+        unlink($path);
     }
 
     #[Test]

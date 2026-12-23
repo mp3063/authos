@@ -3,6 +3,7 @@
 namespace App\Services\BulkImport;
 
 use App\Models\User;
+use App\Services\BulkImport\Contracts\FileParserInterface;
 use App\Services\BulkImport\DTOs\ImportOptions;
 use App\Services\BulkImport\DTOs\ValidationResult;
 use Illuminate\Support\Facades\Validator;
@@ -58,6 +59,11 @@ class ImportValidator
 
         if (isset($record['name']) && strlen($record['name']) > 255) {
             $errors[] = 'Name must not exceed 255 characters';
+        }
+
+        if (isset($record[FileParserInterface::EXTRA_COLUMNS])) {
+            $errors = ['The row has more columns than the header'];
+            unset($record[FileParserInterface::EXTRA_COLUMNS]);
         }
 
         if (empty($errors)) {
