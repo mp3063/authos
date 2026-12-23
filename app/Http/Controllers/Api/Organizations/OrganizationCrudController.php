@@ -268,7 +268,9 @@ class OrganizationCrudController extends BaseController
 
         $organization->update(['settings' => $newSettings]);
 
-        OrganizationSettingsChangedEvent::dispatch($organization, array_keys($request->validated()));
+        $storedFields = [...$topLevelFields, 'session_timeout', ...$nestedFields];
+
+        OrganizationSettingsChangedEvent::dispatch($organization, array_values(array_intersect($storedFields, array_keys($inputData))));
 
         return response()->json([
             'message' => 'Settings updated successfully',
