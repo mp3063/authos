@@ -17,8 +17,13 @@ class ImportValidator
 
     private array $summary = [];
 
+    /**
+     * @param  array<string, int>  $importedEmails  users that an earlier attempt of the same job created, keyed by email
+     */
     public function __construct(
-        private readonly ImportOptions $options
+        private readonly ImportOptions $options,
+        private readonly ImportRoles $roles,
+        private readonly array $importedEmails = [],
     ) {}
 
     /**
@@ -109,11 +114,12 @@ class ImportValidator
 
     private function validateRoleField(array $record): array
     {
-        if (empty($record['role'])) {
+        $role = $this->roleName($record);
+        if ($role === null) {
             return [];
         }
 
-        return $this->tally($this->validateRole($record['role']), 'invalid_roles');
+        return $this->tally($this->validateRole($role, $record), 'invalid_roles');
     }
 
     /**
@@ -154,29 +160,50 @@ class ImportValidator
     private function checkDuplicateEmail(string $email): array
     {
         // If updating existing users is allowed, duplicates are OK
-        if ($this->options->updateExisting) {
+        if ($this->options->updateExisting || $this->importedEarlier($email)) {
             return [];
         }
 
-        $exists = User::forEmail($email)
+        return $this->isMember($email) ? ['Email already exists in the system'] : [];
+    }
+
+    private function importedEarlier(string $email): bool
+    {
+        return isset($this->importedEmails[User::normalizeEmail($email)]);
+    }
+
+    private function isMember(string $email): bool
+    {
+        return User::forEmail($email)
             ->when($this->options->organizationId, function ($query) {
                 $query->where('organization_id', $this->options->organizationId);
             })
             ->exists();
-
-        if ($exists) {
-            return ['Email already exists in the system'];
-        }
-
-        return [];
     }
 
     /**
-     * Validate role exists in system
+     * The role a new user of this row gets, if any.
+     *
+     * @param  array<string, mixed>  $record
      */
-    private function validateRole(string $roleName): array
+    private function roleName(array $record): mixed
     {
-        $exists = Role::where('name', $roleName)
+        $role = $record['role'] ?? null;
+        if (is_scalar($role)) {
+            $role = trim((string) $role);
+        }
+
+        return $role === null || $role === '' || $role === [] ? $this->options->defaultRole : $role;
+    }
+
+    /**
+     * Validate that the role exists and that a new user may get it
+     *
+     * @param  array<string, mixed>  $record
+     */
+    private function validateRole(mixed $roleName, array $record): array
+    {
+        $exists = is_string($roleName) && Role::where('name', $roleName)
             ->when($this->options->organizationId, function ($query) {
                 $query->where(function ($subQuery) {
                     $subQuery->where('organization_id', $this->options->organizationId)
@@ -189,7 +216,17 @@ class ImportValidator
             return ['The role does not exist'];
         }
 
-        return [];
+        if ($this->roles->grantable($roleName) !== null || $this->keepsItsRoles($record['email'] ?? null)) {
+            return [];
+        }
+
+        return [ImportRoles::denial($roleName)];
+    }
+
+    private function keepsItsRoles(mixed $email): bool
+    {
+        return is_string($email)
+            && ($this->importedEarlier($email) || ($this->options->updateExisting && $this->isMember($email)));
     }
 
     /**
@@ -200,7 +237,7 @@ class ImportValidator
         return [
             'email' => trim(strtolower($record['email'])),
             'name' => trim($record['name']),
-            'role' => $record['role'] ?? $this->options->defaultRole,
+            'role' => $this->roleName($record),
             'organization_id' => $record['organization_id'] ?? $this->options->organizationId,
             'metadata' => $record['metadata'] ?? null,
         ];

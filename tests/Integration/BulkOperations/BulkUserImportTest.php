@@ -88,7 +88,6 @@ class BulkUserImportTest extends IntegrationTestCase
                 'format' => 'csv',
                 'update_existing' => false,
                 'skip_invalid' => true,
-                'send_invitations' => false,
                 'default_role' => 'User',
                 'batch_size' => 100,
             ]);
@@ -142,7 +141,6 @@ class BulkUserImportTest extends IntegrationTestCase
                 'format' => 'xlsx',
                 'update_existing' => true,
                 'skip_invalid' => false,
-                'send_invitations' => true,
             ]);
 
         // ASSERT: Response indicates successful job creation
@@ -164,7 +162,6 @@ class BulkUserImportTest extends IntegrationTestCase
         $job = BulkImportJob::latest()->first();
         $this->assertTrue($job->options['update_existing']);
         $this->assertFalse($job->options['skip_invalid']);
-        $this->assertTrue($job->options['send_invitations']);
     }
 
     #[Test]

@@ -2912,7 +2912,7 @@ paths:
       tags:
         - 'Bulk Operations'
       summary: 'Start a bulk import'
-      description: 'Reads the columns email and name. New users get a random password and set their own through the password reset; a password column is ignored. Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
+      description: 'Reads the columns email, name and role. A row is refused when its role does not exist or when you may not grant it. New users get a random password and set their own through the password reset; a password column is ignored. Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
       operationId: bulkUserImport
       security:
         -
@@ -2931,7 +2931,7 @@ paths:
                 default_role:
                   type: string
                   nullable: true
-                  description: 'Must exist in roles'
+                  description: 'Role for new users whose row names none. Must exist in roles'
                 file:
                   type: string
                   format: binary
@@ -2944,9 +2944,6 @@ paths:
                     - json
                     - xlsx
                     - xls
-                send_invitations:
-                  type: boolean
-                  description: 'Accepted, but has no effect yet'
                 skip_invalid:
                   type: boolean
                 update_existing:

@@ -48,10 +48,6 @@ class ImportUsersRequest extends FormRequest
                 'sometimes',
                 'boolean',
             ],
-            'send_invitations' => [
-                'sometimes',
-                'boolean',
-            ],
             'default_role' => [
                 'bail',
                 'sometimes',
@@ -100,7 +96,7 @@ class ImportUsersRequest extends FormRequest
         ]);
 
         // A multipart form can only send text
-        foreach (['update_existing', 'skip_invalid', 'send_invitations'] as $flag) {
+        foreach (['update_existing', 'skip_invalid'] as $flag) {
             if (in_array($this->input($flag), ['true', 'false'], true)) {
                 $this->merge([$flag => $this->boolean($flag)]);
             }

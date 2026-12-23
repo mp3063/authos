@@ -1651,12 +1651,6 @@ parameters:
 			path: app/Jobs/ProcessAuth0MigrationJob.php
 
 		-
-			message: '#^Parameter \#1 \$caller of method App\\Services\\UserRoleService\:\:grantableRole\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/ProcessBulkImportJob.php
-
-		-
 			message: '#^Parameter \#1 \$editor of method App\\Services\\UserRoleService\:\:syncRolesAs\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1

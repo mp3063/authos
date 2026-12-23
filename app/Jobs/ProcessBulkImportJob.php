@@ -4,10 +4,10 @@ namespace App\Jobs;
 
 use App\Exports\SpreadsheetText;
 use App\Models\BulkImportJob;
-use App\Models\Role;
 use App\Models\User;
 use App\Services\BulkImport\BulkImportService;
 use App\Services\BulkImport\DTOs\ImportOptions;
+use App\Services\BulkImport\ImportRoles;
 use App\Services\BulkImport\ImportValidator;
 use App\Services\UserRoleService;
 use Illuminate\Bus\Queueable;
@@ -87,7 +87,8 @@ class ProcessBulkImportJob implements ShouldQueue
                 // Parse and validate records
                 Log::info("Validating records for import job {$this->importJob->id}");
                 $records = $parser->parse($filePath);
-                $validator = new ImportValidator($options);
+                $roles = $this->importRoles();
+                $validator = new ImportValidator($options, $roles, $this->importedEmails());
                 $validationResult = $validator->validate($records);
 
                 // Store validation report
@@ -118,7 +119,7 @@ class ProcessBulkImportJob implements ShouldQueue
                 // Process valid records in batches
                 if (! empty($validationResult->validRecords)) {
                     Log::info("Processing {$validationResult->getValidCount()} valid records");
-                    $this->processRecords($validationResult->validRecords, $options, $this->importJob->processed_records);
+                    $this->processRecords($validationResult->validRecords, $options, $roles, $this->importJob->processed_records);
                 }
 
                 if ($this->importJob->isStillProcessing()) {
@@ -188,7 +189,7 @@ class ProcessBulkImportJob implements ShouldQueue
 
         // Process valid records
         if (! empty($validRecords)) {
-            $this->processRecords($validRecords, $options, count($invalidRecords));
+            $this->processRecords($validRecords, $options, $this->importRoles(), count($invalidRecords));
         } else {
             // If no valid records, just update processed count with invalid records
             $this->importJob->update([
@@ -228,7 +229,7 @@ class ProcessBulkImportJob implements ShouldQueue
     /**
      * Process valid records in batches
      */
-    private function processRecords(array $records, ImportOptions $options, int $alreadyProcessedCount = 0): void
+    private function processRecords(array $records, ImportOptions $options, ImportRoles $roles, int $alreadyProcessedCount = 0): void
     {
         $batchSize = $options->batchSize ?? 100;
         $totalRecords = count($records);
@@ -243,7 +244,7 @@ class ProcessBulkImportJob implements ShouldQueue
         // Skip already processed records (for resume functionality)
         $recordsToProcess = array_slice($records, $validRecordsProcessed);
 
-        $defaultRole = $options->defaultRole !== null ? $this->grantableDefaultRole($options->defaultRole) : null;
+        $importedEarlier = $this->importedEmails();
 
         // One hash for all: bcrypt per row would run a large file into the job timeout. Nobody knows the password.
         $password = Hash::make(Str::random(64));
@@ -259,9 +260,11 @@ class ProcessBulkImportJob implements ShouldQueue
                 foreach ($batch as $record) {
                     $data = $record['data'] ?? $record;
 
-                    if ($options->defaultRole !== null && $defaultRole === null) {
-                        $this->importJob->addValidationError($record['row'] ?? 0, $data, ["You cannot grant the role '{$options->defaultRole}'"]);
-                        $failedCount++;
+                    $email = User::normalizeEmail($data['email']);
+
+                    if (isset($importedEarlier[$email])) {
+                        unset($importedEarlier[$email]);
+                        $successfulCount++;
 
                         continue;
                     }
@@ -282,6 +285,16 @@ class ProcessBulkImportJob implements ShouldQueue
                             continue;
                         }
 
+                        $roleName = $data['role'] ?? $options->defaultRole;
+                        $role = $roleName !== null ? $roles->grantable($roleName) : null;
+
+                        if ($roleName !== null && $role === null) {
+                            $this->importJob->addValidationError($record['row'] ?? 0, $data, [ImportRoles::denial($roleName)]);
+                            $failedCount++;
+
+                            continue;
+                        }
+
                         $userData = [
                             'name' => $data['name'] ?? 'Unknown',
                             'email' => $data['email'],
@@ -290,11 +303,13 @@ class ProcessBulkImportJob implements ShouldQueue
                             'email_verified_at' => now(),
                         ];
 
-                        DB::transaction(function () use ($userData, $defaultRole): void {
-                            $user = User::create($userData);
+                        DB::transaction(function () use ($userData, $role): void {
+                            $user = new User($userData);
+                            $user->bulk_import_job_id = $this->importJob->id;
+                            $user->save();
 
-                            if ($defaultRole !== null) {
-                                app(UserRoleService::class)->syncRolesAs($this->importJob->createdBy, $user, collect([$defaultRole->id]));
+                            if ($role !== null) {
+                                app(UserRoleService::class)->syncRolesAs($this->importJob->createdBy, $user, collect([$role->id]));
                             }
                         });
                         $successfulCount++;
@@ -368,15 +383,21 @@ class ProcessBulkImportJob implements ShouldQueue
         };
     }
 
-    private function grantableDefaultRole(string $name): ?Role
+    private function importRoles(): ImportRoles
     {
         $creator = $this->importJob->createdBy;
-        if ($creator === null) {
-            return null;
-        }
 
-        return app(UserRoleService::class)
-            ->grantableRole($creator, $this->importJob->organization_id, $name, (new User)->getDefaultGuardName());
+        return new ImportRoles($creator instanceof User ? $creator : null, $this->importJob->organization_id, app(UserRoleService::class));
+    }
+
+    /**
+     * Users that an earlier attempt of this job created.
+     *
+     * @return array<string, int>
+     */
+    private function importedEmails(): array
+    {
+        return User::where('bulk_import_job_id', $this->importJob->id)->pluck('id', 'email')->all();
     }
 
     /**
