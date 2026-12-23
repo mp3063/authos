@@ -2,13 +2,18 @@
 
 namespace Tests\Feature\Filament;
 
+use App\Filament\Pages\Auth\Register;
 use App\Models\CustomRole;
+use App\Models\Organization;
+use App\Models\User;
 use App\Services\Auth\SocialResolution;
 use App\Services\SocialAuthService;
 use Laravel\Socialite\Two\User as SocialiteTwoUser;
+use Livewire\Livewire;
 use Mockery;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
@@ -48,6 +53,28 @@ class PanelAccessTest extends IntegrationTestCase
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
         $this->actingAs($user)->get('/admin')->assertOk();
+    }
+
+    #[Test]
+    #[TestWith([false, false])]
+    #[TestWith(['false', false])]
+    #[TestWith(['0', false])]
+    #[TestWith([0, false])]
+    #[TestWith([true, true])]
+    public function the_register_page_takes_members_only_for_an_organization_that_allows_it(mixed $setting, bool $allowed): void
+    {
+        $organization = Organization::factory()->create(['settings' => ['allow_registration' => $setting]]);
+
+        $page = Livewire::test(Register::class)->fillForm([
+            'organization_id' => $organization->id,
+            'name' => 'New Member',
+            'email' => 'new-member@example.com',
+            'password' => 'Str0ng!Passw0rd#2026',
+            'passwordConfirmation' => 'Str0ng!Passw0rd#2026',
+        ])->call('register');
+
+        $allowed ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['organization_id']);
+        $this->assertSame($allowed, User::where('email', 'new-member@example.com')->exists());
     }
 
     #[Test]
