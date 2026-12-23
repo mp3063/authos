@@ -5,13 +5,17 @@ namespace App\Services\SSO;
 use App\Models\Application;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Services\CacheInvalidationService;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class SsoSessionManager
 {
+    public function __construct(private readonly CacheInvalidationService $caches) {}
+
     /**
      * Validate session token
      */
@@ -115,23 +119,34 @@ class SsoSessionManager
      */
     public function revokeUserSessions(int $userId, ?int $applicationId = null): int
     {
-        // Get all sessions that are not already logged out
-        $sessions = SSOSession::where('user_id', $userId)
-            ->when($applicationId !== null, fn ($query) => $query->where('application_id', $applicationId))
-            ->whereNull('logged_out_at')
-            ->get();
+        return $this->endSessions(
+            SSOSession::query()->where('user_id', $userId)
+                ->when($applicationId !== null, fn (Builder $query): Builder => $query->where('application_id', $applicationId))
+                ->whereNull('logged_out_at'),
+            ['expires_at' => now()->subSecond(), 'logged_out_by' => $userId],
+        );
+    }
 
-        $updatedCount = 0;
-        foreach ($sessions as $session) {
-            $session->update([
-                'expires_at' => now()->subSecond(),
-                'logged_out_at' => now(),
-                'logged_out_by' => $userId,
-            ]);
-            $updatedCount++;
+    /**
+     * An update of many rows fires no model events, so the cached answers are dropped here.
+     *
+     * @param  Builder<SSOSession>  $sessions
+     * @param  array<string, mixed>  $attributes
+     */
+    public function endSessions(Builder $sessions, array $attributes = []): int
+    {
+        $userIds = (clone $sessions)->distinct()->pluck('user_id');
+
+        if ($userIds->isEmpty()) {
+            return 0;
         }
 
-        return $updatedCount;
+        $ended = $sessions->update(['logged_out_at' => now(), ...$attributes]);
+
+        User::withTrashed()->whereKey($userIds)->distinct()->pluck('organization_id')
+            ->each(fn (?int $organizationId) => $this->caches->invalidateOrganizationCaches($organizationId));
+
+        return $ended;
     }
 
     /**
