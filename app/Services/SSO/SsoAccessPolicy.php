@@ -98,7 +98,7 @@ class SsoAccessPolicy
 
     private function hostMatchesAny(string $host, array $domains): bool
     {
-        foreach ($domains as $domain) {
+        foreach (array_map(strtolower(...), $domains) as $domain) {
             if ($host === $domain || str_ends_with($host, '.'.$domain)) {
                 return true;
             }

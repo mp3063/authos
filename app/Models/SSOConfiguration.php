@@ -45,32 +45,6 @@ class SSOConfiguration extends Model
         return $this->application?->organization;
     }
 
-    public function isAllowedDomain(string $domain): bool
-    {
-        if (empty($this->allowed_domains)) {
-            return false;
-        }
-
-        $allowedDomains = $this->allowed_domains;
-
-        // Check for exact match
-        if (in_array($domain, $allowedDomains)) {
-            return true;
-        }
-
-        // Check for wildcard matches
-        foreach ($allowedDomains as $allowedDomain) {
-            if (strpos($allowedDomain, '*.') === 0) {
-                $pattern = '/^'.str_replace('*.', '.*\.', preg_quote($allowedDomain, '/')).'$/';
-                if (preg_match($pattern, $domain)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
     public function isActive(): bool
     {
         return $this->is_active;

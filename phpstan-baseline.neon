@@ -355,12 +355,6 @@ parameters:
 			path: app/Filament/Resources/RoleResource.php
 
 		-
-			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Filament/Resources/SSOConfigurationResource.php
-
-		-
 			message: '#^Parameter \#2 \$array of function implode expects array, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2059,20 +2053,8 @@ parameters:
 			path: app/Models/SSOConfiguration.php
 
 		-
-			message: '#^Argument of an invalid type string supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: app/Models/SSOConfiguration.php
-
-		-
 			message: '#^Offset string on string\|null on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOConfiguration.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of function in_array expects array, string given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Models/SSOConfiguration.php
 

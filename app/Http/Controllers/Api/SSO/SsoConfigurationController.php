@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Traits\FindsOrgScopedSsoConfigurations;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\SSOConfiguration;
+use App\Rules\RedirectHost;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,6 +58,8 @@ class SsoConfigurationController extends Controller
             ]);
 
         } catch (Exception $e) {
+            report($e);
+
             return response()->json([
                 'message' => 'SSO configuration could not be processed',
             ], 404);
@@ -84,6 +87,7 @@ class SsoConfigurationController extends Controller
             'logout_url' => 'required|url',
             'callback_url' => 'required|url',
             'allowed_domains' => 'sometimes|array',
+            'allowed_domains.*' => ['required', new RedirectHost],
             'session_lifetime' => 'sometimes|integer|min:300',
             'settings' => 'sometimes|array',
         ]);
@@ -105,6 +109,8 @@ class SsoConfigurationController extends Controller
             ], 201);
 
         } catch (Exception $e) {
+            report($e);
+
             return response()->json([
                 'message' => 'SSO configuration could not be created',
             ], 400);
@@ -122,6 +128,7 @@ class SsoConfigurationController extends Controller
             'logout_url' => 'sometimes|url',
             'callback_url' => 'sometimes|url',
             'allowed_domains' => 'sometimes|array',
+            'allowed_domains.*' => ['required', new RedirectHost],
             'session_lifetime' => 'sometimes|integer|min:300',
             'settings' => 'sometimes|array',
             'is_active' => 'sometimes|boolean',
@@ -144,6 +151,8 @@ class SsoConfigurationController extends Controller
             ]);
 
         } catch (Exception $e) {
+            report($e);
+
             return response()->json([
                 'message' => 'SSO configuration could not be processed',
             ], 404);
@@ -165,6 +174,8 @@ class SsoConfigurationController extends Controller
             ]);
 
         } catch (Exception $e) {
+            report($e);
+
             return response()->json([
                 'message' => 'SSO configuration could not be processed',
             ], 404);

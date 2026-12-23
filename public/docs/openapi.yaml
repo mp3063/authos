@@ -10252,7 +10252,9 @@ paths:
                 allowed_domains:
                   type: array
                   description: 'Hosts a redirect may go to. Empty or missing: only the registered redirect URIs of the application'
-                  items: {}
+                  items:
+                    type: string
+                    description: 'Host name such as example.com; subdomains are included, wildcards are refused'
                 application_id:
                   type: integer
                   description: 'Must exist in applications'
@@ -10341,7 +10343,10 @@ paths:
               properties:
                 allowed_domains:
                   type: array
-                  items: {}
+                  description: 'Hosts a redirect may go to. Empty: only the registered redirect URIs of the application'
+                  items:
+                    type: string
+                    description: 'Host name such as example.com; subdomains are included, wildcards are refused'
                 callback_url:
                   type: string
                   format: uri
