@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
-use App\Http\Controllers\Api\Traits\CacheableResponse;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
@@ -13,7 +12,6 @@ use Illuminate\Support\Facades\Redis;
 class CacheManagementController extends BaseController
 {
     use ApiControllerHelpers;
-    use CacheableResponse;
 
     public function __construct()
     {
@@ -161,9 +159,6 @@ class CacheManagementController extends BaseController
         $driver = config('cache.default');
 
         try {
-            // Use the trait's invalidation method
-            $this->invalidateUserCache($userId);
-
             // Targeted key deletion by driver
             if ($driver === 'database') {
                 $table = config("cache.stores.{$driver}.table", 'cache');

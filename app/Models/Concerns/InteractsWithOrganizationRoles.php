@@ -179,4 +179,24 @@ trait InteractsWithOrganizationRoles
     {
         return $this->hasGlobalRole('Super Admin');
     }
+
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeNotSuperAdmin(Builder $query): Builder
+    {
+        return $query->whereNotIn($this->getQualifiedKeyName(), $this->superAdminIds());
+    }
+
+    private function superAdminIds(): QueryBuilder
+    {
+        return DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', $this->getMorphClass())
+            ->whereNull('model_has_roles.organization_id')
+            ->whereNull('roles.organization_id')
+            ->where('roles.name', 'Super Admin')
+            ->select('model_has_roles.model_id');
+    }
 }

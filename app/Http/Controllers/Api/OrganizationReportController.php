@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\AuthenticationLogService;
 use App\Services\OrganizationReportingService;
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,7 +51,6 @@ class OrganizationReportController extends BaseController
             'start_date' => 'sometimes|date|before_or_equal:end_date',
             'end_date' => 'sometimes|date|after_or_equal:start_date',
             'format' => 'sometimes|string|in:json,csv,xlsx,pdf',
-            'period' => 'sometimes|string',
         ]);
 
         $currentUser = auth()->user();
@@ -79,6 +79,11 @@ class OrganizationReportController extends BaseController
             // Restructure data for test compatibility
             $formattedReport = $this->formatUserActivityReport($report, $organization, $currentUser->id, $reportId, $dateRange, $period);
 
+            $response = $this->exportUserActivityReport($request->input('format'), $report, $formattedReport) ?? response()->json([
+                'data' => $formattedReport,
+                'message' => 'User activity report generated successfully',
+            ]);
+
             // Log report generation
             $this->authLogService->logAuthenticationEvent(
                 $currentUser,
@@ -92,15 +97,7 @@ class OrganizationReportController extends BaseController
                 $request
             );
 
-            $exportResponse = $this->exportUserActivityReport($request->input('format'), $report, $formattedReport);
-            if ($exportResponse !== null) {
-                return $exportResponse;
-            }
-
-            return response()->json([
-                'data' => $formattedReport,
-                'message' => 'User activity report generated successfully',
-            ]);
+            return $response;
 
         } catch (\Exception $e) {
             report($e);
@@ -175,19 +172,28 @@ class OrganizationReportController extends BaseController
 
         // Handle PDF format
         if ($format === 'pdf') {
-            $pdfPath = $this->reportingService->exportReportToPDF($report, 'user_activity');
-
             return response()->json([
-                'data' => [
-                    'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
-                    'filename' => basename($pdfPath),
-                    'expires_at' => now()->addHours(24),
-                ],
+                'data' => $this->pdfDownload($report, 'user_activity'),
                 'message' => 'User activity report generated successfully',
             ]);
         }
 
         return null;
+    }
+
+    /**
+     * @return array{download_url: string, filename: string, expires_at: CarbonInterface}
+     */
+    private function pdfDownload(array $report, string $reportType): array
+    {
+        $path = $this->reportingService->exportReportToPDF($report, $reportType);
+        $expiresAt = now()->addHours(24);
+
+        return [
+            'download_url' => Storage::disk('local')->temporaryUrl($path, $expiresAt),
+            'filename' => basename($path),
+            'expires_at' => $expiresAt,
+        ];
     }
 
     /**
@@ -199,7 +205,6 @@ class OrganizationReportController extends BaseController
 
         $request->validate([
             'format' => 'sometimes|string|in:json,pdf',
-            'period' => 'sometimes|string',
         ]);
 
         $currentUser = auth()->user();
@@ -231,6 +236,8 @@ class OrganizationReportController extends BaseController
                 }),
             ];
 
+            $pdf = $request->input('format') === 'pdf' ? $this->pdfDownload($report, 'application_usage') : null;
+
             // Log report generation
             $this->authLogService->logAuthenticationEvent(
                 $currentUser,
@@ -243,21 +250,8 @@ class OrganizationReportController extends BaseController
                 $request
             );
 
-            if ($request->input('format') === 'pdf') {
-                $pdfPath = $this->reportingService->exportReportToPDF($report, 'application_usage');
-
-                return response()->json([
-                    'data' => [
-                        'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
-                        'filename' => basename($pdfPath),
-                        'expires_at' => now()->addHours(24),
-                    ],
-                    'message' => 'Application usage report generated successfully',
-                ]);
-            }
-
             return response()->json([
-                'data' => $formattedReport,
+                'data' => $pdf ?? $formattedReport,
                 'message' => 'Application usage report generated successfully',
             ]);
 
@@ -281,7 +275,6 @@ class OrganizationReportController extends BaseController
 
         $request->validate([
             'format' => 'sometimes|string|in:json,pdf',
-            'period' => 'sometimes|string',
         ]);
 
         if ($request->input('format') === 'pdf') {
@@ -312,6 +305,8 @@ class OrganizationReportController extends BaseController
                 'top_security_risks' => $report['suspicious_ip_addresses']->take(5),
             ];
 
+            $pdf = $request->input('format') === 'pdf' ? $this->pdfDownload($report, 'security_audit') : null;
+
             // Log report generation
             $this->authLogService->logAuthenticationEvent(
                 $currentUser,
@@ -324,21 +319,8 @@ class OrganizationReportController extends BaseController
                 $request
             );
 
-            if ($request->input('format') === 'pdf') {
-                $pdfPath = $this->reportingService->exportReportToPDF($report, 'security_audit');
-
-                return response()->json([
-                    'data' => [
-                        'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
-                        'filename' => basename($pdfPath),
-                        'expires_at' => now()->addHours(24),
-                    ],
-                    'message' => 'Security audit report generated successfully',
-                ]);
-            }
-
             return response()->json([
-                'data' => $formattedReport,
+                'data' => $pdf ?? $formattedReport,
                 'message' => 'Security audit report generated successfully',
             ]);
 

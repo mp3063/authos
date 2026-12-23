@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api\Organizations;
 
 use App\Events\OrganizationSettingsChangedEvent;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
-use App\Http\Controllers\Api\Traits\CacheableResponse;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
 use App\Http\Requests\Organization\StoreOrganizationRequest;
 use App\Http\Requests\Organization\UpdateOrganizationSettingsRequest;
@@ -20,7 +19,6 @@ use Illuminate\Validation\Rule;
 class OrganizationCrudController extends BaseController
 {
     use ApiControllerHelpers;
-    use CacheableResponse;
     use FindsOrgScopedOrganizations;
 
     protected OrganizationAnalyticsService $organizationService;
@@ -275,9 +273,6 @@ class OrganizationCrudController extends BaseController
 
         OrganizationSettingsChangedEvent::dispatch($organization, array_keys($request->validated()));
 
-        // Invalidate organization cache after settings update
-        $this->invalidateOrganizationCache($organization->id);
-
         return response()->json([
             'message' => 'Settings updated successfully',
             'data' => [
@@ -307,9 +302,6 @@ class OrganizationCrudController extends BaseController
         ];
 
         $organization->update(['settings' => $defaultSettings]);
-
-        // Invalidate organization cache after settings reset
-        $this->invalidateOrganizationCache($organization->id);
 
         return response()->json([
             'message' => 'Settings reset to defaults successfully',

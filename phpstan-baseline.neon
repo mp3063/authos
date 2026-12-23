@@ -391,12 +391,6 @@ parameters:
 			path: app/Filament/Resources/SSOSessionResource.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<\(int\|string\),Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\|string\)\: mixed, Closure\(App\\Models\\SSOSession\)\: void given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Filament/Resources/SSOSessionResource.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:active\(\)\.$#'
 			identifier: method.notFound
 			count: 1
@@ -1321,12 +1315,6 @@ parameters:
 			path: app/Http/Controllers/Api/Traits/ApiControllerHelpers.php
 
 		-
-			message: '#^Using nullsafe property access "\?\-\>settings" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Api/Traits/CacheableResponse.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Api\\UserApplicationController\:\:findApplicationWithOrgScope\(\) should return App\\Models\\Application but returns Illuminate\\Database\\Eloquent\\Model\.$#'
 			identifier: return.type
 			count: 1
@@ -1523,42 +1511,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Middleware/RestrictMfaSetupTokens.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$location\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$organization_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$risk_level\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\AuthenticationLogResource\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Offset ''device'' on string\|null in empty\(\) does not exist\.$#'
-			identifier: empty.offset
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
-
-		-
-			message: '#^Offset ''device'' on string\|null on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Resources/AuthenticationLogResource.php
 
 		-
 			message: '#^Cannot call method toISOString\(\) on string\.$#'
@@ -2505,13 +2457,13 @@ parameters:
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: app/Services/Auth/MfaEnforcementRevoker.php
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Support\\Collection\<\(int\|string\), mixed\>\:\:modelKeys\(\)\.$#'
 			identifier: method.notFound
-			count: 2
+			count: 1
 			path: app/Services/Auth/MfaEnforcementRevoker.php
 
 		-
@@ -2845,31 +2797,7 @@ parameters:
 			path: app/Services/OrganizationAnalyticsService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/OrganizationAnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/OrganizationAnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$count\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/OrganizationAnalyticsService.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/OrganizationAnalyticsService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$login_date\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/OrganizationAnalyticsService.php
@@ -2905,15 +2833,9 @@ parameters:
 			path: app/Services/OrganizationAnalyticsService.php
 
 		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\User\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Services/OrganizationAnalyticsService.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 2
+			count: 1
 			path: app/Services/OrganizationAnalyticsService.php
 
 		-
@@ -3071,12 +2993,6 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Services/PerformanceMonitoringService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ApplicationGroup\:\:\$parent_application_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'

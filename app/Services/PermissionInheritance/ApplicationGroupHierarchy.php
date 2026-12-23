@@ -101,7 +101,6 @@ class ApplicationGroupHierarchy
                 'group_id' => $group->id,
                 'group_name' => $group->name,
                 'relationship' => 'child',
-                'parent_application_id' => $group->parent_application_id,
             ];
 
             // Add parent group to chain if it exists

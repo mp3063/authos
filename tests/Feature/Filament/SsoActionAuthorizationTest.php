@@ -9,6 +9,9 @@ use App\Filament\Resources\SSOSessionResource\Pages\ViewSSOSession;
 use App\Models\Organization;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
+use Filament\Notifications\Notification;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
@@ -130,5 +133,34 @@ class SsoActionAuthorizationTest extends IntegrationTestCase
             ->callTableAction('terminate', $session);
 
         $this->assertFalse($session->fresh()->isActive());
+    }
+
+    #[Test]
+    public function ending_many_sessions_takes_one_update_and_leaves_finished_ones_alone(): void
+    {
+        $this->actingAsRole('Organization Admin');
+        $admin = auth()->user();
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
+        $active = SSOSession::factory()->count(3)->forUser($member)->create();
+        $ended = SSOSession::factory()->forUser($member)->create(['logged_out_at' => now()->subHour(), 'logged_out_by' => $member->id]);
+        $expired = SSOSession::factory()->forUser($member)->create(['expires_at' => now()->subHour()]);
+        $unselected = SSOSession::factory()->forUser($member)->create();
+        $active->first()->update(['metadata' => ['pending' => true]]);
+        $list = Livewire::test(ListSSOSessions::class);
+        $updates = 0;
+        DB::listen(function (QueryExecuted $query) use (&$updates): void {
+            $updates += (int) str_starts_with($query->sql, 'update "sso_sessions"');
+        });
+
+        $list->callTableBulkAction('terminate', [...$active, $ended, $expired])->assertNotified(
+            Notification::make()->title('Sessions terminated')->body('Terminated 3 active session(s).')->success()
+        );
+
+        $this->assertSame(1, $updates);
+        $this->assertSame([$admin->id], SSOSession::query()->whereKey($active->modelKeys())->whereNotNull('logged_out_at')->distinct()->pluck('logged_out_by')->all());
+        $this->assertSame(3, SSOSession::query()->whereKey($active->modelKeys())->whereNotNull('logged_out_at')->count());
+        $this->assertSame($member->id, $ended->fresh()->logged_out_by);
+        $this->assertNull($expired->fresh()->logged_out_at);
+        $this->assertTrue($unselected->fresh()->isActive());
     }
 }

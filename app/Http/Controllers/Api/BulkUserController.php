@@ -116,7 +116,9 @@ class BulkUserController extends BaseController
 
         $jobs = $query->latest()->latest('id')
             ->paginate($request->input('per_page', 15));
-        $jobs->each(fn (BulkImportJob $job) => $job->createdBy?->setAppends([]));
+        $jobs->each(function (BulkImportJob $job): void {
+            $job->makeHidden(['file_path', 'error_file_path'])->createdBy?->setAppends([]);
+        });
 
         return response()->json([
             'success' => true,
@@ -163,8 +165,6 @@ class BulkUserController extends BaseController
                 'processing_time' => $job->processing_time,
                 'created_at' => $job->created_at->toIso8601String(),
                 'created_by' => $job->createdBy?->only(['id', 'name', 'email']),
-                'file_url' => $job->getFileUrl(),
-                'error_file_url' => $job->getErrorFileUrl(),
             ],
         ]);
     }

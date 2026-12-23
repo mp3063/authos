@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class ReportPdfTest extends IntegrationTestCase
@@ -60,6 +62,34 @@ class ReportPdfTest extends IntegrationTestCase
         $this->get(strtok($url, '?'))->assertForbidden();
         $this->travel(25)->hours();
         $this->get($url)->assertForbidden();
+    }
+
+    #[Test]
+    #[DataProvider('reports')]
+    public function a_pdf_report_stays_private_when_the_default_disk_is_public(string $report): void
+    {
+        config(['filesystems.default' => 'public']);
+        Storage::fake('public');
+
+        $url = $this->getJson("/api/v1/organizations/{$this->owner->organization_id}/reports/{$report}?format=pdf")->assertOk()->json('data.download_url');
+
+        $this->assertStringStartsWith('%PDF', (string) $this->get($url)->assertOk()->streamedContent());
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    #[Test]
+    #[TestWith(['csv'])]
+    #[TestWith(['xlsx'])]
+    #[TestWith(['json'])]
+    public function an_exported_user_list_stays_private_when_the_default_disk_is_public(string $format): void
+    {
+        config(['filesystems.default' => 'public']);
+        Storage::fake('public');
+
+        $url = $this->postJson("/api/v1/organizations/{$this->owner->organization_id}/bulk/export-users", ['format' => $format])->assertOk()->json('data.download_url');
+
+        $this->assertNotEmpty($this->get($url)->assertOk()->streamedContent());
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
     #[Test]
@@ -146,14 +176,25 @@ class ReportPdfTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[DataProvider('reports')]
+    public function a_report_that_could_not_be_written_is_not_logged_as_generated(string $report): void
+    {
+        $this->partialMock(OrganizationReportingService::class)->shouldReceive('exportReportToPDF')->once()->andThrow(new RuntimeException('The disk is full'));
+
+        $this->getJson("/api/v1/organizations/{$this->owner->organization_id}/reports/{$report}?format=pdf")->assertServerError();
+
+        $this->assertSame(0, AuthenticationLog::where('event', 'like', '%_report_generated')->count());
+    }
+
+    #[Test]
     public function a_report_names_the_period_it_covers(): void
     {
         $url = "/api/v1/organizations/{$this->owner->organization_id}/reports";
 
-        $this->getJson("{$url}/security-audit?period=7days")->assertOk()->assertJsonPath('data.period', '90days');
-        $this->getJson("{$url}/user-activity?period=7days")->assertOk()->assertJsonPath('data.period', '30days');
+        $this->getJson("{$url}/security-audit")->assertOk()->assertJsonPath('data.period', '90days');
+        $this->getJson("{$url}/user-activity")->assertOk()->assertJsonPath('data.period', '30days');
         $this->getJson("{$url}/user-activity?start_date=2026-01-01&end_date=2026-01-11")->assertOk()->assertJsonPath('data.period', '10days');
-        $this->getJson("{$url}/application-usage?period=7days")->assertOk()->assertJsonPath('data.period', '30days');
+        $this->getJson("{$url}/application-usage")->assertOk()->assertJsonPath('data.period', '30days');
     }
 
     #[Test]

@@ -11,6 +11,7 @@ use App\Services\SSO\SsoSessionEnder;
 use App\Services\SSO\SsoSessionManager;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\Integration\IntegrationTestCase;
 
 class MassLogoutTest extends IntegrationTestCase
@@ -19,6 +20,25 @@ class MassLogoutTest extends IntegrationTestCase
     public function signing_out_an_organization_takes_the_same_number_of_queries_for_any_number_of_sessions(): void
     {
         $this->assertSame($this->queriesToSignOut(sessions: 2), $this->queriesToSignOut(sessions: 8));
+    }
+
+    #[Test]
+    public function signing_out_an_organization_spares_only_real_super_admins(): void
+    {
+        $organization = Organization::factory()->create();
+        $superAdmin = $this->createSuperAdmin(['organization_id' => $organization->id]);
+        [$namesake, $deleted] = User::factory()->count(2)->create(['organization_id' => $organization->id])->all();
+        $role = (new Role)->forceFill(['name' => 'Super Admin', 'guard_name' => 'web', 'organization_id' => $organization->id]);
+        $role->save();
+        $namesake->roles()->attach($role->id, ['organization_id' => $organization->id]);
+        $deleted->delete();
+        foreach ([$superAdmin, $namesake, $deleted] as $user) {
+            SSOSession::factory()->create(['user_id' => $user->id]);
+        }
+
+        app(MfaEnforcementRevoker::class)->revokeAllForOrganizationMembers($organization);
+
+        $this->assertSame([$superAdmin->id], SSOSession::query()->whereNull('logged_out_at')->pluck('user_id')->all());
     }
 
     #[Test]
@@ -84,6 +104,6 @@ class MassLogoutTest extends IntegrationTestCase
         $log = DB::getQueryLog();
         DB::disableQueryLog();
 
-        return count(array_filter($log, fn (array $entry): bool => str_contains($entry['query'], 'sso_sessions') || str_contains($entry['query'], 'select "organization_id"')));
+        return count(array_filter($log, fn (array $entry): bool => str_contains($entry['query'], 'sso_sessions') || str_contains($entry['query'], 'select "organization_id"') || str_contains($entry['query'], 'model_has_roles')));
     }
 }

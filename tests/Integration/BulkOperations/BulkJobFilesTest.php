@@ -91,6 +91,20 @@ class BulkJobFilesTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function the_job_answers_name_no_file(): void
+    {
+        $job = $this->import();
+        $job->update(['error_file_path' => 'errors/users.csv']);
+
+        $answer = $this->actingAsApiUserWithToken($this->owner, ['users.manage'])->getJson("/api/v1/bulk/imports/{$job->id}")->assertOk();
+
+        $answer->assertJsonPath('data.id', $job->id)->assertJsonMissingPath('data.file_url')->assertJsonMissingPath('data.error_file_url');
+        $this->assertStringNotContainsString('users.csv', (string) $answer->getContent());
+        $list = $this->getJson('/api/v1/bulk/imports')->assertOk()->assertJsonPath('data.0.id', $job->id);
+        $this->assertStringNotContainsString('users.csv', (string) $list->getContent());
+    }
+
+    #[Test]
     public function a_retry_without_the_upload_is_refused(): void
     {
         Queue::fake();

@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Repositories\ApplicationRepository;
-use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -97,10 +96,9 @@ class StablePaginationTest extends IntegrationTestCase
         app(UserRepository::class)->paginate();
         app(UserRepository::class)->getOrganizationUsers($organization);
         app(ApplicationRepository::class)->getOrganizationApplications($organization);
-        app(OrganizationRepository::class)->getWithUserCounts();
 
         $paged = preg_grep('/ limit \d+ offset \d+$/', array_column(DB::getQueryLog(), 'query'));
-        $this->assertCount(4, $paged);
-        $this->assertCount(4, preg_grep('/order by [^()]*"id" (asc|desc) limit/', $paged));
+        $this->assertCount(3, $paged);
+        $this->assertCount(3, preg_grep('/order by [^()]*"id" (asc|desc) limit/', $paged));
     }
 }

@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers\Api\Traits;
 
-use App\Models\Organization;
-use App\Models\User;
-use Exception;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Request;
 
@@ -61,17 +58,6 @@ trait CacheableResponse
     }
 
     /**
-     * Cache organization-scoped data
-     */
-    protected function cacheOrganizationData(int $organizationId, string $dataType, callable $callback): mixed
-    {
-        $duration = $this->cacheDurations['organization_data'] ?? 600;
-        $cacheKey = "org_data:{$organizationId}:{$dataType}:".md5(Request::instance()->getQueryString() ?? '');
-
-        return Cache::remember($cacheKey, $duration, fn () => $this->toCacheableData($callback()));
-    }
-
-    /**
      * Cache user-scoped data
      */
     protected function cacheUserData(int $userId, string $dataType, callable $callback): mixed
@@ -102,71 +88,6 @@ trait CacheableResponse
     }
 
     /**
-     * Invalidate cache by pattern
-     */
-    protected function invalidateCache(string $pattern): void
-    {
-        try {
-            $store = Cache::getStore();
-            $prefix = config('cache.prefix') ? config('cache.prefix').':' : '';
-
-            if (method_exists($store, 'keys')) {
-                $keys = $store->keys($prefix.$pattern);
-
-                foreach ($keys as $key) {
-                    $unprefixedKey = $prefix ? str_replace($prefix, '', $key) : $key;
-                    Cache::forget($unprefixedKey);
-                }
-            }
-        } catch (Exception $e) {
-            logger()->warning('Failed to invalidate cache: '.$e->getMessage());
-        }
-    }
-
-    /**
-     * Invalidate organization-specific cache
-     */
-    protected function invalidateOrganizationCache(int $organizationId): void
-    {
-        // Remove organization-specific cache entries
-        $patterns = [
-            "org_data:{$organizationId}:*",
-            "org_analytics_{$organizationId}_*",
-            "org_user_metrics_{$organizationId}_*",
-            "org_app_metrics_{$organizationId}_*",
-            "org_security_metrics_{$organizationId}_*",
-        ];
-
-        foreach ($patterns as $pattern) {
-            try {
-                // In a real implementation, you'd use cache tags or a more sophisticated pattern matching
-                Cache::forget($pattern);
-            } catch (Exception $e) {
-                logger()->warning("Failed to invalidate cache pattern {$pattern}: ".$e->getMessage());
-            }
-        }
-    }
-
-    /**
-     * Invalidate user-specific cache
-     */
-    protected function invalidateUserCache(int $userId): void
-    {
-        $patterns = [
-            "user_data:{$userId}:*",
-            "api_cache:*user_id*{$userId}*",
-        ];
-
-        foreach ($patterns as $pattern) {
-            try {
-                Cache::forget($pattern);
-            } catch (Exception $e) {
-                logger()->warning("Failed to invalidate user cache pattern {$pattern}: ".$e->getMessage());
-            }
-        }
-    }
-
-    /**
      * Get cache statistics for monitoring
      */
     protected function getCacheStats(): array
@@ -177,20 +98,5 @@ trait CacheableResponse
             'estimated_keys' => 'N/A', // Would need Redis/Memcached connection to get actual stats
             'hit_rate' => cache()->get('cache_hit_rate', 0),
         ];
-    }
-
-    /**
-     * Warm up cache for commonly accessed data
-     */
-    protected function warmupCache(int $organizationId): void
-    {
-        // Warm up commonly accessed organization data
-        $this->cacheOrganizationData($organizationId, 'settings', function () use ($organizationId) {
-            return Organization::find($organizationId)?->settings ?? [];
-        });
-
-        $this->cacheOrganizationData($organizationId, 'user_count', function () use ($organizationId) {
-            return User::where('organization_id', $organizationId)->count();
-        });
     }
 }
