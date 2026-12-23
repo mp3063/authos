@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\Bulk;
 
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
+use App\Http\Requests\ImportForm;
 use App\Models\User;
 use App\Services\BulkUserDataService;
 use App\Services\UserRoleService;
@@ -114,8 +115,13 @@ class BulkDataController extends BaseController
             },
         ];
 
+        ImportForm::readFlags($request, [
+            'send_invitations', 'skip_duplicates', 'update_existing',
+            'options.send_invitations', 'options.skip_duplicates', 'options.update_existing',
+        ]);
+
         $request->validate([
-            'file' => 'required|file|mimes:csv,xlsx,json|max:10240',
+            'file' => ImportForm::fileRules(['csv', 'xlsx', 'json']),
             'format' => 'sometimes|string|in:csv,xlsx,json',
             'send_invitations' => 'sometimes|boolean',
             'default_role' => $defaultRoleRules,

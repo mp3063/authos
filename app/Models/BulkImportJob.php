@@ -108,23 +108,31 @@ class BulkImportJob extends Model
     }
 
     /**
-     * Add validation errors for a specific record
+     * Add the refused rows of a file in one write
+     *
+     * @param  list<array{row: int, data: array<string, mixed>, errors: list<string>}>  $rows
      */
-    public function addValidationError(int $row, array $data, array $errors): void
+    public function addValidationErrors(array $rows): void
     {
+        if ($rows === []) {
+            return;
+        }
+
         $currentErrors = $this->errors ?? [];
 
-        $currentErrors[] = [
-            'row' => $row,
-            'data' => Arr::except($data, ['password']),
-            'errors' => $errors,
-            'timestamp' => now()->toDateTimeString(),
-        ];
+        foreach ($rows as $row) {
+            $currentErrors[] = [
+                'row' => $row['row'],
+                'data' => Arr::except($row['data'], ['password']),
+                'errors' => $row['errors'],
+                'timestamp' => now()->toDateTimeString(),
+            ];
+        }
 
         $this->update([
             'errors' => $currentErrors,
-            'failed_records' => $this->failed_records + 1,
-            'processed_records' => $this->processed_records + 1,
+            'failed_records' => $this->failed_records + count($rows),
+            'processed_records' => $this->processed_records + count($rows),
         ]);
     }
 

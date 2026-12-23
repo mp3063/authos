@@ -278,7 +278,7 @@ Excel files (.xlsx) follow the same structure as CSV files, with headers in the 
 ## Validation Rules
 
 ### Email Validation
-- Must be valid email format
+- Must be valid email format, with a domain that has DNS records (each domain is looked up once per file)
 - Must be unique (unless `update_existing` is true)
 - Required field
 

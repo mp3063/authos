@@ -7,6 +7,7 @@ use App\Services\BulkImport\Contracts\FileParserInterface;
 use App\Services\BulkImport\DTOs\ImportOptions;
 use App\Services\BulkImport\DTOs\ValidationResult;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 class ImportValidator
@@ -16,6 +17,9 @@ class ImportValidator
     private array $invalidRecords = [];
 
     private array $summary = [];
+
+    /** @var array<string, bool> */
+    private array $mailDomains = [];
 
     /**
      * @param  array<string, int>  $importedEmails  users that an earlier attempt of the same job created, keyed by email
@@ -143,15 +147,22 @@ class ImportValidator
      */
     private function validateEmail(string $email): array
     {
-        $validator = Validator::make(['email' => $email], [
-            'email' => 'required|email:rfc,dns',
-        ]);
+        $valid = Validator::make(['email' => $email], ['email' => 'required|email:rfc'])->passes()
+            && $this->receivesMail(strtolower(Str::afterLast($email, '@')));
 
-        if ($validator->fails()) {
-            return ['Invalid email format'];
-        }
+        return $valid ? [] : ['Invalid email format'];
+    }
 
-        return [];
+    private function receivesMail(string $domain): bool
+    {
+        // The answer counts for every row of the domain, so a failed lookup gets a second try.
+        return $this->mailDomains[$domain] ??= $this->lookUp($domain) || $this->lookUp($domain);
+    }
+
+    /** @phpstan-impure */
+    private function lookUp(string $domain): bool
+    {
+        return Validator::make(['email' => "postmaster@{$domain}"], ['email' => 'email:dns'])->passes();
     }
 
     /**

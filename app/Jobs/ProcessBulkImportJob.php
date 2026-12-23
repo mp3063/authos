@@ -101,13 +101,7 @@ class ProcessBulkImportJob implements ShouldQueue
                 $this->importJob->storeValidationReport($validationResult->toArray());
 
                 // Store invalid records as errors
-                foreach ($validationResult->invalidRecords as $invalidRecord) {
-                    $this->importJob->addValidationError(
-                        $invalidRecord['row'],
-                        $invalidRecord['data'],
-                        $invalidRecord['errors']
-                    );
-                }
+                $this->importJob->addValidationErrors($validationResult->invalidRecords);
 
                 // If skip_invalid is false and there are errors, fail the job
                 if (! $options->skipInvalid && $validationResult->hasErrors()) {
@@ -174,13 +168,7 @@ class ProcessBulkImportJob implements ShouldQueue
         ]);
 
         // Store invalid records as errors (this will increment failed_records)
-        foreach ($invalidRecords as $invalidRecord) {
-            $this->importJob->addValidationError(
-                $invalidRecord['row'],
-                $invalidRecord['data'],
-                $invalidRecord['errors']
-            );
-        }
+        $this->importJob->addValidationErrors($invalidRecords);
 
         // Generate error report if there are validation errors
         if (! empty($invalidRecords)) {
@@ -255,6 +243,8 @@ class ProcessBulkImportJob implements ShouldQueue
                 return;
             }
 
+            $refused = [];
+
             try {
                 // Create users directly for test compatibility
                 foreach ($batch as $record) {
@@ -274,8 +264,7 @@ class ProcessBulkImportJob implements ShouldQueue
 
                         if ($existing !== null) {
                             if (! $this->updateExistingUser($existing, $data)) {
-                                $this->importJob->addValidationError($record['row'] ?? 0, $data, ['You cannot update this user.']);
-                                $failedCount++;
+                                $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => ['You cannot update this user.']];
 
                                 continue;
                             }
@@ -289,8 +278,7 @@ class ProcessBulkImportJob implements ShouldQueue
                         $role = $roleName !== null ? $roles->grantable($roleName) : null;
 
                         if ($roleName !== null && $role === null) {
-                            $this->importJob->addValidationError($record['row'] ?? 0, $data, [ImportRoles::denial($roleName)]);
-                            $failedCount++;
+                            $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => [ImportRoles::denial($roleName)]];
 
                             continue;
                         }
@@ -314,12 +302,13 @@ class ProcessBulkImportJob implements ShouldQueue
                         });
                         $successfulCount++;
                     } catch (\Exception $e) {
-                        $this->importJob->addValidationError($record['row'] ?? 0, $data, [$this->failureReason($data['email'])]);
-                        $failedCount++;
+                        $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => [$this->failureReason($data['email'])]];
                         Log::warning("Failed to import user {$data['email']}: ".$e->getMessage());
                     }
                 }
 
+                $this->importJob->addValidationErrors($refused);
+                $failedCount += count($refused);
                 $processedCount += count($batch);
 
                 // Update progress every batch

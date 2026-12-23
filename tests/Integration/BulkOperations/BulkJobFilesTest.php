@@ -196,7 +196,7 @@ class BulkJobFilesTest extends IntegrationTestCase
     public function a_report_requested_during_the_import_leaves_no_second_file(): void
     {
         $job = $this->import('not-an-email');
-        $job->addValidationError(1, ['email' => 'not-an-email'], ['Invalid email format']);
+        $job->addValidationErrors([['row' => 1, 'data' => ['email' => 'not-an-email'], 'errors' => ['Invalid email format']]]);
         $running = $job->fresh();
         app(BulkImportService::class)->generateErrorReport($job);
         $this->travel(5)->seconds();

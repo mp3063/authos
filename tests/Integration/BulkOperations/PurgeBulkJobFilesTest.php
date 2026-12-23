@@ -156,7 +156,7 @@ class PurgeBulkJobFilesTest extends IntegrationTestCase
     private function jobWithRejectedRow(): BulkImportJob
     {
         $job = BulkImportJob::factory()->create(['status' => BulkImportJob::STATUS_COMPLETED_WITH_ERRORS, 'file_path' => null, 'errors' => null]);
-        $job->addValidationError(3, ['email' => 'ann@example.com', 'name' => 'Ann'], ['Invalid email format']);
+        $job->addValidationErrors([['row' => 3, 'data' => ['email' => 'ann@example.com', 'name' => 'Ann'], 'errors' => ['Invalid email format']]]);
 
         return $job;
     }

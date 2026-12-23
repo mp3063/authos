@@ -8,6 +8,7 @@ use App\Services\BulkImport\Contracts\FileParserInterface;
 use Generator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Exception as ReaderException;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -33,11 +34,11 @@ class ExcelParser implements FileParserInterface
 
             // Get header row
             $headers = [];
-            $highestColumn = $worksheet->getHighestColumn();
+            $highestColumn = Coordinate::columnIndexFromString($worksheet->getHighestColumn());
             $headerRow = 1;
 
-            for ($col = 'A'; $col <= $highestColumn; $col++) {
-                $value = $worksheet->getCell($col.$headerRow)->getValue();
+            for ($col = 1; $col <= $highestColumn; $col++) {
+                $value = $worksheet->getCell(Coordinate::stringFromColumnIndex($col).$headerRow)->getValue();
                 if ($value === null) {
                     break;
                 }
@@ -57,7 +58,7 @@ class ExcelParser implements FileParserInterface
                 $isEmpty = true;
 
                 foreach ($headers as $colIndex => $header) {
-                    $col = chr(65 + $colIndex); // Convert 0,1,2... to A,B,C...
+                    $col = Coordinate::stringFromColumnIndex($colIndex + 1);
                     $value = $worksheet->getCell($col.$rowNumber)->getValue();
 
                     if ($value !== null && $value !== '') {
