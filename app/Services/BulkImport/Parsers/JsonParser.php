@@ -75,7 +75,7 @@ class JsonParser implements FileParserInterface
         }
 
         $path = 'exports/'.$filename;
-        $fullPath = Storage::path($path);
+        $fullPath = Storage::disk('local')->path($path);
 
         // Ensure directory exists
         $directory = dirname($fullPath);

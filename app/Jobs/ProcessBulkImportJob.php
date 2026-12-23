@@ -18,7 +18,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -222,7 +221,7 @@ class ProcessBulkImportJob implements ShouldQueue
         fclose($handle);
 
         $fileName = 'errors/import_'.$this->importJob->id.'_errors.csv';
-        Storage::put($fileName, $content);
+        $this->importJob->fileDisk()->put($fileName, $content);
 
         $this->importJob->update([
             'error_file_path' => $fileName,

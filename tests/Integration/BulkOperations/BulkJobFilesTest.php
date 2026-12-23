@@ -91,6 +91,46 @@ class BulkJobFilesTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith(['csv'])]
+    #[TestWith(['json'])]
+    #[TestWith(['xlsx'])]
+    public function an_export_is_private_and_downloadable_when_the_default_disk_is_public(string $format): void
+    {
+        config(['filesystems.default' => 'public']);
+        Storage::fake('public');
+        $job = $this->import();
+        $job->update(['type' => BulkImportJob::TYPE_EXPORT, 'file_path' => null, 'file_format' => $format]);
+
+        (new ExportUsersJob($job->fresh()))->handle(app(BulkImportService::class));
+
+        $path = $job->fresh()->file_path;
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->actingAsApiUserWithToken($this->owner, ['users.manage'])->get("/api/v1/bulk/exports/{$job->id}/download")->assertOk()->assertDownload();
+
+        $job->fresh()->delete();
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    #[Test]
+    public function an_error_report_is_private_and_downloadable_when_the_default_disk_is_public(): void
+    {
+        config(['filesystems.default' => 'public']);
+        Storage::fake('public');
+        $job = $this->import('not-an-email');
+
+        $this->runImport($job);
+
+        $path = $job->fresh()->error_file_path;
+        Storage::disk('local')->assertExists($path);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+        $this->actingAsApiUserWithToken($this->owner, ['users.manage'])->get("/api/v1/bulk/imports/{$job->id}/errors")->assertOk()->assertDownload();
+
+        $job->fresh()->delete();
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    #[Test]
     public function the_job_answers_name_no_file(): void
     {
         $job = $this->import();

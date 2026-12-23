@@ -22,7 +22,7 @@ trait OwnsBulkJobFiles
 
     public function fileDisk(): FilesystemAdapter
     {
-        return $this->type === self::TYPE_IMPORT ? Storage::disk('local') : Storage::disk();
+        return Storage::disk('local');
     }
 
     public function hasUpload(): bool
@@ -37,7 +37,7 @@ trait OwnsBulkJobFiles
 
     public function discardErrorReport(): int
     {
-        return $this->discard('error_file_path', Storage::disk());
+        return $this->discard('error_file_path', $this->fileDisk());
     }
 
     public function discardFiles(): int
