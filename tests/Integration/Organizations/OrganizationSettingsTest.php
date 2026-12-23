@@ -180,6 +180,20 @@ class OrganizationSettingsTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith([[]])]
+    #[TestWith([['unknown' => 1, 'branding' => ['primary_color' => '#112233']]])]
+    public function a_request_that_stores_no_setting_sends_no_change_event(array $body): void
+    {
+        Event::fake([OrganizationSettingsChangedEvent::class]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $body)
+            ->assertOk();
+
+        Event::assertNotDispatched(OrganizationSettingsChangedEvent::class);
+    }
+
+    #[Test]
     public function test_can_update_notification_preferences(): void
     {
         // ARRANGE: Prepare notification preferences

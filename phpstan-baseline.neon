@@ -79,18 +79,6 @@ parameters:
 			path: app/Filament/Auth/ExistingTotpAuthentication.php
 
 		-
-			message: '#^Offset ''allow_registration'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Filament/Pages/Auth/Register.php
-
-		-
-			message: '#^Result of \|\| is always true\.$#'
-			identifier: booleanOr.alwaysTrue
-			count: 1
-			path: app/Filament/Pages/Auth/Register.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isActive\(\)\.$#'
 			identifier: method.notFound
 			count: 1
