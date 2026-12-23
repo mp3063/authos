@@ -85,7 +85,7 @@ class OrganizationResource extends Resource
                             'session_timeout' => 3600,
                             'max_login_attempts' => 5,
                             'lockout_duration' => 900,
-                        ])->rule(fn (KeyValue $component): Closure => fn (string $attribute, mixed $value, Closure $fail) => self::validateSessionTimeout($component->getState(), $fail))
+                        ])->rule(fn (): Closure => self::validateSessionTimeout(...))
                             ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds.'),
                     ]),
                 ]),
@@ -93,9 +93,9 @@ class OrganizationResource extends Resource
         ]);
     }
 
-    private static function validateSessionTimeout(mixed $settings, Closure $fail): void
+    private static function validateSessionTimeout(string $attribute, mixed $settings, Closure $fail): void
     {
-        $timeout = $settings['session_timeout'] ?? null;
+        $timeout = collect($settings)->where('key', 'session_timeout')->last()['value'] ?? $settings['session_timeout'] ?? null;
 
         if ($timeout !== null && filter_var($timeout, FILTER_VALIDATE_INT, ['options' => ['min_range' => Organization::MIN_SESSION_TIMEOUT, 'max_range' => Organization::MAX_SESSION_TIMEOUT]]) === false) {
             $fail('The session timeout must be between '.Organization::MIN_SESSION_TIMEOUT.' and '.Organization::MAX_SESSION_TIMEOUT.' seconds.');

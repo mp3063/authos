@@ -4,6 +4,7 @@ namespace Tests\Integration\Organizations;
 
 use App\Filament\Resources\OrganizationResource\Pages\EditOrganization;
 use App\Models\Organization;
+use App\Services\OrganizationReportingService;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
@@ -56,11 +57,13 @@ class SessionTimeoutSettingTest extends IntegrationTestCase
         $this->actingAs($this->createSuperAdmin(), 'web');
         $organization = Organization::factory()->create(['settings' => ['require_mfa' => false]]);
 
-        $form = Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
-            ->set('data.settings', [['key' => 'session_timeout', 'value' => $value]])
-            ->call('save');
+        foreach ([['session_timeout' => $value], [['key' => 'require_mfa', 'value' => false], ['key' => 'session_timeout', 'value' => $value]]] as $state) {
+            $form = Livewire::test(EditOrganization::class, ['record' => $organization->getRouteKey()])
+                ->set('data.settings', $state)
+                ->call('save');
 
-        $accepted ? $form->assertHasNoFormErrors() : $form->assertHasFormErrors(['settings']);
+            $accepted ? $form->assertHasNoFormErrors() : $form->assertHasFormErrors(['settings']);
+        }
         $this->assertSame($accepted ? 1800 : null, $organization->fresh()->sessionTimeout());
     }
 
@@ -76,6 +79,18 @@ class SessionTimeoutSettingTest extends IntegrationTestCase
     public function a_stored_value_is_read_as_seconds(mixed $stored, ?int $seconds): void
     {
         $this->assertSame($seconds, (new Organization(['settings' => ['session_timeout' => $stored]]))->sessionTimeout());
+    }
+
+    #[Test]
+    #[TestWith([3600, true])]
+    #[TestWith([0, false])]
+    public function the_security_audit_names_a_timeout_only_when_there_is_one(int $stored, bool $configured): void
+    {
+        $organization = Organization::factory()->create(['settings' => ['session_timeout' => $stored]]);
+
+        $report = json_encode(app(OrganizationReportingService::class)->generateSecurityAuditReport($organization->id));
+
+        $this->assertStringContainsString('"session_timeout_configured":'.json_encode($configured), $report);
     }
 
     #[Test]

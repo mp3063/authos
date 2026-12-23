@@ -31,7 +31,7 @@ class EndStaleWebSessions
             Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-        } elseif (! $this->onlyPolls($request)) {
+        } elseif (! $this->onlyPolls($request) || ! $request->session()->has(WebSignIn::LAST_ACTIVITY_KEY)) {
             $request->session()->put(WebSignIn::LAST_ACTIVITY_KEY, now()->timestamp);
         }
 
@@ -54,11 +54,13 @@ class EndStaleWebSessions
 
     private function onlyPolls(Request $request): bool
     {
-        $components = $request->hasHeader('X-Livewire') ? $request->input('components') : null;
+        if (! $request->hasHeader('X-Livewire') || collect($request->input('components.*.updates'))->contains(fn (mixed $updates): bool => $updates !== [])) {
+            return false;
+        }
 
-        return is_array($components) && $components !== [] && array_all($components, fn (mixed $component): bool => is_array($component)
-            && ($component['updates'] ?? null) === []
-            && is_array($component['calls'] ?? null) && $component['calls'] !== []
-            && array_all($component['calls'], fn (mixed $call): bool => data_get($call, 'metadata.type') === 'poll'));
+        [$polls, $others] = collect($request->input('components.*.calls'))->flatten(1)->partition(fn (mixed $call): bool => data_get($call, 'metadata.type') === 'poll');
+
+        // Livewire adds a $commit for every child with bindings to the poll of its parent.
+        return $polls->isNotEmpty() && $others->every(fn (mixed $call): bool => data_get($call, 'method') === '$commit' && data_get($call, 'metadata.type') === null);
     }
 }

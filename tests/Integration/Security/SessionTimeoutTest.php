@@ -2,7 +2,11 @@
 
 namespace Tests\Integration\Security;
 
+use App\Http\Middleware\EndStaleWebSessions;
 use App\Models\User;
+use App\Services\Auth\WebSignIn;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
@@ -15,6 +19,8 @@ use Tests\Integration\IntegrationTestCase;
 class SessionTimeoutTest extends IntegrationTestCase
 {
     private const array POLL = ['method' => '$refresh', 'params' => [], 'metadata' => ['type' => 'poll']];
+
+    private const array CHILD_COMMIT = ['method' => '$commit', 'params' => [], 'metadata' => []];
 
     private const array CLICK = ['method' => '$refresh', 'params' => [], 'metadata' => []];
 
@@ -69,16 +75,51 @@ class SessionTimeoutTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function an_open_dashboard_that_only_polls_times_out(): void
+    #[TestWith([[self::POLL]])]
+    #[TestWith([[self::POLL, self::CHILD_COMMIT]])]
+    public function an_open_dashboard_that_only_polls_times_out(array $calls): void
     {
         $this->signedInOwner(600);
         $snapshot = $this->snapshot();
 
         $this->travel(6)->minutes();
-        $this->livewire($snapshot, [self::POLL])->assertOk();
+        $this->livewire($snapshot, $calls)->assertOk();
         $this->travel(6)->minutes();
 
         $this->visit('/admin')->assertRedirect('/admin/login');
+    }
+
+    #[Test]
+    public function a_session_from_before_this_check_times_out_while_it_polls(): void
+    {
+        $this->signedInOwner(600);
+        $snapshot = $this->snapshot();
+        session()->forget(WebSignIn::LAST_ACTIVITY_KEY);
+
+        $this->livewire($snapshot, [self::POLL])->assertOk();
+        $this->travel(11)->minutes();
+
+        $this->visit('/admin')->assertRedirect('/admin/login');
+    }
+
+    #[Test]
+    public function the_panel_checks_the_csrf_token_before_it_ends_the_session(): void
+    {
+        $order = array_flip(Filament::getPanel('admin')->getMiddleware());
+
+        $this->assertLessThan($order[EndStaleWebSessions::class], $order[PreventRequestForgery::class]);
+    }
+
+    #[Test]
+    public function a_user_without_an_organization_has_no_timeout(): void
+    {
+        $admin = $this->createSuperAdmin(['password' => Hash::make('password123')]);
+        $admin->update(['organization_id' => null]);
+        $this->signIn($admin->fresh());
+
+        $this->travel(110)->minutes();
+
+        $this->visit('/admin')->assertOk();
     }
 
     #[Test]
@@ -95,6 +136,7 @@ class SessionTimeoutTest extends IntegrationTestCase
 
     #[Test]
     #[TestWith([[self::CLICK]])]
+    #[TestWith([[self::CHILD_COMMIT]])]
     #[TestWith([[self::POLL, self::CLICK]])]
     #[TestWith([[]])]
     public function work_on_a_panel_page_keeps_the_session(array $calls): void
