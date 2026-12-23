@@ -60,7 +60,7 @@ class SessionTimeoutSettingTest extends IntegrationTestCase
     }
 
     #[Test]
-    #[TestWith([['password_expiry_days' => 30], 200])]
+    #[TestWith([['mfa_grace_period' => 30], 200])]
     #[TestWith([['require_mfa' => null], 422])]
     #[TestWith([['mfa_methods' => null], 422])]
     public function other_settings_leave_the_timeout_alone_and_do_not_take_null(array $settings, int $status): void

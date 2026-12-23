@@ -78,12 +78,6 @@ class OrganizationCrudController extends BaseController
                 Rule::unique('organizations', 'slug')->whereNull('deleted_at'),
             ],
             'settings' => ['sometimes', 'array'],
-            'settings.password_policy' => ['sometimes', 'array'],
-            'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
-            'settings.password_policy.require_uppercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_lowercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_numbers' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_symbols' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
@@ -219,15 +213,15 @@ class OrganizationCrudController extends BaseController
         $currentSettings = $organization->settings ?? [];
 
         // Extract settings from request - support both wrapped ('settings' key) and unwrapped formats
-        $inputData = $request->has('settings') ? $request->input('settings') : $request->except(['_token', '_method']);
+        $inputData = $request->has('settings') ? $request->validated('settings', []) : $request->validated();
 
         // Deep merge all settings fields
         $newSettings = $currentSettings;
 
         // Top-level settings
         $topLevelFields = [
-            'require_mfa', 'allow_registration', 'allowed_ip_ranges', 'password_expiry_days',
-            'enforce_2fa_for_admins', 'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
+            'require_mfa', 'allow_registration', 'allowed_ip_ranges', 'enforce_2fa_for_admins',
+            'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
         ];
 
         foreach ($topLevelFields as $field) {

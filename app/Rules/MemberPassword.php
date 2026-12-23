@@ -4,6 +4,8 @@ namespace App\Rules;
 
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Support\Fluent;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class MemberPassword
@@ -29,6 +31,23 @@ class MemberPassword
         $max = self::maxLength($owner);
 
         return ['min:'.self::minLength($owner), ...($max === null ? [] : ["max:{$max}"])];
+    }
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function policyRules(string $key): array
+    {
+        return [
+            $key => ['sometimes', 'array'],
+            "{$key}.min_length" => ['sometimes', 'integer', 'min:6', 'max:'.self::LONGEST_MIN_LENGTH],
+            "{$key}.max_length" => ['sometimes', 'integer', 'min:8', 'max:256', Rule::when(fn (Fluent $input): bool => data_get($input, "{$key}.min_length") !== null, "gte:{$key}.min_length")],
+            "{$key}.require_uppercase" => ['sometimes', 'boolean'],
+            "{$key}.require_lowercase" => ['sometimes', 'boolean'],
+            "{$key}.require_numbers" => ['sometimes', 'boolean'],
+            "{$key}.require_symbols" => ['sometimes', 'boolean'],
+            "{$key}.prevent_common_passwords" => ['sometimes', 'boolean'],
+        ];
     }
 
     public static function minLength(User|Organization|null $owner): int

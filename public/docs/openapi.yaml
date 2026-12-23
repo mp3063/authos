@@ -2045,7 +2045,7 @@ paths:
                 password:
                   type: string
                   minLength: 8
-                  description: 'Requires password_confirmation'
+                  description: 'Requires password_confirmation; must satisfy the password policy'
                   example: StrongP@ss123
                 password_confirmation:
                   type: string
@@ -5982,11 +5982,19 @@ paths:
                           description: 'Must match /^#[0-9A-Fa-f]{6}$/'
                     password_policy:
                       type: object
+                      description: 'Applies when a member sets a password, on top of the standard rule of 8 characters, upper and lower case, a number, a symbol and no known breach. A policy can raise the length or cap it; it cannot switch a part of the standard rule off.'
                       properties:
+                        max_length:
+                          type: integer
+                          minimum: 8
+                          maximum: 256
+                          description: 'At least min_length'
                         min_length:
                           type: integer
                           minimum: 6
                           maximum: 128
+                        prevent_common_passwords:
+                          type: boolean
                         require_lowercase:
                           type: boolean
                         require_numbers:
@@ -6076,12 +6084,29 @@ paths:
                     allowed_ip_ranges:
                       type: array
                       items: {}
-                    enforce_password_policy:
-                      type: boolean
-                    password_min_length:
-                      type: integer
-                      minimum: 8
-                      maximum: 128
+                    password_policy:
+                      type: object
+                      description: 'Applies when a member sets a password, on top of the standard rule of 8 characters, upper and lower case, a number, a symbol and no known breach. A policy can raise the length or cap it; it cannot switch a part of the standard rule off.'
+                      properties:
+                        max_length:
+                          type: integer
+                          minimum: 8
+                          maximum: 256
+                          description: 'At least min_length'
+                        min_length:
+                          type: integer
+                          minimum: 6
+                          maximum: 128
+                        prevent_common_passwords:
+                          type: boolean
+                        require_lowercase:
+                          type: boolean
+                        require_numbers:
+                          type: boolean
+                        require_symbols:
+                          type: boolean
+                        require_uppercase:
+                          type: boolean
                     require_mfa:
                       type: boolean
                     session_timeout:
@@ -8924,36 +8949,21 @@ paths:
                       type: integer
                       minimum: 300
                       maximum: 86400
-                password_expiry_days:
-                  type: integer
-                  minimum: 0
-                  maximum: 365
                 password_policy:
                   type: object
+                  description: 'Applies when a member sets a password, on top of the standard rule of 8 characters, upper and lower case, a number, a symbol and no known breach. A policy can raise the length or cap it; it cannot switch a part of the standard rule off.'
                   properties:
-                    expiry_days:
-                      type: integer
-                      minimum: 0
-                      maximum: 365
-                    expiry_warning_days:
-                      type: integer
-                      minimum: 0
-                      maximum: 90
                     max_length:
                       type: integer
                       minimum: 8
                       maximum: 256
-                      description: 'Gte:password_policy.min_length'
+                      description: 'At least min_length'
                     min_length:
                       type: integer
                       minimum: 6
                       maximum: 128
                     prevent_common_passwords:
                       type: boolean
-                    prevent_reuse:
-                      type: integer
-                      minimum: 0
-                      maximum: 24
                     require_lowercase:
                       type: boolean
                     require_numbers:
@@ -9047,36 +9057,21 @@ paths:
                           type: integer
                           minimum: 300
                           maximum: 86400
-                    password_expiry_days:
-                      type: integer
-                      minimum: 0
-                      maximum: 365
                     password_policy:
                       type: object
+                      description: 'Applies when a member sets a password, on top of the standard rule of 8 characters, upper and lower case, a number, a symbol and no known breach. A policy can raise the length or cap it; it cannot switch a part of the standard rule off.'
                       properties:
-                        expiry_days:
-                          type: integer
-                          minimum: 0
-                          maximum: 365
-                        expiry_warning_days:
-                          type: integer
-                          minimum: 0
-                          maximum: 90
                         max_length:
                           type: integer
                           minimum: 8
                           maximum: 256
-                          description: 'Gte:settings.password_policy.min_length'
+                          description: 'At least min_length'
                         min_length:
                           type: integer
                           minimum: 6
                           maximum: 128
                         prevent_common_passwords:
                           type: boolean
-                        prevent_reuse:
-                          type: integer
-                          minimum: 0
-                          maximum: 24
                         require_lowercase:
                           type: boolean
                         require_numbers:

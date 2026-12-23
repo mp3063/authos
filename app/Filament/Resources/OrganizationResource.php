@@ -75,19 +75,11 @@ class OrganizationResource extends Resource
 
                     Section::make('Security Settings')->schema([
                         KeyValue::make('settings')->keyLabel('Setting')->valueLabel('Value')->default([
-                            'require_mfa' => false,
-                            'password_policy' => [
-                                'min_length' => 8,
-                                'require_uppercase' => true,
-                                'require_lowercase' => true,
-                                'require_numbers' => true,
-                                'require_special_chars' => false,
-                            ],
-                            'session_timeout' => 3600,
+                            ...Organization::DEFAULT_SETTINGS,
                             'max_login_attempts' => 5,
                             'lockout_duration' => 900,
                         ])->rule(fn (): Closure => self::validateSessionTimeout(...))
-                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds; remove its row to switch it off.'),
+                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds; remove its row to switch it off. The password policy can only be stricter than the standard rule: 8 characters, upper and lower case, a number and a symbol.'),
                     ]),
                 ]),
             ])->columnSpanFull(),

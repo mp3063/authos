@@ -50,7 +50,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
             'settings' => [
                 'require_mfa' => true,
                 'allowed_ip_ranges' => ['192.168.1.0/24', '10.0.0.0/8'],
-                'password_expiry_days' => 90,
                 'enforce_2fa_for_admins' => true,
             ],
         ];
@@ -74,7 +73,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $this->organization->refresh();
         $this->assertTrue($this->organization->settings['require_mfa']);
         $this->assertTrue($this->organization->settings['enforce_2fa_for_admins']);
-        $this->assertEquals(90, $this->organization->settings['password_expiry_days']);
         $this->assertIsArray($this->organization->settings['allowed_ip_ranges']);
     }
 
@@ -405,6 +403,21 @@ class OrganizationSettingsTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function password_rules_that_nothing_applies_are_not_stored(bool $nested): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => ['min_length' => 10, 'require_symbols' => true]]]);
+        $body = ['password_expiry_days' => 90, 'password_policy' => ['max_length' => 64, 'prevent_reuse' => 5, 'expiry_days' => 90, 'expiry_warning_days' => 7, 'unknown' => 1]];
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => $body] : $body)
+            ->assertOk();
+
+        $this->assertEquals(['password_policy' => ['min_length' => 10, 'require_symbols' => true, 'max_length' => 64]], $this->organization->fresh()->settings);
+    }
+
+    #[Test]
     public function test_password_policy_settings(): void
     {
         // ARRANGE: Prepare comprehensive password policy
@@ -417,9 +430,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
                     'require_lowercase' => true,
                     'require_numbers' => true,
                     'require_symbols' => true,
-                    'prevent_reuse' => 5, // Last 5 passwords
-                    'expiry_days' => 90,
-                    'expiry_warning_days' => 7,
                     'prevent_common_passwords' => true,
                 ],
             ],
@@ -441,8 +451,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $this->assertTrue($policy['require_lowercase']);
         $this->assertTrue($policy['require_numbers']);
         $this->assertTrue($policy['require_symbols']);
-        $this->assertEquals(5, $policy['prevent_reuse']);
-        $this->assertEquals(90, $policy['expiry_days']);
         $this->assertTrue($policy['prevent_common_passwords']);
     }
 

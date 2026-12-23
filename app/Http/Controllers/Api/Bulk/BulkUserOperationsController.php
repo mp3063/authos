@@ -10,6 +10,7 @@ use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\MemberPassword;
 use App\Services\BulkOperationService;
 use App\Services\UserRoleService;
 use Exception;
@@ -311,15 +312,14 @@ class BulkUserOperationsController extends BaseController
             ], 403);
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'organization_ids' => 'required|array|min:1',
             'organization_ids.*' => 'required|exists:organizations,id',
             'settings' => 'required|array',
             'settings.require_mfa' => 'sometimes|boolean',
             'settings.session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
             'settings.allowed_ip_ranges' => 'sometimes|array',
-            'settings.enforce_password_policy' => 'sometimes|boolean',
-            'settings.password_min_length' => 'sometimes|integer|min:8|max:128',
+            ...MemberPassword::policyRules('settings.password_policy'),
         ]);
 
         $organizationIds = $request->input('organization_ids');
@@ -333,6 +333,10 @@ class BulkUserOperationsController extends BaseController
                 // Merge new settings with existing ones
                 $currentSettings = $organization->settings ?? [];
                 $newSettings = array_merge($currentSettings, $settings);
+
+                if (isset($settings['password_policy'])) {
+                    $newSettings['password_policy'] = array_merge((array) data_get($currentSettings, 'password_policy', []), $validated['settings']['password_policy'] ?? []);
+                }
 
                 $organization->update([
                     'settings' => $newSettings,
