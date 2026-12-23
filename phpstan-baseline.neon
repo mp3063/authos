@@ -2353,12 +2353,6 @@ parameters:
 			path: app/Repositories/OrganizationRepository.php
 
 		-
-			message: '#^Property App\\Models\\Organization\:\:\$settings \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Repositories/OrganizationRepository.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$count\.$#'
 			identifier: property.notFound
 			count: 1

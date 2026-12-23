@@ -5,11 +5,14 @@ namespace App\Filament\Pages\Auth;
 use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
 use App\Models\Organization;
 use App\Models\User;
+use App\Models\UserConsent;
 use App\Rules\MemberPassword;
+use App\Services\Compliance\ConsentTrackingService;
 use App\Services\DefaultRoleAssigner;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
@@ -34,6 +37,7 @@ class Register extends BaseRegister
                 $this->getEmailFormComponent(),
                 $this->getPasswordFormComponent(),
                 $this->getPasswordConfirmationFormComponent(),
+                $this->getTermsFormComponent(),
             ]);
     }
 
@@ -55,6 +59,15 @@ class Register extends BaseRegister
             ->placeholder('Select an organization')
             ->required()
             ->helperText('Choose the organization you want to join.');
+    }
+
+    protected function getTermsFormComponent(): Checkbox
+    {
+        return Checkbox::make('terms_accepted')
+            ->label('I accept the terms of service')
+            ->accepted()
+            ->validationMessages(['accepted' => 'Accept the terms of service to create an account.'])
+            ->dehydrated(false);
     }
 
     #[Exposed]
@@ -88,6 +101,7 @@ class Register extends BaseRegister
         $user = $this->form->getRecord();
 
         if ($user instanceof User) {
+            app(ConsentTrackingService::class)->recordConsent($user, UserConsent::TYPE_TERMS, (string) config('compliance.terms_version', 'v1.0'));
             app(DefaultRoleAssigner::class)->assign($user);
         }
     }

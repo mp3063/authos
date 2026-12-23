@@ -46,11 +46,6 @@ interface OrganizationRepositoryInterface extends BaseRepositoryInterface
     public function getSettings(Organization $organization): array;
 
     /**
-     * Update organization settings
-     */
-    public function updateSettings(Organization $organization, array $settings): Organization;
-
-    /**
      * Check if slug is available
      */
     public function isSlugAvailable(string $slug, ?int $excludeId = null): bool;
