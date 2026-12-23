@@ -4,6 +4,7 @@ namespace Tests\Integration\SSO;
 
 use App\Models\SSOConfiguration;
 use App\Models\User;
+use App\Services\SSO\SsoAccessPolicy;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -75,7 +76,7 @@ class SsoAuthorizationTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_configuration_without_allowed_domains_is_refused_by_name(): void
+    public function a_configuration_without_allowed_domains_takes_only_the_registered_redirect_uris(): void
     {
         $owner = $this->createApiOrganizationOwner();
         $application = $this->createOAuthApplication(['organization_id' => $owner->organization_id]);
@@ -86,8 +87,13 @@ class SsoAuthorizationTest extends IntegrationTestCase
                 'logout_url' => 'https://app.example.com/logout',
                 'callback_url' => self::CALLBACK_URL,
             ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('allowed_domains');
+            ->assertCreated()
+            ->assertJsonPath('allowed_domains', []);
+
+        $policy = app(SsoAccessPolicy::class);
+        $config = $application->fresh()->ssoConfiguration;
+        $this->assertTrue($policy->isValidRedirectUri($application->redirect_uris[0], $config));
+        $this->assertFalse($policy->isValidRedirectUri('https://elsewhere.example.com/callback', $config));
     }
 
     #[Test]

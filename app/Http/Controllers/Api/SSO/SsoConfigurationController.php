@@ -83,13 +83,13 @@ class SsoConfigurationController extends Controller
             ],
             'logout_url' => 'required|url',
             'callback_url' => 'required|url',
-            'allowed_domains' => 'required|array',
+            'allowed_domains' => 'sometimes|array',
             'session_lifetime' => 'sometimes|integer|min:300',
             'settings' => 'sometimes|array',
         ]);
 
         try {
-            $ssoConfig = SSOConfiguration::create($validated);
+            $ssoConfig = SSOConfiguration::create(['allowed_domains' => [], ...$validated]);
 
             return response()->json([
                 'id' => $ssoConfig->id,

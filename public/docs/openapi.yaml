@@ -10254,6 +10254,7 @@ paths:
               properties:
                 allowed_domains:
                   type: array
+                  description: 'Hosts a redirect may go to. Empty or missing: only the registered redirect URIs of the application'
                   items: {}
                 application_id:
                   type: integer
@@ -10271,7 +10272,6 @@ paths:
                   type: array
                   items: {}
               required:
-                - allowed_domains
                 - application_id
                 - callback_url
                 - logout_url
