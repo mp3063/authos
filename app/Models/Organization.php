@@ -5,12 +5,14 @@ namespace App\Models;
 use App\Models\Concerns\HasComplianceRecords;
 use App\Models\Concerns\HasEnterpriseIntegrations;
 use App\Models\Concerns\ManagesOrganizationRoles;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class Organization extends Model
 {
@@ -53,6 +55,19 @@ class Organization extends Model
             'settings' => 'array',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * @param  Closure(array<string, mixed>): array<string, mixed>  $change
+     * @param  array<string, mixed>  $attributes
+     */
+    public function changeSettings(Closure $change, array $attributes = []): void
+    {
+        // Not a transaction: the observer drops caches and sends events, which must not run before a commit.
+        Cache::lock("organization-settings:{$this->getKey()}", 10)->block(10, function () use ($change, $attributes): void {
+            $this->refresh();
+            $this->update([...$attributes, 'settings' => $change((array) $this->settings)]);
+        });
     }
 
     public function requiresMfa(): bool

@@ -71,11 +71,10 @@ class EnforceRetentionPolicy extends Command
 
                     // Persist last_pruned_at into the org settings so the next
                     // compliance report can show when retention was last enforced.
-                    $newSettings = (array) $organization->settings;
-                    $newSettings['security'] = array_merge($settings, [
+                    $organization->changeSettings(fn (array $stored): array => [...$stored, 'security' => [
+                        ...(array) ($stored['security'] ?? []),
                         'last_pruned_at' => CarbonImmutable::now()->toIso8601String(),
-                    ]);
-                    $organization->forceFill(['settings' => $newSettings])->save();
+                    ]]);
                 }
 
                 $orgsProcessed++;

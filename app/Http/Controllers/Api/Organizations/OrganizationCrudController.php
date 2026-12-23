@@ -197,44 +197,16 @@ class OrganizationCrudController extends BaseController
     {
         $organization = $this->findOrganizationWithOrgScope($id, 'update');
 
-        $currentSettings = $organization->settings ?? [];
-
         // Extract settings from request - support both wrapped ('settings' key) and unwrapped formats
         $inputData = $request->has('settings') ? $request->validated('settings', []) : $request->validated();
+        $policyKey = $request->has('settings') ? 'settings.password_policy' : 'password_policy';
 
-        // Deep merge all settings fields
-        $newSettings = $currentSettings;
-
-        foreach (self::TOP_LEVEL_SETTINGS as $field) {
-            if (isset($inputData[$field])) {
-                $newSettings[$field] = $inputData[$field];
-            }
-        }
-
-        if (array_key_exists('session_timeout', $inputData)) {
-            $newSettings['session_timeout'] = $inputData['session_timeout'];
-        }
-
-        foreach (self::NESTED_SETTINGS as $field) {
-            if (isset($inputData[$field])) {
-                $newSettings[$field] = array_merge(
-                    (array) data_get($currentSettings, $field, []),
-                    $inputData[$field]
-                );
-            }
-        }
-
-        if (isset($inputData['password_policy'])) {
-            $key = $request->has('settings') ? 'settings.password_policy' : 'password_policy';
-            $newSettings['password_policy'] = MemberPassword::mergePolicy($organization, $inputData['password_policy'], $key);
-        }
-
-        $organization->update(['settings' => $newSettings]);
+        $organization->changeSettings(fn (array $stored): array => $this->mergeSettings($organization, $stored, $inputData, $policyKey));
 
         return response()->json([
             'message' => 'Settings updated successfully',
             'data' => [
-                'settings' => $newSettings,
+                'settings' => $organization->settings,
             ],
         ]);
     }
@@ -246,20 +218,49 @@ class OrganizationCrudController extends BaseController
     {
         $organization = $this->findOrganizationWithOrgScope($id, 'update');
 
-        $currentSettings = (array) $organization->settings;
-        $defaultSettings = [
-            ...Arr::except($currentSettings, [...self::TOP_LEVEL_SETTINGS, 'session_timeout', 'password_policy', ...self::NESTED_SETTINGS]),
+        $organization->changeSettings(fn (array $stored): array => [
+            ...Arr::except($stored, [...self::TOP_LEVEL_SETTINGS, 'session_timeout', 'password_policy', ...self::NESTED_SETTINGS]),
             ...Organization::DEFAULT_SETTINGS,
-            'allow_registration' => data_get($currentSettings, 'allow_registration') ?? true,
-        ];
-
-        $organization->update(['settings' => $defaultSettings]);
+            'allow_registration' => $stored['allow_registration'] ?? true,
+        ]);
 
         return response()->json([
             'message' => 'Settings reset to defaults successfully',
             'data' => [
-                'settings' => $defaultSettings,
+                'settings' => $organization->settings,
             ],
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $stored
+     * @param  array<string, mixed>  $sent
+     * @return array<string, mixed>
+     */
+    private function mergeSettings(Organization $organization, array $stored, array $sent, string $policyKey): array
+    {
+        $settings = $stored;
+
+        foreach (self::TOP_LEVEL_SETTINGS as $field) {
+            if (isset($sent[$field])) {
+                $settings[$field] = $sent[$field];
+            }
+        }
+
+        if (array_key_exists('session_timeout', $sent)) {
+            $settings['session_timeout'] = $sent['session_timeout'];
+        }
+
+        foreach (self::NESTED_SETTINGS as $field) {
+            if (isset($sent[$field])) {
+                $settings[$field] = array_merge((array) ($stored[$field] ?? []), $sent[$field]);
+            }
+        }
+
+        if (isset($sent['password_policy'])) {
+            $settings['password_policy'] = MemberPassword::mergePolicy($organization, $sent['password_policy'], $policyKey);
+        }
+
+        return $settings;
     }
 }

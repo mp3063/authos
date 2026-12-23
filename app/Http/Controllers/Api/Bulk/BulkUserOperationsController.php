@@ -328,17 +328,14 @@ class BulkUserOperationsController extends BaseController
         unset($settings['password_policy']);
 
         $organizations = Organization::whereIn('id', $organizationIds)->get();
-        $policies = $policy === null ? [] : $organizations->mapWithKeys(fn (Organization $organization): array => [
-            $organization->id => ['password_policy' => MemberPassword::mergePolicy($organization, $policy, 'settings.password_policy')],
-        ])->all();
+        $mergedPolicy = fn (Organization $organization): array => $policy === null ? [] : ['password_policy' => MemberPassword::mergePolicy($organization, $policy, 'settings.password_policy')];
+        $organizations->each($mergedPolicy);
 
         try {
             $updatedCount = 0;
 
             foreach ($organizations as $organization) {
-                $organization->update([
-                    'settings' => array_merge($organization->settings ?? [], $settings, $policies[$organization->id] ?? []),
-                ]);
+                $organization->changeSettings(fn (array $stored): array => [...$stored, ...$settings, ...$mergedPolicy($organization)]);
                 $updatedCount++;
             }
 
