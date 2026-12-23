@@ -442,7 +442,7 @@ class SocialAuthService
     private function assignDefaultRole(User $user, ?Organization $organization): void
     {
         try {
-            app(UserRoleService::class)->assignDefaultRole($user);
+            app(DefaultRoleAssigner::class)->assign($user);
         } catch (Exception $e) {
             Log::warning('Failed to assign default role to social user', [
                 'user_id' => $user->id,

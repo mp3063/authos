@@ -6,7 +6,7 @@ use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
 use App\Models\Organization;
 use App\Models\User;
 use App\Rules\MemberPassword;
-use App\Services\UserRoleService;
+use App\Services\DefaultRoleAssigner;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
@@ -88,7 +88,7 @@ class Register extends BaseRegister
         $user = $this->form->getRecord();
 
         if ($user instanceof User) {
-            app(UserRoleService::class)->assignDefaultRole($user);
+            app(DefaultRoleAssigner::class)->assign($user);
         }
     }
 
