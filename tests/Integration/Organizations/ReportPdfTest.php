@@ -192,8 +192,9 @@ class ReportPdfTest extends IntegrationTestCase
         $url = "/api/v1/organizations/{$this->owner->organization_id}/reports";
 
         $this->getJson("{$url}/security-audit")->assertOk()->assertJsonPath('data.period', '90days');
-        $this->getJson("{$url}/user-activity")->assertOk()->assertJsonPath('data.period', '30days');
-        $this->getJson("{$url}/user-activity?start_date=2026-01-01&end_date=2026-01-11")->assertOk()->assertJsonPath('data.period', '10days');
+        $this->getJson("{$url}/user-activity")->assertOk()->assertJsonPath('data.period', '31days');
+        $this->getJson("{$url}/user-activity?start_date=2026-01-01&end_date=2026-01-11")->assertOk()->assertJsonPath('data.period', '11days');
+        $this->getJson("{$url}/user-activity?start_date=2026-01-01&end_date=2026-01-01")->assertOk()->assertJsonPath('data.period', '1days');
         $this->getJson("{$url}/application-usage")->assertOk()->assertJsonPath('data.period', '30days');
     }
 
