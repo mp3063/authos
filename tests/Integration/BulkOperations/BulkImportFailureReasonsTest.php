@@ -90,6 +90,24 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_row_with_shifted_columns_keeps_nothing_but_a_valid_email(): void
+    {
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', implode("\n", [
+            'email,name,password,role',
+            'ann@example.com,Doe, Ann,Shifted-Secret,User',
+            'Doe, Bob,bob@example.com,Shifted-Secret,User',
+        ]));
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $job->refresh();
+        $this->assertSame([['email' => 'ann@example.com'], []], array_column($job->errors, 'data'));
+        $this->assertStringNotContainsString('Shifted-Secret', (string) json_encode($job->getAttributes()));
+        $this->assertStringNotContainsString('Shifted-Secret', (string) Storage::get($job->error_file_path));
+    }
+
+    #[Test]
     public function the_random_password_is_hashed_once_for_the_whole_import(): void
     {
         $this->import(['first@example.com', 'second@example.com', 'third@example.com']);

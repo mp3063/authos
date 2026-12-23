@@ -6639,7 +6639,7 @@
         },
         {
             "key": "sessionId",
-            "value": "",
+            "value": "not-set",
             "type": "string"
         },
         {
@@ -6674,7 +6674,7 @@
         },
         {
             "key": "tokenId",
-            "value": "",
+            "value": "not-set",
             "type": "string"
         },
         {

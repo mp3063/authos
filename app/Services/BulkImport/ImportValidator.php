@@ -63,7 +63,8 @@ class ImportValidator
 
         if (isset($record[FileParserInterface::EXTRA_COLUMNS])) {
             $errors = ['The row has more columns than the header'];
-            unset($record[FileParserInterface::EXTRA_COLUMNS]);
+            // The cells are shifted: a password can sit in any column.
+            $record = array_filter(['email' => filter_var($record['email'] ?? null, FILTER_VALIDATE_EMAIL)]);
         }
 
         if (empty($errors)) {

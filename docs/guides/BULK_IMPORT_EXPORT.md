@@ -326,7 +326,7 @@ row,email,name,errors
 
 ### Processing Time
 
-An import job is stopped after 10 minutes and tried again, up to three times. A new attempt reports the users created before as "Email already exists in the system". Split very large files, and check the first part before you send the rest.
+An import job is stopped after 10 minutes and tried again, three attempts in total. A new attempt reports the users created before as "Email already exists in the system", and with `skip_invalid=0` it fails because of them. Split very large files, and check the first part before you send the rest.
 
 ## Security Features
 
