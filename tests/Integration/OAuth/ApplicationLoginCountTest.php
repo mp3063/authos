@@ -51,6 +51,7 @@ class ApplicationLoginCountTest extends IntegrationTestCase
         $this->assertLogins(1, '2026-12-01 08:30:00');
 
         $this->travelTo('2026-12-02 09:00:00');
+        session()->flush();
         $this->signIn();
         $this->assertLogins(2, '2026-12-02 09:00:00');
 

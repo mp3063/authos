@@ -179,6 +179,7 @@ GET https://auth.example.com/oauth/logout
 - A hint that is not signed by AuthOS, has another issuer, or names a different `client_id` is answered with `400 invalid_request`.
 - `POST` with the same form fields also works. A cross-site POST arrives without the AuthOS session cookie, so it is answered with `303 See Other` to the `GET` form with the same parameters, which the browser then sends with the cookie.
 - This ends the AuthOS web session only. Revoking tokens already issued to your app, and ending your own app's session, are up to you.
+- The web session also ends by itself: after `SESSION_LIFETIME` minutes without a request, or sooner when the user's organization sets `session_timeout` (seconds, 300 to 86400). The next authorize request then asks the user to sign in, or answers `login_required` with `prompt=none`. Tokens already issued to your app stay valid.
 
 ## 7. Troubleshooting
 

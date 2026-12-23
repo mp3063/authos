@@ -20,6 +20,8 @@ class WebSignIn
 
     public const string SESSION_VERSION_KEY = 'auth.session_version';
 
+    public const string LAST_ACTIVITY_KEY = 'auth.last_activity_at';
+
     public const int MFA_SETUP_MINUTES = 10;
 
     /**

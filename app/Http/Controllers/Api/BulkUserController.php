@@ -12,7 +12,6 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BulkUserController extends BaseController
@@ -191,14 +190,14 @@ class BulkUserController extends BaseController
             }
         }
 
-        if (! Storage::exists($job->error_file_path)) {
+        if (! $job->fileDisk()->exists($job->error_file_path)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Error file not found',
             ], 404);
         }
 
-        return Storage::download($job->error_file_path, "errors_job_{$job->id}.csv");
+        return $job->fileDisk()->download($job->error_file_path, "errors_job_{$job->id}.csv");
     }
 
     /**
@@ -224,7 +223,7 @@ class BulkUserController extends BaseController
             ], 400);
         }
 
-        if (! $job->file_path || ! Storage::exists($job->file_path)) {
+        if (! $job->file_path || ! $job->fileDisk()->exists($job->file_path)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Export file not found',
@@ -233,7 +232,7 @@ class BulkUserController extends BaseController
 
         $filename = 'users_export_'.now()->format('Y-m-d_His').".{$job->file_format}";
 
-        return Storage::download($job->file_path, $filename);
+        return $job->fileDisk()->download($job->file_path, $filename);
     }
 
     /**

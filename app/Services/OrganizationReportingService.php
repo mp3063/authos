@@ -294,7 +294,7 @@ class OrganizationReportingService
         $securityCompliance = [
             'mfa_required' => $orgSettings['require_mfa'] ?? false,
             'password_policy_enforced' => isset($orgSettings['password_policy']),
-            'session_timeout_configured' => isset($orgSettings['session_timeout']),
+            'session_timeout_configured' => $organization->sessionTimeout() !== null,
             'allowed_domains_configured' => ! empty($orgSettings['allowed_domains'] ?? []),
         ];
 

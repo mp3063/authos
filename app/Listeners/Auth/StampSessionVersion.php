@@ -12,7 +12,10 @@ class StampSessionVersion
     public function handle(Login $event): void
     {
         if ($event->guard === 'web' && $event->user instanceof User) {
-            Session::put(WebSignIn::SESSION_VERSION_KEY, (int) $event->user->session_version);
+            Session::put([
+                WebSignIn::SESSION_VERSION_KEY => (int) $event->user->session_version,
+                WebSignIn::LAST_ACTIVITY_KEY => now()->timestamp,
+            ]);
         }
     }
 }

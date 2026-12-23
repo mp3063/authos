@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Organization;
 
+use App\Models\Organization;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateOrganizationSettingsRequest extends FormRequest
@@ -42,13 +43,13 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'mfa_methods' => ['sometimes', 'array'],
 
             // Session settings (nested)
-            'settings.session_timeout' => ['sometimes', 'integer', 'min:300', 'max:10080'],
+            'settings.session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
             'settings.session_absolute_timeout' => ['sometimes', 'integer', 'min:1', 'max:43200'],
             'settings.session_idle_timeout' => ['sometimes', 'integer', 'min:1', 'max:1440'],
             'settings.require_reauth_for_sensitive' => ['sometimes', 'boolean'],
 
             // Session settings (flat)
-            'session_timeout' => ['sometimes', 'integer', 'min:300', 'max:10080'],
+            'session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
             'session_absolute_timeout' => ['sometimes', 'integer', 'min:1', 'max:43200'],
             'session_idle_timeout' => ['sometimes', 'integer', 'min:1', 'max:1440'],
             'require_reauth_for_sensitive' => ['sometimes', 'boolean'],

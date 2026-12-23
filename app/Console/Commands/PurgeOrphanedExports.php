@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 
 class PurgeOrphanedExports extends Command
 {
-    private const string OWN_NAMES = '/^(imports\/[^\/]+|exports\/(errors_\d+[._]|users_export_\d+(_\d{14})?\.|audit-export-\d+-|org-\d+-)[^\/]*|compliance_reports\/\d+\/[a-z0-9]+_\d{8}_[0-9a-f-]{36}\.(pdf|json))$/';
+    private const string OWN_NAMES = '/^(imports\/[^\/]+|errors\/import_\d+_errors\.csv|exports\/(errors_\d+[._]|users_export_\d+(_\d{14})?\.|audit-export-\d+-|org-\d+-)[^\/]*|compliance_reports\/\d+\/[a-z0-9]+_\d{8}_[0-9a-f-]{36}\.(pdf|json))$/';
 
     protected $signature = 'exports:purge-orphans
                             {--days=30 : Keep files younger than this many days}
@@ -55,7 +55,7 @@ class PurgeOrphanedExports extends Command
      */
     private function orphans(FilesystemAdapter $disk, CarbonInterface $cutoff): array
     {
-        return collect(['imports', 'exports', ...$disk->directories('compliance_reports')])
+        return collect(['imports', 'exports', 'errors', ...$disk->directories('compliance_reports')])
             ->flatMap(fn (string $directory): array => OldFiles::matching($disk, $directory, self::OWN_NAMES, $cutoff))
             ->chunk(500)
             ->flatMap(fn (Collection $paths): Collection => $paths->diff([

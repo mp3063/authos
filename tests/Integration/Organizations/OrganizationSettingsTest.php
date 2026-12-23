@@ -116,7 +116,7 @@ class OrganizationSettingsTest extends IntegrationTestCase
         // ARRANGE: Prepare session timeout settings
         $sessionSettings = [
             'settings' => [
-                'session_timeout' => 300, // 5 hours in minutes (minimum allowed)
+                'session_timeout' => 300, // 5 minutes (minimum allowed)
                 'session_absolute_timeout' => 480, // 8 hours
                 'session_idle_timeout' => 30, // 30 minutes
                 'require_reauth_for_sensitive' => true,
@@ -355,7 +355,7 @@ class OrganizationSettingsTest extends IntegrationTestCase
         // ACT: Update only one setting
         $partialUpdate = [
             'settings' => [
-                'session_timeout' => 360, // 6 hours (must be >= 300)
+                'session_timeout' => 360, // 6 minutes
             ],
         ];
 

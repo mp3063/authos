@@ -14,7 +14,6 @@ use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 
 class ExportUsersJob implements ShouldQueue
 {
@@ -100,13 +99,13 @@ class ExportUsersJob implements ShouldQueue
             // Update job with file information
             $this->exportJob->update([
                 'file_path' => $filePath,
-                'file_size' => Storage::size($filePath),
+                'file_size' => $this->exportJob->fileDisk()->size($filePath),
                 'processed_records' => $processedCount,
                 'valid_records' => $processedCount,
             ]);
 
             if (! $this->exportJob->markAsCompleted()) {
-                Storage::delete($filePath);
+                $this->exportJob->fileDisk()->delete($filePath);
                 $this->exportJob->update(['file_path' => null]);
 
                 return;

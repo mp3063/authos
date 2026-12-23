@@ -65,7 +65,7 @@ class OrganizationReportController extends BaseController
 
         try {
             $report = $this->reportingService->generateUserActivityReport($organizationId, $dateRange);
-            $period = (int) Carbon::parse($report['date_range']['start'])->diffInDays($report['date_range']['end']).'days';
+            $period = ((int) Carbon::parse($report['date_range']['start'])->diffInDays($report['date_range']['end']) + 1).'days';
 
             // Add required fields for test compatibility
             $reportId = 'report_'.uniqid();

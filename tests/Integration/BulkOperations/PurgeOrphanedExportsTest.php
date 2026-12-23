@@ -19,6 +19,7 @@ use Tests\Integration\IntegrationTestCase;
 class PurgeOrphanedExportsTest extends IntegrationTestCase
 {
     private const array ORPHANS = [
+        'errors/import_7_errors.csv',
         'exports/audit-export-7-2026-10-07-135641.json',
         'exports/errors_7.csv',
         'exports/errors_7_20261007135641.csv',
@@ -45,7 +46,7 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
     {
         $this->travel(31)->days();
 
-        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 7 files')->assertSuccessful();
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 8 files')->assertSuccessful();
 
         $this->assertEqualsCanonicalizing(self::UNKNOWN, Storage::disk('local')->allFiles());
     }
@@ -57,7 +58,7 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
         AuditExport::factory()->create(['file_path' => 'exports/audit-export-7-2026-10-07-135641.json']);
         $this->travel(31)->days();
 
-        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 4 files')->assertSuccessful();
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 5 files')->assertSuccessful();
 
         Storage::disk('local')->assertExists(['imports/abc.csv', 'exports/errors_7.csv', 'exports/audit-export-7-2026-10-07-135641.json']);
     }
@@ -68,9 +69,9 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
         $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 0 files')->assertSuccessful();
         $this->artisan('exports:purge-orphans', ['--days' => '0'])->assertFailed();
         $this->travel(31)->days();
-        $this->artisan('exports:purge-orphans', ['--dry-run' => true])->expectsOutputToContain('Would delete 7 files')->assertSuccessful();
+        $this->artisan('exports:purge-orphans', ['--dry-run' => true])->expectsOutputToContain('Would delete 8 files')->assertSuccessful();
 
-        $this->assertCount(10, Storage::disk('local')->allFiles());
+        $this->assertCount(11, Storage::disk('local')->allFiles());
     }
 
     #[Test]
@@ -119,7 +120,7 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
         $this->travel(25)->hours();
         $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 1 files')->assertSuccessful();
         Storage::disk('local')->assertMissing($export);
-        $this->assertCount(10, Storage::disk('local')->allFiles());
+        $this->assertCount(11, Storage::disk('local')->allFiles());
     }
 
     #[Test]
@@ -136,7 +137,7 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
 
         $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 0 files')->assertSuccessful();
         $this->travel(31)->days();
-        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 9 files')->assertSuccessful();
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 10 files')->assertSuccessful();
 
         $this->assertEqualsCanonicalizing([...self::UNKNOWN, ...$keptFiles], Storage::disk('local')->allFiles());
     }
@@ -151,7 +152,7 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
         Storage::set('local', $disk);
         $this->travel(31)->days();
 
-        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 9 files')->assertSuccessful();
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 10 files')->assertSuccessful();
 
         $this->assertEqualsCanonicalizing(self::UNKNOWN, $disk->allFiles());
     }

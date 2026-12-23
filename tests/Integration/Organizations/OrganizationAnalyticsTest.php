@@ -215,7 +215,7 @@ class OrganizationAnalyticsTest extends IntegrationTestCase
 
         User::factory()->count(3)->create([
             'organization_id' => $this->organization->id,
-        ]);
+        ])->first()->update(['two_factor_secret' => encrypt('enrollment begun, not confirmed')]);
 
         // ACT: Get MFA metrics
         $response = $this->actingAs($this->admin, 'api')
