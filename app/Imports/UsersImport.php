@@ -8,6 +8,7 @@ use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\MemberPassword;
 use App\Services\InvitationService;
 use App\Services\UserRoleService;
 use Exception;
@@ -84,7 +85,7 @@ class UsersImport implements ToCollection, WithHeadingRow
         $validator = Validator::make($rowData, [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
-            'password' => 'sometimes|string|min:8',
+            'password' => ['sometimes', 'string', MemberPassword::for($this->organization)],
             'role' => 'sometimes|string',
             'custom_role' => 'sometimes|string',
         ]);

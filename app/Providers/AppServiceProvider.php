@@ -28,6 +28,7 @@ use App\Repositories\Contracts\OrganizationRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Repositories\OrganizationRepository;
 use App\Repositories\UserRepository;
+use App\Rules\MemberPassword;
 use App\Services\Auth\EmailUserProvider;
 use App\Services\Auth\LoginBrandingResolver;
 use App\Services\Auth\Socialite\StatelessPkceTwitterProvider;
@@ -96,8 +97,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::preventLazyLoading(! app()->isProduction());
 
-        Password::defaults(fn () => Password::min(8)->mixedCase()->numbers()->symbols()
-            ->when(! app()->environment('testing'), fn (Password $rule) => $rule->uncompromised()));
+        Password::defaults(fn () => MemberPassword::for(null));
 
         Auth::provider('eloquent', fn (ApplicationContract $app, array $config) => new EmailUserProvider($app->make('hash'), $config['model']));
 

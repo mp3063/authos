@@ -2,12 +2,13 @@
 
 namespace App\Http\Requests\User;
 
+use App\Models\Organization;
 use App\Models\User;
+use App\Rules\MemberPassword;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class UpdateUserRequest extends FormRequest
 {
@@ -58,11 +59,7 @@ class UpdateUserRequest extends FormRequest
                 ? [
                     'sometimes',
                     'string',
-                    Password::min(8)
-                        ->mixedCase()
-                        ->numbers()
-                        ->symbols()
-                        ->uncompromised(),
+                    MemberPassword::for($this->filled('organization_id') ? Organization::find($this->integer('organization_id')) : $this->target()),
                 ]
                 : ['prohibited'],
             'organization_id' => $this->user()->isSuperAdmin()
