@@ -346,7 +346,39 @@ class OrganizationSettingsTest extends IntegrationTestCase
         // Default values should be restored
         $this->assertFalse($settings['require_mfa'] ?? false);
         $this->assertNotEquals(999, $settings['session_timeout'] ?? 60);
-        $this->assertArrayNotHasKey('custom_setting', $settings);
+        $this->assertSame('custom_value', $settings['custom_setting']);
+    }
+
+    #[Test]
+    public function a_reset_touches_only_what_the_settings_endpoint_can_change(): void
+    {
+        $kept = [
+            'security' => ['auto_pruning_enabled' => true, 'retention_period_days' => 30],
+            'enterprise_features' => ['ldap_enabled' => true, 'audit_logs_enabled' => false],
+            'ldap_config' => ['host' => 'ldap.example.com'],
+            'auth0' => ['organization_id' => 'org_1'],
+        ];
+        $written = [
+            'require_mfa' => true,
+            'allowed_ip_ranges' => ['10.0.0.0/8'],
+            'enforce_2fa_for_admins' => true,
+            'allowed_domains' => ['example.com'],
+            'sso_enabled' => true,
+            'mfa_grace_period' => 7,
+            'mfa_methods' => ['totp'],
+            'session_timeout' => 900,
+            'lockout_policy' => ['enabled' => true],
+            'password_policy' => ['min_length' => 14, 'max_length' => 64],
+            'notifications' => ['login_alerts' => true],
+            'oauth' => ['enabled' => true],
+        ];
+        $this->organization->update(['settings' => $kept]);
+        $this->actingAs($this->user, 'api')->putJson("/api/v1/organizations/{$this->organization->id}/settings", $written)->assertOk();
+        $this->assertEquals([...$kept, ...$written], $this->organization->fresh()->settings);
+
+        $this->postJson("/api/v1/organizations/{$this->organization->id}/settings/reset")->assertOk();
+
+        $this->assertEquals([...$kept, ...Organization::DEFAULT_SETTINGS], $this->organization->fresh()->settings);
     }
 
     #[Test]

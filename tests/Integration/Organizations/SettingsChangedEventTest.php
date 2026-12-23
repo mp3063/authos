@@ -39,13 +39,13 @@ class SettingsChangedEventTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_reset_names_changed_added_and_removed_settings(): void
+    public function a_reset_names_changed_and_added_settings(): void
     {
         $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
 
         $this->postJson("/api/v1/organizations/{$this->organization->id}/settings/reset")->assertOk();
 
-        $this->assertChanged(['session_timeout', 'password_policy', 'note', 'allow_registration']);
+        $this->assertChanged(['session_timeout', 'password_policy', 'allow_registration']);
     }
 
     #[Test]

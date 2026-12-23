@@ -38,6 +38,7 @@ AuthOS is an authentication and authorization service that provides:
 
 ### Authentication
 - Password-based authentication with progressive lockout
+- Password policy per organization (`password_policy`: minimum and maximum length) on top of a standard rule of 8 characters, upper and lower case, a number, a symbol and a breach check
 - Password reset through the admin panel's signed reset page, or a client's own page (`PASSWORD_RESET_URL`) for users without panel access; a completed reset revokes the user's tokens and ends their SSO sessions
 - Multi-factor authentication (TOTP); an organization's `require_mfa` is enforced on API, social, SSO and panel sign-in, and members without MFA can only enroll, using a setup-only token (scope `mfa.setup`, 15 minutes)
 - Social authentication (5 providers)
