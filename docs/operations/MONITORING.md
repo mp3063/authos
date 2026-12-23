@@ -222,9 +222,9 @@ GET /api/v1/monitoring/metrics/authentication
     "mfa_used": 892
   },
   "methods_breakdown": {
-    "password": 1200,
-    "oauth": 250,
-    "social": 73
+    "login_success": 1414,
+    "social_login_success": 73,
+    "login_failed": 36
   },
   "suspicious_ips": [
     {
@@ -235,6 +235,8 @@ GET /api/v1/monitoring/metrics/authentication
   "trend_7_days": [...]
 }
 ```
+
+Every figure counts sign-ins only: the events in `AuthenticationLog::SUCCESSFUL_SIGN_INS` and `FAILED_SIGN_INS`. `mfa_used` counts successful sign-ins confirmed with a code.
 
 **Key Metrics:**
 - Success rate (target: > 95%)

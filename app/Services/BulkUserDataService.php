@@ -105,7 +105,7 @@ class BulkUserDataService
             $this->generateCsvExport($users, $exportPath, $columns, $includeRoles, $includeApplications);
         }
 
-        $downloadUrl = Storage::url($exportPath);
+        $downloadUrl = Storage::temporaryUrl($exportPath, now()->addHours(24));
 
         return [
             'download_url' => $downloadUrl,

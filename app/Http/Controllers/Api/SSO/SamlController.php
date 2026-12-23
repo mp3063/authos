@@ -133,9 +133,7 @@ class SamlController extends Controller
 
                 $this->samlService->validateLogoutRequest($logoutData, $request->url());
 
-                $user = User::where('organization_id', $ssoConfig->application->organization_id)
-                    ->forEmail($logoutData['name_id'])
-                    ->first();
+                $user = $this->findMember($ssoConfig, $logoutData['name_id']);
 
                 if ($user) {
                     $this->sessions->revokeUserSessions($user->id, $ssoConfig->application_id);
@@ -214,21 +212,20 @@ class SamlController extends Controller
                 ], 400);
             }
 
-            if (($ssoConfig->settings['allow_idp_initiated'] ?? false) !== true) {
-                throw new Exception('IdP-initiated SAML is not enabled for this configuration');
+            $assertion = $userInfo;
+            $userInfo = $this->samlService->applyAttributeMapping($userInfo, $ssoConfig);
+            $user = $this->findMember($ssoConfig, $userInfo['email']);
+
+            try {
+                $this->validateUnsolicitedAssertion($assertion, $ssoConfig, $request->url());
+            } catch (Exception $e) {
+                if ($user !== null) {
+                    $this->sessionIssuer->recordRefusal($user, $ssoConfig, 'sso_callback_failed', $e->getMessage());
+                }
+
+                throw $e;
             }
 
-            $this->samlService->validateAssertion($userInfo, $ssoConfig, $request->url());
-
-            // Apply attribute mapping
-            $userInfo = $this->samlService->applyAttributeMapping($userInfo, $ssoConfig);
-
-            $application = $ssoConfig->application;
-
-            // Find or match user
-            $user = User::where('organization_id', $application->organization_id)
-                ->forEmail($userInfo['email'])
-                ->first();
             if (! $user) {
                 Log::warning('SAML authentication rejected', ['reason' => 'User not found for SAML assertion', 'email' => $userInfo['email']]);
 
@@ -263,6 +260,25 @@ class SamlController extends Controller
                 'message' => 'SAML authentication failed',
             ], 400);
         }
+    }
+
+    private function findMember(SSOConfiguration $ssoConfig, ?string $email): ?User
+    {
+        return User::where('organization_id', $ssoConfig->application->organization_id)->forEmail($email)->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $assertion
+     *
+     * @throws Exception
+     */
+    private function validateUnsolicitedAssertion(array $assertion, SSOConfiguration $ssoConfig, string $acsUrl): void
+    {
+        if (($ssoConfig->settings['allow_idp_initiated'] ?? false) !== true) {
+            throw new Exception('IdP-initiated SAML is not enabled for this configuration');
+        }
+
+        $this->samlService->validateAssertion($assertion, $ssoConfig, $acsUrl);
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Models\Organization;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Services\SSO\SsoSessionEnder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -166,7 +167,7 @@ class MfaEnforcementRevoker
             $refreshTokens->update(['revoked' => true]);
             $accessTokens->update(['revoked' => true]);
             DB::table('oauth_auth_codes')->whereIn('user_id', $userIds)->where('revoked', false)->update(['revoked' => true]);
-            $sessions->get()->each->logout();
+            app(SsoSessionEnder::class)->end($sessions);
             SSOSession::query()->whereIn('user_id', $userIds)->pending()->delete();
         }
 

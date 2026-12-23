@@ -345,7 +345,13 @@ class SocialAuthController extends BaseController
                 return redirect('/admin/login?error=insufficient_privileges');
             }
 
-            $this->socialAuthService->connectProvider($user, $provider, $socialUser);
+            try {
+                $this->socialAuthService->connectProvider($user, $provider, $socialUser);
+            } catch (\Exception $e) {
+                $this->socialAuthService->logAuthentication($user, $provider, false);
+
+                throw $e;
+            }
 
             // Log the user in
             auth()->login($user);

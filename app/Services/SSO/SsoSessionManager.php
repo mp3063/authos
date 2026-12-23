@@ -6,6 +6,7 @@ use App\Models\Application;
 use App\Models\SSOSession;
 use App\Models\User;
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -115,23 +116,12 @@ class SsoSessionManager
      */
     public function revokeUserSessions(int $userId, ?int $applicationId = null): int
     {
-        // Get all sessions that are not already logged out
-        $sessions = SSOSession::where('user_id', $userId)
-            ->when($applicationId !== null, fn ($query) => $query->where('application_id', $applicationId))
-            ->whereNull('logged_out_at')
-            ->get();
-
-        $updatedCount = 0;
-        foreach ($sessions as $session) {
-            $session->update([
-                'expires_at' => now()->subSecond(),
-                'logged_out_at' => now(),
-                'logged_out_by' => $userId,
-            ]);
-            $updatedCount++;
-        }
-
-        return $updatedCount;
+        return app(SsoSessionEnder::class)->end(
+            SSOSession::query()->where('user_id', $userId)
+                ->when($applicationId !== null, fn (Builder $query): Builder => $query->where('application_id', $applicationId))
+                ->whereNull('logged_out_at'),
+            ['expires_at' => now()->subSecond(), 'logged_out_by' => $userId],
+        );
     }
 
     /**

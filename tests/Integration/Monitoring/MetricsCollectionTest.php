@@ -518,4 +518,46 @@ class MetricsCollectionTest extends IntegrationTestCase
 
         $this->postJson('/api/v1/monitoring/metrics/record', ['name' => 'x', 'value' => 1])->assertForbidden();
     }
+
+    #[Test]
+    public function authentication_metrics_count_sign_ins_and_nothing_else(): void
+    {
+        $this->travelTo(now()->startOfDay()->addHours(12));
+        $this->logEvents(['login_success', 'social_login_success', 'sso_login_success', 'logout', 'token_created', 'mfa_required'], true, '203.0.113.1');
+        $this->logEvents(['login_failed', 'login_failed', 'login_failed', 'login_failed', 'login_failed', 'mfa_verification_failed'], false, '203.0.113.2');
+        $this->logEvents(array_fill(0, 6, 'oauth_token_failed'), false, '203.0.113.3');
+
+        $metrics = $this->actingAsApiUserWithToken($this->user)->getJson('/api/v1/monitoring/metrics/authentication')->assertOk()->json();
+
+        $this->assertEquals(['total_attempts' => 9, 'successful' => 3, 'failed' => 6, 'success_rate' => 33.33, 'mfa_used' => 0], $metrics['today']);
+        $this->assertEquals(['login_success' => 1, 'social_login_success' => 1, 'sso_login_success' => 1, 'login_failed' => 5, 'mfa_verification_failed' => 1], $metrics['methods_breakdown']);
+        $this->assertSame([['ip_address' => '203.0.113.2', 'attempts' => 6]], $metrics['suspicious_ips']);
+        $this->assertSame([['date' => now()->toDateString(), 'total' => 9, 'successful' => 3, 'failed' => 6]], $metrics['trend_7_days']);
+    }
+
+    #[Test]
+    public function mfa_usage_counts_sign_ins_confirmed_with_a_code(): void
+    {
+        $this->logEvents(['login_success', 'login_success', 'sso_login_success'], true, '203.0.113.1');
+        $this->logEvents(['login_success'], true, '203.0.113.1', ['mfa_verified' => true]);
+        $this->logEvents(['mfa_required', 'mfa_totp_verified', 'mfa_enabled', 'logout'], true, '203.0.113.1');
+        $this->actingAsApiUserWithToken($this->user);
+
+        $this->getJson('/api/v1/monitoring/metrics/mfa')->assertOk()
+            ->assertJsonPath('usage', ['total_logins_today' => 4, 'mfa_logins_today' => 1, 'usage_rate' => 25]);
+        $this->getJson('/api/v1/monitoring/metrics/authentication')->assertOk()->assertJsonPath('today.mfa_used', 1);
+    }
+
+    /**
+     * @param  array<int, string>  $events
+     * @param  array<string, mixed>  $metadata
+     */
+    private function logEvents(array $events, bool $success, string $ipAddress, array $metadata = []): void
+    {
+        foreach ($events as $event) {
+            AuthenticationLog::factory()->create([
+                'user_id' => $this->user->id, 'event' => $event, 'success' => $success, 'ip_address' => $ipAddress, 'metadata' => $metadata, 'created_at' => now(),
+            ]);
+        }
+    }
 }

@@ -382,10 +382,25 @@ class SSOService
         $pendingSession = $this->findPendingSamlSession($relayState ?? 'default-request');
 
         try {
-            return $this->completeSamlCallback($samlResponse, $pendingSession, $acsUrl);
+            [$user, $application] = $this->verifySamlUser($samlResponse, $pendingSession, $acsUrl);
+        } catch (Exception $e) {
+            $this->sessionIssuer->recordRefusedRequest($pendingSession, $e->getMessage());
+
+            throw $e;
         } finally {
             $pendingSession->delete();
         }
+
+        $attributes = [
+            'ip_address' => request()->ip() ?? '127.0.0.1',
+            'user_agent' => request()->userAgent() ?? 'SAML Client',
+        ];
+
+        if (! $user->requiresMfa()) {
+            return $this->sessionIssuer->issue($user, $application->ssoConfiguration, $attributes);
+        }
+
+        return $this->sessionIssuer->challenge($user, $application->ssoConfiguration, $attributes);
     }
 
     /**
@@ -407,9 +422,11 @@ class SSOService
     }
 
     /**
+     * @return array{User, Application}
+     *
      * @throws Exception
      */
-    private function completeSamlCallback(string $samlResponse, SSOSession $pendingSession, string $acsUrl): array
+    private function verifySamlUser(string $samlResponse, SSOSession $pendingSession, string $acsUrl): array
     {
         $validationResult = $this->validateSAMLResponse($samlResponse, (string) $pendingSession->external_session_id, $acsUrl);
 
@@ -435,16 +452,7 @@ class SSOService
             throw new Exception('SAML assertion names another user than the pending request');
         }
 
-        $attributes = [
-            'ip_address' => request()->ip() ?? '127.0.0.1',
-            'user_agent' => request()->userAgent() ?? 'SAML Client',
-        ];
-
-        if (! $user->requiresMfa()) {
-            return $this->sessionIssuer->issue($user, $application->ssoConfiguration, $attributes);
-        }
-
-        return $this->sessionIssuer->challenge($user, $application->ssoConfiguration, $attributes);
+        return [$user, $application];
     }
 
     /**

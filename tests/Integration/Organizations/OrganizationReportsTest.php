@@ -209,6 +209,8 @@ class OrganizationReportsTest extends IntegrationTestCase
 
         foreach ($incidents as $type => $count) {
             SecurityIncident::factory()->count($count)->create([
+                'organization_id' => $this->organization->id,
+                'detected_at' => now()->subDays(5),
                 'type' => $type,
                 'severity' => ['low', 'medium', 'high'][rand(0, 2)],
                 'created_at' => now()->subDays(rand(1, 30)),
@@ -274,7 +276,7 @@ class OrganizationReportsTest extends IntegrationTestCase
         $report = app(OrganizationReportingService::class)->generateSecurityAuditReport($this->organization->id);
 
         $ids = collect($report['users_without_mfa'])->pluck('id')->all();
-        $this->assertEqualsCanonicalizing([$nullMfa->id, $emptyMfa->id], $ids);
+        $this->assertEqualsCanonicalizing([$this->admin->id, $nullMfa->id, $emptyMfa->id], $ids);
     }
 
     #[Test]

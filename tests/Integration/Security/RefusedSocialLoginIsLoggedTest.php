@@ -76,4 +76,28 @@ class RefusedSocialLoginIsLoggedTest extends IntegrationTestCase
 
         return app(SocialLoginState::class)->issue('google', null, '/oauth/authorize?client_id=any');
     }
+
+    #[Test]
+    #[DataProvider('callbacks')]
+    public function a_second_account_of_the_same_provider_is_logged_once_as_a_failure(string $callback): void
+    {
+        $user = $this->createUser(['mfa_methods' => null], 'Organization Owner');
+        SocialAccount::create(['user_id' => $user->id, 'provider' => 'google', 'provider_id' => 'google-first', 'email' => $user->email]);
+        $this->signInThroughFakedSocialiteAs('google', 'google-second', $user->email, ['email_verified' => true]);
+
+        $this->get($callback.'?state='.$this->issueSocialState('google'));
+
+        $log = AuthenticationLog::where('user_id', $user->id)->sole();
+        $this->assertSame(['social_login_failed', false], [$log->event, $log->success]);
+        $this->assertSame(['google-first'], SocialAccount::where('user_id', $user->id)->pluck('provider_id')->all());
+        $this->assertGuest('web');
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function callbacks(): array
+    {
+        return ['api' => ['/api/v1/auth/social/google/callback'], 'panel' => ['/auth/social/google/callback']];
+    }
 }

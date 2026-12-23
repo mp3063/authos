@@ -35,7 +35,7 @@ class MfaSetupController extends Controller
         }
 
         if ($user->isDeactivated()) {
-            return $this->refuseDeactivated($request);
+            return $this->refuseDeactivated($request, $user);
         }
 
         $enrollment = $request->session()->get('login.mfa_setup_begun') ? $this->enrollment->pending($user) : null;
@@ -68,7 +68,7 @@ class MfaSetupController extends Controller
         }
 
         if ($user->isDeactivated()) {
-            return $this->refuseDeactivated($request);
+            return $this->refuseDeactivated($request, $user);
         }
 
         $recoveryCodes = $this->enrollment->confirm($user, $validated['code']);
@@ -90,7 +90,7 @@ class MfaSetupController extends Controller
         $remember = (bool) $request->session()->get('login.remember', false);
         $this->forgetSetup($request);
 
-        if (! $this->webSignIn->signIn($request, $user, $remember)) {
+        if (! $this->webSignIn->signIn($request, $user, $remember, ['mfa_verified' => true, 'method' => 'totp'])) {
             return redirect()->route('login')->withErrors(['email' => WebSignIn::DEACTIVATED_MESSAGE]);
         }
 
@@ -117,8 +117,9 @@ class MfaSetupController extends Controller
         return $isCurrent || $user->isDeactivated() ? $user : null;
     }
 
-    private function refuseDeactivated(Request $request): RedirectResponse
+    private function refuseDeactivated(Request $request, User $user): RedirectResponse
     {
+        $this->webSignIn->recordDeactivated($request, $user);
         $this->forgetSetup($request);
 
         return redirect()->route('login')->withErrors(['email' => WebSignIn::DEACTIVATED_MESSAGE]);
