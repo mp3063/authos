@@ -10,6 +10,7 @@ use App\Filament\Resources\OrganizationResource\Pages\ViewOrganization;
 use App\Filament\Resources\OrganizationResource\RelationManagers\ApplicationsRelationManager;
 use App\Models\Organization;
 use BackedEnum;
+use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -84,11 +85,21 @@ class OrganizationResource extends Resource
                             'session_timeout' => 3600,
                             'max_login_attempts' => 5,
                             'lockout_duration' => 900,
-                        ])->helperText('Organization-specific security policies and configurations'),
+                        ])->rule(fn (KeyValue $component): Closure => fn (string $attribute, mixed $value, Closure $fail) => self::validateSessionTimeout($component->getState(), $fail))
+                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds.'),
                     ]),
                 ]),
             ])->columnSpanFull(),
         ]);
+    }
+
+    private static function validateSessionTimeout(mixed $settings, Closure $fail): void
+    {
+        $timeout = $settings['session_timeout'] ?? null;
+
+        if ($timeout !== null && filter_var($timeout, FILTER_VALIDATE_INT, ['options' => ['min_range' => Organization::MIN_SESSION_TIMEOUT, 'max_range' => Organization::MAX_SESSION_TIMEOUT]]) === false) {
+            $fail('The session timeout must be between '.Organization::MIN_SESSION_TIMEOUT.' and '.Organization::MAX_SESSION_TIMEOUT.' seconds.');
+        }
     }
 
     public static function table(Table $table): Table

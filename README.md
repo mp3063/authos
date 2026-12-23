@@ -44,6 +44,7 @@ AuthOS is an authentication and authorization service that provides:
 - Single Sign-On (OIDC, SAML 2.0)
 - LDAP/Active Directory integration
 - Session management with device tracking
+- Idle timeout per organization (`session_timeout`, in seconds) for the panel and the hosted login
 
 ### Authorization
 - OAuth 2.0 authorization server (authorization code, client credentials, password, refresh token); the password grant refuses users who require MFA or have no access to the application

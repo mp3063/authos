@@ -106,7 +106,7 @@ class OrganizationCrudController extends BaseController
         $defaultSettings = [
             'allow_registration' => true,
             'require_email_verification' => true,
-            'session_timeout' => 60, // 60 minutes default
+            'session_timeout' => 3600,
             'password_policy' => [
                 'min_length' => 8,
                 'require_uppercase' => true,
@@ -291,7 +291,7 @@ class OrganizationCrudController extends BaseController
         // Default settings
         $defaultSettings = [
             'require_mfa' => false,
-            'session_timeout' => 60, // 60 minutes default
+            'session_timeout' => 3600,
             'password_policy' => [
                 'min_length' => 8,
                 'require_uppercase' => true,

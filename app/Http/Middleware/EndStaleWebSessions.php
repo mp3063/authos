@@ -22,12 +22,41 @@ class EndStaleWebSessions
 
         $user = Auth::guard('web')->user();
 
-        if ($user instanceof User && (int) $request->session()->get(WebSignIn::SESSION_VERSION_KEY) !== (int) $user->session_version) {
+        if (! $user instanceof User) {
+            return $next($request);
+        }
+
+        if ((int) $request->session()->get(WebSignIn::SESSION_VERSION_KEY) !== (int) $user->session_version || $this->hasTimedOut($request, $user)) {
             Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+        } elseif (! $this->onlyPolls($request)) {
+            $request->session()->put(WebSignIn::LAST_ACTIVITY_KEY, now()->timestamp);
         }
 
         return $next($request);
+    }
+
+    private function hasTimedOut(Request $request, User $user): bool
+    {
+        $timeout = $user->organization?->sessionTimeout();
+
+        if ($timeout === null) {
+            return false;
+        }
+
+        $lastActivity = (int) $request->session()->get(WebSignIn::LAST_ACTIVITY_KEY, now()->timestamp);
+
+        return Auth::guard('web')->viaRemember() || now()->timestamp - $lastActivity > $timeout;
+    }
+
+    private function onlyPolls(Request $request): bool
+    {
+        $components = $request->hasHeader('X-Livewire') ? $request->input('components') : null;
+
+        return is_array($components) && $components !== [] && array_all($components, fn (mixed $component): bool => is_array($component)
+            && ($component['updates'] ?? null) === []
+            && is_array($component['calls'] ?? null) && $component['calls'] !== []
+            && array_all($component['calls'], fn (mixed $call): bool => data_get($call, 'metadata.type') === 'poll'));
     }
 }

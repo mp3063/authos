@@ -137,7 +137,7 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
                 'organization_ids' => $orgs->pluck('id')->toArray(),
                 'settings' => [
                     'require_mfa' => true,
-                    'session_timeout' => 60,
+                    'session_timeout' => 1800,
                 ],
             ]);
 
@@ -153,7 +153,7 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
         foreach ($orgs as $org) {
             $org->refresh();
             $this->assertTrue($org->settings['require_mfa']);
-            $this->assertEquals(60, $org->settings['session_timeout']);
+            $this->assertEquals(1800, $org->settings['session_timeout']);
         }
     }
 

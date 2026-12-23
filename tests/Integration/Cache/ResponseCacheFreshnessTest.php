@@ -277,7 +277,7 @@ class ResponseCacheFreshnessTest extends IntegrationTestCase
         $this->read($this->owner, $url)->assertHeader('X-Cache', 'MISS')->assertJsonPath('settings.session_timeout', 900);
 
         $this->actingAsApiUserWithToken($this->owner->fresh())->postJson("{$url}/settings/reset")->assertOk();
-        $this->read($this->owner, $url)->assertHeader('X-Cache', 'MISS')->assertJsonPath('settings.session_timeout', 60);
+        $this->read($this->owner, $url)->assertHeader('X-Cache', 'MISS')->assertJsonPath('settings.session_timeout', 3600);
     }
 
     #[Test]

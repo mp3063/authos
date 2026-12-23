@@ -1224,7 +1224,7 @@ class OrganizationFlowsTest extends EndToEndTestCase
         $response->assertStatus(201);
     }
 
-    public function test_organization_session_timeout_policy(): void
+    public function test_organization_session_timeout_does_not_end_api_access(): void
     {
         // Set short session timeout
         $this->defaultOrganization->update([
@@ -1243,13 +1243,9 @@ class OrganizationFlowsTest extends EndToEndTestCase
         $response = $this->getJson('/api/v1/auth/user');
         $response->assertStatus(200);
 
-        // Simulate session timeout
         $this->travel(6)->minutes();
 
-        // Request after timeout should require re-authentication
-        // Note: In practice, this would be handled by session middleware
-        $response = $this->getJson('/api/v1/auth/user');
-        // The exact behavior depends on session middleware implementation
+        $this->getJson('/api/v1/auth/user')->assertOk();
     }
 
     public function test_organization_ip_whitelist_policy(): void

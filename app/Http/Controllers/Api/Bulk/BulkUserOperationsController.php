@@ -316,7 +316,7 @@ class BulkUserOperationsController extends BaseController
             'organization_ids.*' => 'required|exists:organizations,id',
             'settings' => 'required|array',
             'settings.require_mfa' => 'sometimes|boolean',
-            'settings.session_timeout' => 'sometimes|integer|min:5|max:1440',
+            'settings.session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
             'settings.allowed_ip_ranges' => 'sometimes|array',
             'settings.enforce_password_policy' => 'sometimes|boolean',
             'settings.password_min_length' => 'sometimes|integer|min:8|max:128',

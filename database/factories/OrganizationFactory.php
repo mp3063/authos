@@ -33,7 +33,7 @@ class OrganizationFactory extends Factory
                     'require_numbers' => fake()->boolean(70),
                     'require_symbols' => fake()->boolean(50),
                 ],
-                'session_timeout' => fake()->randomElement([30, 60, 120, 480, 1440]),
+                'session_timeout' => 3600,
                 'allowed_domains' => [],
                 'sso_enabled' => fake()->boolean(20),
             ],
@@ -91,7 +91,7 @@ class OrganizationFactory extends Factory
                 'require_numbers' => true,
                 'require_symbols' => true,
             ];
-            $settings['session_timeout'] = 30;
+            $settings['session_timeout'] = 1800;
 
             return ['settings' => $settings];
         });

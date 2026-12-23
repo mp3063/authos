@@ -20,6 +20,10 @@ class Organization extends Model
     use ManagesOrganizationRoles;
     use SoftDeletes;
 
+    public const int MIN_SESSION_TIMEOUT = 300;
+
+    public const int MAX_SESSION_TIMEOUT = 86400;
+
     protected $fillable = [
         'name',
         'slug',
@@ -41,6 +45,13 @@ class Organization extends Model
     public function requiresMfa(): bool
     {
         return filter_var($this->settings['require_mfa'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    public function sessionTimeout(): ?int
+    {
+        $seconds = filter_var($this->settings['session_timeout'] ?? null, FILTER_VALIDATE_INT);
+
+        return is_int($seconds) && $seconds > 0 ? max(self::MIN_SESSION_TIMEOUT, $seconds) : null;
     }
 
     public function allowsRegistration(): bool
