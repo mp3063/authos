@@ -95,7 +95,7 @@ class UserResource extends Resource
                     'sms' => 'SMS Verification',
                     'email' => 'Email Verification',
                     'backup_codes' => 'Backup Codes',
-                ])->columns(2)->disabled()->helperText('View only. Use "Reset MFA" to remove it.'),
+                ])->columns(2)->disabled()->helperText('View only. "Reset MFA" in the user list or on the view page removes it.'),
 
                 DateTimePicker::make('two_factor_confirmed_at')
                     ->label('MFA Confirmed At')

@@ -87,7 +87,7 @@ class OrganizationResource extends Resource
                             'max_login_attempts' => 5,
                             'lockout_duration' => 900,
                         ])->rule(fn (): Closure => self::validateSessionTimeout(...))
-                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds.'),
+                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds; remove its row to switch it off.'),
                     ]),
                 ]),
             ])->columnSpanFull(),
