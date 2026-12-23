@@ -227,7 +227,7 @@ class OrganizationCrudController extends BaseController
 
         // Top-level settings
         $topLevelFields = [
-            'require_mfa', 'allowed_ip_ranges', 'password_expiry_days',
+            'require_mfa', 'allow_registration', 'allowed_ip_ranges', 'password_expiry_days',
             'enforce_2fa_for_admins', 'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
         ];
 

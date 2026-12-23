@@ -8850,21 +8850,14 @@ paths:
             schema:
               type: object
               properties:
+                allow_registration:
+                  type: boolean
                 allowed_domains:
                   type: array
                   items: {}
                 allowed_ip_ranges:
                   type: array
                   items: {}
-                branding:
-                  type: object
-                  properties:
-                    primary_color:
-                      type: string
-                      description: 'Must match /^#[0-9A-Fa-f]{6}$/'
-                    secondary_color:
-                      type: string
-                      description: 'Must match /^#[0-9A-Fa-f]{6}$/'
                 enforce_2fa_for_admins:
                   type: boolean
                 lockout_policy:
@@ -8980,21 +8973,14 @@ paths:
                 settings:
                   type: object
                   properties:
+                    allow_registration:
+                      type: boolean
                     allowed_domains:
                       type: array
                       items: {}
                     allowed_ip_ranges:
                       type: array
                       items: {}
-                    branding:
-                      type: object
-                      properties:
-                        primary_color:
-                          type: string
-                          description: 'Must match /^#[0-9A-Fa-f]{6}$/'
-                        secondary_color:
-                          type: string
-                          description: 'Must match /^#[0-9A-Fa-f]{6}$/'
                     enforce_2fa_for_admins:
                       type: boolean
                     lockout_policy:

@@ -370,6 +370,40 @@ class OrganizationSettingsTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function registration_can_be_closed_and_opened_again(bool $nested): void
+    {
+        $send = fn (mixed $value) => $this->actingAs($this->user, 'api')->putJson(
+            "/api/v1/organizations/{$this->organization->id}/settings",
+            $nested ? ['settings' => ['allow_registration' => $value]] : ['allow_registration' => $value],
+        );
+
+        $send(false)->assertOk()->assertJsonPath('data.settings.allow_registration', false);
+        $this->assertFalse($this->organization->fresh()->allowsRegistration());
+
+        $send(null)->assertUnprocessable();
+        $this->assertFalse($this->organization->fresh()->allowsRegistration());
+
+        $send(true)->assertOk();
+        $this->assertTrue($this->organization->fresh()->allowsRegistration());
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function branding_is_not_a_setting(bool $nested): void
+    {
+        $body = ['require_mfa' => true, 'branding' => ['primary_color' => 'not a colour']];
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => $body] : $body)
+            ->assertOk()
+            ->assertJsonPath('data.settings.require_mfa', true)
+            ->assertJsonMissingPath('data.settings.branding');
+    }
+
+    #[Test]
     public function test_password_policy_settings(): void
     {
         // ARRANGE: Prepare comprehensive password policy

@@ -92,16 +92,6 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'password_policy.expiry_warning_days' => ['sometimes', 'integer', 'min:0', 'max:90'],
             'password_policy.prevent_common_passwords' => ['sometimes', 'boolean'],
 
-            // Branding (nested)
-            'settings.branding' => ['sometimes', 'array'],
-            'settings.branding.primary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'settings.branding.secondary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-
-            // Branding (flat)
-            'branding' => ['sometimes', 'array'],
-            'branding.primary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'branding.secondary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-
             // Notification settings (nested)
             'settings.notifications' => ['sometimes', 'array'],
             'settings.notifications.login_alerts' => ['sometimes', 'boolean'],
@@ -141,10 +131,12 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'oauth.allowed_scopes' => ['sometimes', 'array'],
 
             // Other settings (nested)
+            'settings.allow_registration' => ['sometimes', 'boolean'],
             'settings.allowed_domains' => ['sometimes', 'array'],
             'settings.sso_enabled' => ['sometimes', 'boolean'],
 
             // Other settings (flat)
+            'allow_registration' => ['sometimes', 'boolean'],
             'allowed_domains' => ['sometimes', 'array'],
             'sso_enabled' => ['sometimes', 'boolean'],
         ];
