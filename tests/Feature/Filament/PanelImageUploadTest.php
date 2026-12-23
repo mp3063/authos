@@ -140,6 +140,17 @@ class PanelImageUploadTest extends IntegrationTestCase
         Livewire::test(ListUsers::class)->sortTable('mfa_enabled', 'desc')->assertCanSeeTableRecords([$with, $without], inOrder: true);
     }
 
+    #[Test]
+    public function saving_a_user_without_mfa_does_not_store_an_empty_list(): void
+    {
+        $user = User::factory()->create(['mfa_methods' => null]);
+
+        Livewire::test(EditUser::class, ['record' => $user->getRouteKey()])->fillForm(['name' => 'Renamed'])->call('save')->assertHasNoFormErrors();
+
+        $this->assertSame('Renamed', $user->fresh()->name);
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'mfa_methods' => null]);
+    }
+
     private function branding(): OrganizationBranding
     {
         return OrganizationBranding::firstOrCreate(['organization_id' => $this->createOrganization()->id]);
