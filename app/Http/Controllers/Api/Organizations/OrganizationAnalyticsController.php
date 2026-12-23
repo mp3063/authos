@@ -256,7 +256,6 @@ class OrganizationAnalyticsController extends BaseController
                     'format' => $format,
                     'data_type' => $dataType,
                     'records_count' => $recordsCount,
-                    'file_path' => $filePath,
                     'exported_at' => $auditExport->completed_at->toIso8601String(),
                 ],
                 'Organization data exported successfully'

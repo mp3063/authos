@@ -7720,8 +7720,6 @@ paths:
                             type: string
                           records_count:
                             type: integer
-                          file_path:
-                            type: string
                           exported_at:
                             type: string
                             format: date-time

@@ -84,11 +84,11 @@ class AuditExportTest extends IntegrationTestCase
                         'id',
                         'format',
                         'status',
-                        'file_path',
                     ],
                 ],
                 'message',
-            ]);
+            ])
+            ->assertJsonMissingPath('data.export.file_path');
 
         Queue::assertPushed(ProcessAuditExportJob::class);
 
@@ -304,6 +304,7 @@ class AuditExportTest extends IntegrationTestCase
         // Verify multi-tenant isolation - each export should have a format
         foreach ($data as $export) {
             $this->assertContains($export['format'], ['csv', 'json', 'excel']);
+            $this->assertArrayNotHasKey('file_path', $export);
         }
     }
 
