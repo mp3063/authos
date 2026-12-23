@@ -36,6 +36,46 @@ class SessionTimeoutSettingTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith([null])]
+    #[TestWith([''])]
+    public function an_empty_timeout_switches_it_off_at_every_endpoint(?string $empty): void
+    {
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
+        $settings = ['session_timeout' => $empty];
+        $timed = fn (): Organization => Organization::factory()->create(['settings' => ['require_mfa' => true, 'session_timeout' => 900]]);
+
+        $created = $this->postJson('/api/v1/organizations', ['name' => 'Untimed Org', 'settings' => $settings])->assertCreated()->json('id');
+        $flat = $timed();
+        $this->putJson("/api/v1/organizations/{$flat->id}/settings", $settings)->assertOk()->assertJsonPath('data.settings.session_timeout', null);
+        $nested = $timed();
+        $this->putJson("/api/v1/organizations/{$nested->id}/settings", ['settings' => $settings])->assertOk()->assertJsonPath('data.settings.session_timeout', null);
+        $bulk = $timed();
+        $this->postJson('/api/v1/organizations/bulk/update-settings', ['organization_ids' => [$bulk->id], 'settings' => $settings])->assertOk();
+
+        $this->assertNull(Organization::findOrFail($created)->sessionTimeout());
+        foreach ([$flat, $nested, $bulk] as $organization) {
+            $this->assertEquals(['require_mfa' => true, 'session_timeout' => null], $organization->fresh()->settings);
+            $this->assertNull($organization->fresh()->sessionTimeout());
+        }
+    }
+
+    #[Test]
+    #[TestWith([['password_expiry_days' => 30], 200])]
+    #[TestWith([['require_mfa' => null], 422])]
+    #[TestWith([['mfa_methods' => null], 422])]
+    public function other_settings_leave_the_timeout_alone_and_do_not_take_null(array $settings, int $status): void
+    {
+        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true, 'session_timeout' => 900]]);
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
+
+        foreach ([$settings, ['settings' => $settings]] as $body) {
+            $this->putJson("/api/v1/organizations/{$organization->id}/settings", $body)->assertStatus($status);
+        }
+
+        $this->assertEquals(['require_mfa' => true, 'session_timeout' => 900, ...array_filter($settings)], $organization->fresh()->settings);
+    }
+
+    #[Test]
     public function the_default_and_the_reset_are_an_hour(): void
     {
         $this->actingAsApiUserWithToken($this->createApiSuperAdmin());

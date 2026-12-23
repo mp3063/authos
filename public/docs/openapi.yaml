@@ -6001,9 +6001,10 @@ paths:
                       type: boolean
                     session_timeout:
                       type: integer
+                      nullable: true
                       minimum: 300
                       maximum: 86400
-                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
                 slug:
                   type: string
                   maxLength: 255
@@ -6087,9 +6088,10 @@ paths:
                       type: boolean
                     session_timeout:
                       type: integer
+                      nullable: true
                       minimum: 300
                       maximum: 86400
-                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
               required:
                 - organization_ids
                 - settings
@@ -8973,9 +8975,10 @@ paths:
                   type: boolean
                 session_timeout:
                   type: integer
+                  nullable: true
                   minimum: 300
                   maximum: 86400
-                  description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                  description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
                 settings:
                   type: object
                   properties:
@@ -9102,9 +9105,10 @@ paths:
                       type: boolean
                     session_timeout:
                       type: integer
+                      nullable: true
                       minimum: 300
                       maximum: 86400
-                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. SESSION_LIFETIME still limits every session. API tokens are not affected.'
+                      description: 'Seconds without a request after which a web session (admin panel and hosted login) ends. Null switches it off. SESSION_LIFETIME still limits every session. API tokens are not affected.'
                     sso_enabled:
                       type: boolean
                 sso_enabled:

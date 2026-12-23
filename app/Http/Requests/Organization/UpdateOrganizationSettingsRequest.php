@@ -43,10 +43,10 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'mfa_methods' => ['sometimes', 'array'],
 
             // Session settings (nested)
-            'settings.session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
+            'settings.session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
 
             // Session settings (flat)
-            'session_timeout' => ['sometimes', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
+            'session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
 
             // Lockout policy (nested)
             'settings.lockout_policy' => ['sometimes', 'array'],

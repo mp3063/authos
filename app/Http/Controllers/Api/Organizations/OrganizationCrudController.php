@@ -244,7 +244,7 @@ class OrganizationCrudController extends BaseController
 
         // Top-level settings
         $topLevelFields = [
-            'require_mfa', 'session_timeout', 'allowed_ip_ranges', 'password_expiry_days',
+            'require_mfa', 'allowed_ip_ranges', 'password_expiry_days',
             'enforce_2fa_for_admins', 'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
         ];
 
@@ -252,6 +252,10 @@ class OrganizationCrudController extends BaseController
             if (isset($inputData[$field])) {
                 $newSettings[$field] = $inputData[$field];
             }
+        }
+
+        if (array_key_exists('session_timeout', $inputData)) {
+            $newSettings['session_timeout'] = $inputData['session_timeout'];
         }
 
         // Nested settings (deep merge)
