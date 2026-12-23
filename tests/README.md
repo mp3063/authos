@@ -26,7 +26,6 @@ tests/
 │   └── Services/
 │       ├── InvitationServiceTest.php     # Invitation service
 │       ├── SSOServiceTest.php            # SSO service
-│       ├── PermissionInheritanceServiceTest.php  # Permission inheritance
 │       └── OrganizationReportingServiceTest.php  # Reporting service
 ├── TestCase.php                          # Enhanced base test class
 └── README.md                             # This documentation
@@ -45,7 +44,6 @@ tests/
 #### Services
 - **InvitationService**: Send/accept invitations, bulk operations, validation
 - **SSOService**: SSO flow initiation, callback handling, session management
-- **PermissionInheritanceService**: Permission cascading, inheritance chains
 - **OrganizationReportingService**: Analytics, report generation, data export
 
 ### 2. Feature Tests (80+ test methods)

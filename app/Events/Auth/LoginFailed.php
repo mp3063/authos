@@ -5,7 +5,6 @@ namespace App\Events\Auth;
 use App\Models\User;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Http\Request;
 use Illuminate\Queue\SerializesModels;
 
 /**
@@ -38,26 +37,4 @@ class LoginFailed implements ShouldDispatchAfterCommit
         public readonly ?string $clientId = null,
         public readonly array $metadata = []
     ) {}
-
-    /**
-     * Create event from HTTP request
-     */
-    public static function fromRequest(
-        Request $request,
-        string $reason,
-        ?User $user = null
-    ): self {
-        return new self(
-            email: $request->input('email'),
-            ipAddress: $request->ip(),
-            userAgent: $request->userAgent(),
-            reason: $reason,
-            user: $user,
-            clientId: $request->input('client_id'),
-            metadata: [
-                'endpoint' => $request->path(),
-                'method' => $request->method(),
-            ]
-        );
-    }
 }

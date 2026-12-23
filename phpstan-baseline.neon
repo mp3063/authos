@@ -2923,12 +2923,6 @@ parameters:
 			path: app/Services/OrganizationReportingService.php
 
 		-
-			message: '#^Offset ''session_timeout'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Services/OrganizationReportingService.php
-
-		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\AuthenticationLog\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
 			count: 1
@@ -2993,90 +2987,6 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 1
 			path: app/Services/PerformanceMonitoringService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$organization_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
-
-		-
-			message: '#^Offset ''inheritance_enabled'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
-
-		-
-			message: '#^Property App\\Models\\ApplicationGroup\:\:\$settings \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Services/PermissionInheritance/ApplicationGroupHierarchy.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$applications\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_at\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$permissions\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
-
-		-
-			message: '#^Offset ''inheritance_enabled'' on array\{\}\|string in isset\(\) does not exist\.$#'
-			identifier: isset.offset
-			count: 1
-			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
-
-		-
-			message: '#^Result of && is always false\.$#'
-			identifier: booleanAnd.alwaysFalse
-			count: 1
-			path: app/Services/PermissionInheritance/InheritedPermissionResolver.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$granted_by\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PermissionInheritanceService.php
-
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$permissions\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/PermissionInheritanceService.php
-
-		-
-			message: '#^Parameter \#1 \$parentGroup of method App\\Services\\PermissionInheritanceService\:\:getAllDescendantGroups\(\) expects App\\Models\\ApplicationGroup, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Services/PermissionInheritanceService.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'

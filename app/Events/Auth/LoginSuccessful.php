@@ -5,7 +5,6 @@ namespace App\Events\Auth;
 use App\Models\User;
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Http\Request;
 use Illuminate\Queue\SerializesModels;
 
 /**
@@ -36,27 +35,4 @@ class LoginSuccessful implements ShouldDispatchAfterCommit
         public readonly array $scopes = [],
         public readonly array $metadata = []
     ) {}
-
-    /**
-     * Create event from HTTP request
-     *
-     * @param  array<string>  $scopes
-     */
-    public static function fromRequest(
-        User $user,
-        Request $request,
-        array $scopes = []
-    ): self {
-        return new self(
-            user: $user,
-            ipAddress: $request->ip(),
-            userAgent: $request->userAgent(),
-            clientId: $request->input('client_id'),
-            scopes: $scopes,
-            metadata: [
-                'endpoint' => $request->path(),
-                'method' => $request->method(),
-            ]
-        );
-    }
 }

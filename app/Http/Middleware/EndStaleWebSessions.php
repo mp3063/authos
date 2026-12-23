@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Organization;
 use App\Models\User;
 use App\Services\Auth\WebSignIn;
 use Closure;
@@ -39,7 +40,8 @@ class EndStaleWebSessions
 
     private function hasTimedOut(Request $request, User $user): bool
     {
-        $timeout = $user->organization?->sessionTimeout();
+        $organization = $user->organization;
+        $timeout = $organization instanceof Organization ? $organization->sessionTimeout() : null;
 
         if ($timeout === null) {
             return false;

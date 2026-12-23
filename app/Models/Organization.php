@@ -49,7 +49,7 @@ class Organization extends Model
 
     public function sessionTimeout(): ?int
     {
-        $seconds = filter_var($this->settings['session_timeout'] ?? null, FILTER_VALIDATE_INT);
+        $seconds = filter_var(data_get($this->getAttribute('settings'), 'session_timeout'), FILTER_VALIDATE_INT);
 
         return is_int($seconds) && $seconds > 0 ? max(self::MIN_SESSION_TIMEOUT, $seconds) : null;
     }

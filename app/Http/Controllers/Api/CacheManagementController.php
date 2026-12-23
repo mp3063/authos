@@ -8,6 +8,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Str;
 
 class CacheManagementController extends BaseController
 {
@@ -164,33 +165,20 @@ class CacheManagementController extends BaseController
                 $table = config("cache.stores.{$driver}.table", 'cache');
                 $prefix = config('cache.prefix', '');
 
-                $patterns = [
-                    $prefix."user_data:{$userId}:%",
-                    $prefix."api_cache:%:{$userId}:".str_repeat('_', 32),
-                ];
-
-                foreach ($patterns as $pattern) {
-                    $cleared += DB::table($table)
-                        ->where('key', 'LIKE', $pattern)
-                        ->delete();
-                }
+                $cleared = DB::table($table)
+                    ->where('key', 'LIKE', $prefix."api_cache:%:{$userId}:".str_repeat('_', 32))
+                    ->delete();
             } elseif ($driver === 'redis') {
                 $storeConfig = config("cache.stores.{$driver}", []);
                 $connection = $storeConfig['connection'] ?? 'cache';
                 $prefix = config('cache.prefix', '');
 
                 $redis = Redis::connection($connection);
-                $patterns = [
-                    $prefix."user_data:{$userId}:*",
-                    $prefix."api_cache:*:{$userId}:".str_repeat('?', 32),
-                ];
+                $keys = $redis->keys($prefix."api_cache:*:{$userId}:".str_repeat('?', 32));
 
-                foreach ($patterns as $pattern) {
-                    $keys = $redis->keys($pattern);
-                    if (! empty($keys)) {
-                        $cleared += count($keys);
-                        $redis->del(...$keys);
-                    }
+                if (! empty($keys)) {
+                    $connectionPrefix = (string) config('database.redis.options.prefix');
+                    $cleared = (int) $redis->del(...array_map(fn (string $key): string => Str::chopStart($key, $connectionPrefix), $keys));
                 }
             }
 

@@ -69,7 +69,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
             ->whereNull('email_verified_at')
             ->count();
         $mfaEnabledUsers = User::where('organization_id', $organization->id)
-            ->whereNotNull('two_factor_secret')
+            ->whereNotNull('mfa_methods')
             ->count();
         $mfaDisabledUsers = $totalUsers - $mfaEnabledUsers;
 
@@ -180,24 +180,6 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
      */
     private function applyUserFilters($query, array $filters): void
     {
-        if (! empty($filters['search'])) {
-            $search = $filters['search'];
-            $query->where(function ($subQuery) use ($search) {
-                $subQuery->where('name', 'LIKE', "%$search%")
-                    ->orWhereLike('email', "%$search%");
-            });
-        }
-
-        if (! empty($filters['role'])) {
-            $query->whereHas('roles', function ($subQuery) use ($filters) {
-                $subQuery->where('name', $filters['role']);
-            });
-        }
-
-        if (isset($filters['is_active'])) {
-            $query->where('is_active', $filters['is_active']);
-        }
-
         if (! empty($filters['date_from'])) {
             $query->where('users.created_at', '>=', Carbon::parse($filters['date_from'])->startOfDay());
         }
