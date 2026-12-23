@@ -10,6 +10,7 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
 
@@ -109,6 +110,22 @@ class RegistrationOrganizationTest extends IntegrationTestCase
             [User::where('email', self::EMAIL)->sole()->id, $organization->id, UserConsent::TYPE_TERMS, 'v7', '127.0.0.1'],
             [$consent->user_id, $consent->organization_id, $consent->consent_type, $consent->terms_version, $consent->ip_address],
         );
+    }
+
+    #[Test]
+    public function panel_registration_keeps_no_account_when_the_consent_cannot_be_stored(): void
+    {
+        $organization = Organization::factory()->create();
+        UserConsent::creating(fn () => throw new RuntimeException('database gone'));
+
+        try {
+            $this->registerInThePanel($organization);
+            $this->fail('The registration should have failed.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('database gone', $exception->getMessage());
+        }
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
     }
 
     private function registerThroughTheApi(Organization $organization): TestResponse

@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Storage;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Exception as ReaderException;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use RuntimeException;
 
@@ -38,7 +40,7 @@ class ExcelParser implements FileParserInterface
             $headerRow = 1;
 
             for ($col = 1; $col <= $highestColumn; $col++) {
-                $value = $worksheet->getCell(Coordinate::stringFromColumnIndex($col).$headerRow)->getValue();
+                $value = $this->cellValue($worksheet, $col, $headerRow);
                 if ($value === null) {
                     break;
                 }
@@ -58,8 +60,7 @@ class ExcelParser implements FileParserInterface
                 $isEmpty = true;
 
                 foreach ($headers as $colIndex => $header) {
-                    $col = Coordinate::stringFromColumnIndex($colIndex + 1);
-                    $value = $worksheet->getCell($col.$rowNumber)->getValue();
+                    $value = $this->cellValue($worksheet, $colIndex + 1, $rowNumber);
 
                     if ($value !== null && $value !== '') {
                         $isEmpty = false;
@@ -78,6 +79,13 @@ class ExcelParser implements FileParserInterface
         } catch (ReaderException $e) {
             throw new RuntimeException('Failed to read Excel file: '.$e->getMessage());
         }
+    }
+
+    private function cellValue(Worksheet $worksheet, int $column, int $row): mixed
+    {
+        $value = $worksheet->getCell(Coordinate::stringFromColumnIndex($column).$row)->getValue();
+
+        return $value instanceof RichText ? $value->getPlainText() : $value;
     }
 
     /**

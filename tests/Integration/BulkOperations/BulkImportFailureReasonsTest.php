@@ -108,6 +108,61 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_shifted_password_is_not_kept_when_the_last_cell_is_empty(): void
+    {
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', implode("\n", [
+            'email,name,password,role,note',
+            'ann@example.com,Doe, Ann,Shifted-Secret,,',
+            'not-an-email,Doe,x,,Shifted-Secret',
+        ]));
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $job->refresh();
+        $this->assertSame([['email' => 'ann@example.com', 'name' => 'Doe'], ['email' => 'not-an-email', 'name' => 'Doe']], array_column($job->errors, 'data'));
+        $this->assertStringNotContainsString('Shifted-Secret', (string) json_encode($job->getAttributes()));
+    }
+
+    #[Test]
+    public function a_row_that_is_not_utf8_is_refused_and_does_not_stop_the_others(): void
+    {
+        User::factory()->create(['email' => 'taken@example.com']);
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', implode("\n", [
+            'email,name',
+            'first@example.com,First',
+            'taken@example.com,Taken',
+            "latin@example.com,M\xFCller",
+            "wrong,M\xFCller",
+            'utf8@example.com,Müller',
+        ]));
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $job->refresh();
+        $reason = 'The row is not UTF-8 text. Save the file as CSV UTF-8 and upload it again.';
+        $this->assertSame([2, 3, 5], [$job->successful_records, $job->failed_records, $job->processed_records]);
+        $this->assertEqualsCanonicalizing(
+            [[4, $reason], [5, $reason], [3, 'A user with this email already exists.']],
+            array_map(fn (array $error): array => [$error['row'], $error['errors'][0]], $job->errors),
+        );
+        $this->assertDatabaseHas('users', ['email' => 'utf8@example.com', 'name' => 'Müller']);
+        $this->assertDatabaseMissing('users', ['email' => 'latin@example.com']);
+    }
+
+    #[Test]
+    public function a_header_that_is_not_utf8_refuses_every_row_with_a_reason(): void
+    {
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', "email,name,stra\xDFe\nfirst@example.com,First,x\n");
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $this->assertSame([['The row is not UTF-8 text. Save the file as CSV UTF-8 and upload it again.']], array_column($job->fresh()->errors, 'errors'));
+    }
+
+    #[Test]
     public function the_random_password_is_hashed_once_for_the_whole_import(): void
     {
         $this->import(['first@example.com', 'second@example.com', 'third@example.com']);

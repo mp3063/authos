@@ -28,6 +28,8 @@ class Register extends BaseRegister
 {
     use HasSocialLoginButtons;
 
+    protected ?bool $hasDatabaseTransactions = true;
+
     public function form(Schema $schema): Schema
     {
         return $schema

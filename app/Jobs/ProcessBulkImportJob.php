@@ -245,97 +245,79 @@ class ProcessBulkImportJob implements ShouldQueue
 
             $refused = [];
 
-            try {
-                // Create users directly for test compatibility
-                foreach ($batch as $record) {
-                    $data = $record['data'] ?? $record;
+            // Create users directly for test compatibility
+            foreach ($batch as $record) {
+                $data = $record['data'] ?? $record;
 
-                    $email = User::normalizeEmail($data['email']);
+                $email = User::normalizeEmail($data['email']);
 
-                    if (isset($importedEarlier[$email])) {
-                        unset($importedEarlier[$email]);
+                if (isset($importedEarlier[$email])) {
+                    unset($importedEarlier[$email]);
+                    $successfulCount++;
+
+                    continue;
+                }
+
+                try {
+                    $existing = $options->updateExisting ? $this->existingMember($data['email']) : null;
+
+                    if ($existing !== null) {
+                        if (! $this->updateExistingUser($existing, $data)) {
+                            $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => ['You cannot update this user.']];
+
+                            continue;
+                        }
+
                         $successfulCount++;
 
                         continue;
                     }
 
-                    try {
-                        $existing = $options->updateExisting ? $this->existingMember($data['email']) : null;
+                    $roleName = $data['role'] ?? $options->defaultRole;
+                    $role = $roleName !== null ? $roles->grantable($roleName) : null;
 
-                        if ($existing !== null) {
-                            if (! $this->updateExistingUser($existing, $data)) {
-                                $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => ['You cannot update this user.']];
+                    if ($roleName !== null && $role === null) {
+                        $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => [ImportRoles::denial($roleName)]];
 
-                                continue;
-                            }
-
-                            $successfulCount++;
-
-                            continue;
-                        }
-
-                        $roleName = $data['role'] ?? $options->defaultRole;
-                        $role = $roleName !== null ? $roles->grantable($roleName) : null;
-
-                        if ($roleName !== null && $role === null) {
-                            $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => [ImportRoles::denial($roleName)]];
-
-                            continue;
-                        }
-
-                        $userData = [
-                            'name' => $data['name'] ?? 'Unknown',
-                            'email' => $data['email'],
-                            'password' => $password,
-                            'organization_id' => $this->importJob->organization_id,
-                            'email_verified_at' => now(),
-                        ];
-
-                        DB::transaction(function () use ($userData, $role): void {
-                            $user = new User($userData);
-                            $user->bulk_import_job_id = $this->importJob->id;
-                            $user->save();
-
-                            if ($role !== null) {
-                                app(UserRoleService::class)->syncRolesAs($this->importJob->createdBy, $user, collect([$role->id]));
-                            }
-                        });
-                        $successfulCount++;
-                    } catch (\Exception $e) {
-                        $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => [$this->failureReason($data['email'])]];
-                        Log::warning("Failed to import user {$data['email']}: ".$e->getMessage());
+                        continue;
                     }
+
+                    $userData = [
+                        'name' => $data['name'] ?? 'Unknown',
+                        'email' => $data['email'],
+                        'password' => $password,
+                        'organization_id' => $this->importJob->organization_id,
+                        'email_verified_at' => now(),
+                    ];
+
+                    DB::transaction(function () use ($userData, $role): void {
+                        $user = new User($userData);
+                        $user->bulk_import_job_id = $this->importJob->id;
+                        $user->save();
+
+                        if ($role !== null) {
+                            app(UserRoleService::class)->syncRolesAs($this->importJob->createdBy, $user, collect([$role->id]));
+                        }
+                    });
+                    $successfulCount++;
+                } catch (\Exception $e) {
+                    $refused[] = ['row' => $record['row'] ?? 0, 'data' => $data, 'errors' => [$this->failureReason($data['email'])]];
+                    Log::warning("Failed to import user {$data['email']}: ".$e->getMessage());
                 }
-
-                $this->importJob->addValidationErrors($refused);
-                $failedCount += count($refused);
-                $processedCount += count($batch);
-
-                // Update progress every batch
-                $this->importJob->updateProgress([
-                    'processed_records' => $processedCount,
-                    'successful_records' => $successfulCount,
-                    'failed_records' => $failedCount,
-                ]);
-
-                Log::info("Processed batch: {$processedCount}/{$totalRecords} records");
-
-            } catch (\Exception $e) {
-                Log::error('Batch processing error: '.$e->getMessage());
-
-                // If not skipping invalid, re-throw to fail the entire import
-                if (! $options->skipInvalid) {
-                    throw $e;
-                }
-
-                // Otherwise, mark batch records as failed and continue
-                $failedCount += count($batch);
-
-                $this->importJob->updateProgress([
-                    'processed_records' => $processedCount,
-                    'failed_records' => $failedCount,
-                ]);
             }
+
+            $this->importJob->addValidationErrors($refused);
+            $failedCount += count($refused);
+            $processedCount += count($batch);
+
+            // Update progress every batch
+            $this->importJob->updateProgress([
+                'processed_records' => $processedCount,
+                'successful_records' => $successfulCount,
+                'failed_records' => $failedCount,
+            ]);
+
+            Log::info("Processed batch: {$processedCount}/{$totalRecords} records");
         }
     }
 

@@ -123,7 +123,7 @@ class BulkImportJob extends Model
         foreach ($rows as $row) {
             $currentErrors[] = [
                 'row' => $row['row'],
-                'data' => Arr::except($row['data'], ['password']),
+                'data' => Arr::only($row['data'], ['email', 'name']),
                 'errors' => $row['errors'],
                 'timestamp' => now()->toDateTimeString(),
             ];

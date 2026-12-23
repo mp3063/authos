@@ -11,6 +11,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
 
 class BulkImportRowRoleTest extends IntegrationTestCase
@@ -96,6 +97,21 @@ class BulkImportRowRoleTest extends IntegrationTestCase
         $this->import($owner, ['one@example.com,One,Support Desk']);
 
         $this->assertSame(['Support Desk'], $this->roleNames('one@example.com'));
+    }
+
+    #[Test]
+    #[TestWith(['Support'])]
+    #[TestWith(['support'])]
+    public function it_assigns_the_role_with_the_exact_name(string $name): void
+    {
+        $owner = $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
+        foreach (['support', 'Support'] as $role) {
+            Role::create(['name' => $role, 'guard_name' => 'web', 'organization_id' => $this->organization->id]);
+        }
+
+        $this->import($owner, ["one@example.com,One,{$name}"]);
+
+        $this->assertSame([$name], $this->roleNames('one@example.com'));
     }
 
     #[Test]

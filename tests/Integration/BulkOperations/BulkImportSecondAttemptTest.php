@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class BulkImportSecondAttemptTest extends IntegrationTestCase
@@ -80,6 +81,27 @@ class BulkImportSecondAttemptTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_batch_whose_refused_rows_cannot_be_written_is_tried_again(): void
+    {
+        User::factory()->create(['email' => 'second@example.com']);
+        BulkImportJob::updating(function (BulkImportJob $job): void {
+            if ($job->isDirty('errors') && $job->errors !== null && ! $this->killed) {
+                $this->killed = true;
+
+                throw new RuntimeException('database gone');
+            }
+        });
+        $this->startImport(['first', 'second', 'third'], [], 500);
+        $this->assertDatabaseHas('users', ['email' => 'first@example.com']);
+
+        $this->postJson('/api/v1/bulk/imports/'.BulkImportJob::sole()->id.'/retry')->assertOk();
+
+        $job = BulkImportJob::sole();
+        $this->assertSame([2, 1, 3], [$job->successful_records, $job->failed_records, $job->processed_records]);
+        $this->assertSame([['A user with this email already exists.']], array_column($job->errors, 'errors'));
+    }
+
+    #[Test]
     public function a_user_of_another_import_is_a_duplicate(): void
     {
         $this->startImport(['first']);
@@ -100,6 +122,19 @@ class BulkImportSecondAttemptTest extends IntegrationTestCase
 
         $this->deleteJson('/api/v1/bulk/imports/'.BulkImportJob::sole()->id)->assertOk();
 
+        $this->assertNull($user->refresh()->bulk_import_job_id);
+    }
+
+    #[Test]
+    public function an_organization_and_the_creator_of_an_import_can_be_deleted_for_good(): void
+    {
+        $this->startImport(['first']);
+        $user = User::where('email', 'first@example.com')->sole();
+
+        $this->organization->forceDelete();
+        $this->owner->forceDelete();
+
+        $this->assertDatabaseCount('bulk_import_jobs', 0);
         $this->assertNull($user->refresh()->bulk_import_job_id);
     }
 

@@ -92,6 +92,9 @@ class OrganizationObserver
                 $user->update(['is_active' => false]);
             }
         });
+
+        // PostgreSQL refuses to clear the organization and the import job of a user in one cascade.
+        User::withTrashed()->where('organization_id', $organization->id)->whereNotNull('bulk_import_job_id')->toBase()->update(['bulk_import_job_id' => null]);
     }
 
     public function restored(Organization $organization): void

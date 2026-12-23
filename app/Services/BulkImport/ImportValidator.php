@@ -60,6 +60,16 @@ class ImportValidator
      */
     private function validateRecord(int $rowNumber, array $record): void
     {
+        if (! $this->isUtf8($record)) {
+            $this->invalidRecords[] = [
+                'row' => $rowNumber,
+                'data' => $this->emailOnly($record),
+                'errors' => ['The row is not UTF-8 text. Save the file as CSV UTF-8 and upload it again.'],
+            ];
+
+            return;
+        }
+
         $errors = array_merge(
             $this->tally($this->validateRequiredFields($record), 'missing_required_fields'),
             $this->validateEmailField($record),
@@ -73,7 +83,7 @@ class ImportValidator
         if (isset($record[FileParserInterface::EXTRA_COLUMNS])) {
             $errors = ['The row has more columns than the header'];
             // The cells are shifted: a password can sit in any column.
-            $record = array_filter(['email' => filter_var($record['email'] ?? null, FILTER_VALIDATE_EMAIL)]);
+            $record = $this->emailOnly($record);
         }
 
         if (empty($errors)) {
@@ -88,6 +98,18 @@ class ImportValidator
                 'errors' => $errors,
             ];
         }
+    }
+
+    private function isUtf8(array $record): bool
+    {
+        $texts = array_filter([...array_keys($record), ...array_values($record)], is_string(...));
+
+        return mb_check_encoding($texts, 'UTF-8');
+    }
+
+    private function emailOnly(array $record): array
+    {
+        return array_filter(['email' => filter_var($record['email'] ?? null, FILTER_VALIDATE_EMAIL)]);
     }
 
     /**

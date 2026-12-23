@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\RichText\RichText;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PHPUnit\Framework\Attributes\Test;
@@ -97,6 +98,19 @@ class BulkImportLargeFileTest extends IntegrationTestCase
         $this->assertDatabaseHas('users', ['email' => 'wide@example.org', 'name' => 'Wide Row']);
     }
 
+    #[Test]
+    public function it_reads_formatted_text_in_an_excel_cell(): void
+    {
+        $role = new RichText;
+        $role->createText('Us');
+        $role->createTextRun('er')->getFont()?->setBold(true);
+
+        $job = $this->import($this->xlsx([['email', 'name', 'role'], ['bold@example.org', 'Bold', $role]]));
+
+        $this->assertSame([], $job->errors ?? []);
+        $this->assertCount(1, $this->assignedRolesNamed(User::where('email', 'bold@example.org')->sole(), 'User'));
+    }
+
     private function import(UploadedFile $file): BulkImportJob
     {
         $owner = $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
@@ -117,7 +131,7 @@ class BulkImportLargeFileTest extends IntegrationTestCase
     }
 
     /**
-     * @param  list<list<string>>  $rows
+     * @param  list<list<string|RichText>>  $rows
      */
     private function xlsx(array $rows): UploadedFile
     {

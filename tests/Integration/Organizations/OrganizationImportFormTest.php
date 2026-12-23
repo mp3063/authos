@@ -83,6 +83,16 @@ class OrganizationImportFormTest extends IntegrationTestCase
             ->assertJsonValidationErrors('file');
     }
 
+    #[Test]
+    #[TestWith(["just some words\n", 'text/plain'])]
+    #[TestWith(["email,name\nann@example.org,Ann\n", 'text/csv'])]
+    public function it_refuses_text_that_is_named_like_an_excel_file(string $content, string $type): void
+    {
+        $this->import($content, [], $type, 'users.xlsx')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['file' => 'The file is not an Excel file.']);
+    }
+
     /**
      * @param  array<string, mixed>  $fields
      */

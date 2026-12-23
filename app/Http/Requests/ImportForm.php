@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 
 class ImportForm
 {
@@ -10,13 +12,22 @@ class ImportForm
      * A short CSV file can be detected as plain text, so its extension decides.
      *
      * @param  list<string>  $extensions
-     * @return list<string>
+     * @return list<string|Closure>
      */
     public static function fileRules(array $extensions): array
     {
         $allowed = implode(',', $extensions);
 
-        return ['required', 'file', 'max:10240', "mimes:{$allowed},txt", "extensions:{$allowed}"];
+        return ['bail', 'required', 'file', 'max:10240', "mimes:{$allowed},txt", "extensions:{$allowed}", self::refuseTextNamedExcel(...)];
+    }
+
+    private static function refuseTextNamedExcel(string $attribute, mixed $file, Closure $fail): void
+    {
+        if ($file instanceof UploadedFile
+            && in_array(strtolower($file->getClientOriginalExtension()), ['xlsx', 'xls'], true)
+            && str_starts_with((string) $file->getMimeType(), 'text/')) {
+            $fail('The file is not an Excel file.');
+        }
     }
 
     /**

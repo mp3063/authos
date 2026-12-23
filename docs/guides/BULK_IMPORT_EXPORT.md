@@ -310,6 +310,7 @@ row,email,name,errors
 - **Email already exists**: Duplicate email (when not updating)
 - **Missing required fields**: Required fields are empty
 - **Invalid role**: Role doesn't exist in system, or you may not grant it
+- **Not UTF-8 text**: Excel saves a plain CSV in another encoding; choose "CSV UTF-8"
 - **More columns than the header**: Usually a comma in a value without quotes
 
 ## Performance Considerations
