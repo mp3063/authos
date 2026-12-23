@@ -51,10 +51,6 @@ class ImportUsersRequest extends FormRequest
                 'sometimes',
                 'boolean',
             ],
-            'auto_generate_passwords' => [
-                'sometimes',
-                'boolean',
-            ],
             'default_role' => [
                 'bail',
                 'sometimes',

@@ -32,7 +32,6 @@ class BulkUserController extends BaseController
             'update_existing' => $request->input('update_existing', false),
             'skip_invalid' => $request->input('skip_invalid', true),
             'send_invitations' => $request->input('send_invitations', false),
-            'auto_generate_passwords' => $request->input('auto_generate_passwords', false),
             'default_role' => $request->input('default_role'),
             'organization_id' => $request->input('organization_id'),
             'batch_size' => $request->input('batch_size', 100),

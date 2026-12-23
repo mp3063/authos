@@ -32,7 +32,6 @@ class ImportValidator
             'invalid_emails' => 0,
             'missing_required_fields' => 0,
             'invalid_roles' => 0,
-            'weak_passwords' => 0,
         ];
 
         foreach ($records as $rowNumber => $record) {
@@ -54,7 +53,6 @@ class ImportValidator
         $errors = array_merge(
             $this->tally($this->validateRequiredFields($record), 'missing_required_fields'),
             $this->validateEmailField($record),
-            $this->validatePasswordField($record),
             $this->validateRoleField($record),
         );
 
@@ -102,15 +100,6 @@ class ImportValidator
         return $this->tally($this->checkDuplicateEmail($record['email']), 'duplicate_emails');
     }
 
-    private function validatePasswordField(array $record): array
-    {
-        if ($this->options->autoGeneratePasswords || empty($record['password'])) {
-            return [];
-        }
-
-        return $this->tally($this->validatePassword($record['password']), 'weak_passwords');
-    }
-
     private function validateRoleField(array $record): array
     {
         if (empty($record['role'])) {
@@ -126,14 +115,8 @@ class ImportValidator
     private function validateRequiredFields(array $record): array
     {
         $errors = [];
-        $required = ['email', 'name'];
 
-        // Password is required unless auto-generating or updating existing
-        if (! $this->options->autoGeneratePasswords && ! $this->options->updateExisting) {
-            $required[] = 'password';
-        }
-
-        foreach ($required as $field) {
+        foreach (['email', 'name'] as $field) {
             if (! isset($record[$field]) || trim($record[$field]) === '') {
                 $errors[] = "Field '{$field}' is required";
             }
@@ -182,22 +165,6 @@ class ImportValidator
     }
 
     /**
-     * Validate password strength
-     */
-    private function validatePassword(string $password): array
-    {
-        $validator = Validator::make(['password' => $password], [
-            'password' => 'required|min:8|max:255',
-        ]);
-
-        if ($validator->fails()) {
-            return ['Password must be at least 8 characters'];
-        }
-
-        return [];
-    }
-
-    /**
      * Validate role exists in system
      */
     private function validateRole(string $roleName): array
@@ -226,7 +193,6 @@ class ImportValidator
         return [
             'email' => trim(strtolower($record['email'])),
             'name' => trim($record['name']),
-            'password' => $record['password'] ?? null,
             'role' => $record['role'] ?? $this->options->defaultRole,
             'organization_id' => $record['organization_id'] ?? $this->options->organizationId,
             'metadata' => $record['metadata'] ?? null,

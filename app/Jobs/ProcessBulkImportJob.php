@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 class ProcessBulkImportJob implements ShouldQueue
 {
@@ -68,10 +67,8 @@ class ProcessBulkImportJob implements ShouldQueue
                 $records = $this->importJob->records;
                 $this->processDirectRecords($records, $options);
             } else {
-                // Handle file-based import
-                if (! $service) {
-                    throw new RuntimeException('BulkImportService is required for file-based imports');
-                }
+                // The container passes null for a nullable parameter with a default.
+                $service ??= app(BulkImportService::class);
 
                 $this->importJob->discardErrorReport();
                 $this->importJob->update([
