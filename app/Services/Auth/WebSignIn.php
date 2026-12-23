@@ -13,6 +13,7 @@ class WebSignIn
     public function __construct(
         protected PasswordLogin $passwordLogin,
         protected MfaChallengeStore $mfaChallenges,
+        protected LoginFailureRecorder $failures,
     ) {}
 
     public const string DEACTIVATED_MESSAGE = 'This account has been deactivated.';
@@ -27,6 +28,8 @@ class WebSignIn
     public function signIn(Request $request, User $user, bool $remember, array $logContext = []): bool
     {
         if (self::isDeactivated($user)) {
+            $this->recordDeactivated($request, $user);
+
             return false;
         }
 
@@ -37,6 +40,11 @@ class WebSignIn
         $this->passwordLogin->completeSuccessfulLogin($request, $user, null, [], $logContext);
 
         return true;
+    }
+
+    public function recordDeactivated(Request $request, User $user): void
+    {
+        $this->failures->record($request, $user->email, $user, null, 'account_inactive', 'login_blocked');
     }
 
     public static function inactiveResponse(): JsonResponse

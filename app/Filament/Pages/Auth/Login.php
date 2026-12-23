@@ -69,7 +69,7 @@ class Login extends BaseLogin
         $user = Filament::auth()->user();
 
         if ($response !== null && $user instanceof User) {
-            app(PasswordLogin::class)->completeSuccessfulLogin(request(), $user, null, []);
+            app(PasswordLogin::class)->completeSuccessfulLogin(request(), $user, null, [], $user->hasMfaEnabled() ? ['mfa_verified' => true] : []);
         }
 
         return $response;

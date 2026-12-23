@@ -135,6 +135,8 @@ class MfaVerificationController extends Controller
         }
 
         if ($user->isDeactivated()) {
+            $this->failures->record($request, $user->email, $user, $request->client_id ?? null, 'account_inactive', 'login_blocked');
+
             return WebSignIn::inactiveResponse();
         }
 

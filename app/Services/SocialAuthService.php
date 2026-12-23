@@ -170,7 +170,15 @@ class SocialAuthService
                 return [$resolution->user, $resolution->linked, null];
             }
 
-            return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $resolution, $organizationSlug ?? $stateOrganizationSlug)), null];
+            try {
+                return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $resolution, $organizationSlug ?? $stateOrganizationSlug)), null];
+            } catch (Exception $e) {
+                if ($resolution->user !== null) {
+                    $this->logAuthentication($resolution->user, $provider, false);
+                }
+
+                throw $e;
+            }
         } catch (InvalidStateException $e) {
             throw $e;
         } catch (Exception $e) {
