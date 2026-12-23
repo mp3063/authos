@@ -5,6 +5,7 @@ namespace Tests\Integration\Organizations;
 use App\Models\Organization;
 use App\Models\User;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
 
 /**
@@ -117,9 +118,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $sessionSettings = [
             'settings' => [
                 'session_timeout' => 300, // 5 minutes (minimum allowed)
-                'session_absolute_timeout' => 480, // 8 hours
-                'session_idle_timeout' => 30, // 30 minutes
-                'require_reauth_for_sensitive' => true,
             ],
         ];
 
@@ -133,9 +131,28 @@ class OrganizationSettingsTest extends IntegrationTestCase
         // ASSERT: Verify settings
         $this->organization->refresh();
         $this->assertEquals(300, $this->organization->settings['session_timeout']);
-        $this->assertEquals(480, $this->organization->settings['session_absolute_timeout']);
-        $this->assertEquals(30, $this->organization->settings['session_idle_timeout']);
-        $this->assertTrue($this->organization->settings['require_reauth_for_sensitive']);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function session_settings_that_nothing_reads_are_not_stored(bool $nested): void
+    {
+        $settings = [
+            'session_timeout' => 900,
+            'session_absolute_timeout' => 480,
+            'session_idle_timeout' => 30,
+            'session_lifetime' => 60,
+            'require_reauth_for_sensitive' => true,
+        ];
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => $settings] : $settings)
+            ->assertOk();
+
+        $stored = $this->organization->fresh()->settings;
+        $this->assertSame(900, $stored['session_timeout']);
+        $this->assertSame(['session_timeout'], array_keys(array_intersect_key($stored, $settings)));
     }
 
     #[Test]

@@ -83,7 +83,6 @@ class OrganizationCrudController extends BaseController
             'settings' => ['sometimes', 'array'],
             'settings.allow_registration' => ['sometimes', 'boolean'],
             'settings.require_email_verification' => ['sometimes', 'boolean'],
-            'settings.session_lifetime' => ['sometimes', 'integer', 'min:15', 'max:10080'],
             'settings.password_policy' => ['sometimes', 'array'],
             'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
             'settings.password_policy.require_uppercase' => ['sometimes', 'boolean'],
@@ -246,9 +245,7 @@ class OrganizationCrudController extends BaseController
         // Top-level settings
         $topLevelFields = [
             'require_mfa', 'session_timeout', 'allowed_ip_ranges', 'password_expiry_days',
-            'enforce_2fa_for_admins', 'session_absolute_timeout', 'session_idle_timeout',
-            'require_reauth_for_sensitive', 'allowed_domains', 'sso_enabled',
-            'mfa_grace_period', 'mfa_methods',
+            'enforce_2fa_for_admins', 'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
         ];
 
         foreach ($topLevelFields as $field) {
