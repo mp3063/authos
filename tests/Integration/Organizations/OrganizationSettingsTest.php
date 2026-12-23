@@ -352,6 +352,24 @@ class OrganizationSettingsTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith([['allow_registration' => false], false])]
+    #[TestWith([['allow_registration' => '0'], '0'])]
+    #[TestWith([['allow_registration' => true], true])]
+    #[TestWith([[], true])]
+    public function a_reset_keeps_the_registration_setting(array $settings, mixed $kept): void
+    {
+        $this->organization->update(['settings' => ['require_mfa' => true, 'session_timeout' => 900, ...$settings]]);
+
+        $response = $this->actingAs($this->user, 'api')
+            ->postJson("/api/v1/organizations/{$this->organization->id}/settings/reset")
+            ->assertOk();
+
+        $expected = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => $kept];
+        $this->assertSame($expected, $this->organization->fresh()->settings);
+        $this->assertSame($expected, $response->json('data.settings'));
+    }
+
+    #[Test]
     public function test_password_policy_settings(): void
     {
         // ARRANGE: Prepare comprehensive password policy

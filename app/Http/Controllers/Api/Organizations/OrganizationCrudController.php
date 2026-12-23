@@ -98,25 +98,12 @@ class OrganizationCrudController extends BaseController
             return $this->validationErrorResponse(['slug' => ['The slug has already been taken.']]);
         }
 
-        $defaultSettings = [
-            'allow_registration' => true,
-            'require_email_verification' => true,
-            'session_timeout' => 3600,
-            'password_policy' => [
-                'min_length' => 8,
-                'require_uppercase' => true,
-                'require_lowercase' => true,
-                'require_numbers' => true,
-                'require_symbols' => false,
-            ],
-        ];
-
         $organization = Organization::create([
             'name' => $data['name'],
             'slug' => $data['slug'],
             'description' => $data['description'] ?? null,
             'website' => $data['website'] ?? null,
-            'settings' => array_replace_recursive($defaultSettings, $data['settings'] ?? []),
+            'settings' => array_replace_recursive(Organization::DEFAULT_SETTINGS, $data['settings'] ?? []),
             'is_active' => $data['is_active'] ?? true,
         ]);
 
@@ -289,18 +276,7 @@ class OrganizationCrudController extends BaseController
     {
         $organization = $this->findOrganizationWithOrgScope($id, 'update');
 
-        // Default settings
-        $defaultSettings = [
-            'require_mfa' => false,
-            'session_timeout' => 3600,
-            'password_policy' => [
-                'min_length' => 8,
-                'require_uppercase' => true,
-                'require_lowercase' => true,
-                'require_numbers' => true,
-                'require_symbols' => false,
-            ],
-        ];
+        $defaultSettings = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => $organization->settings['allow_registration'] ?? true];
 
         $organization->update(['settings' => $defaultSettings]);
 

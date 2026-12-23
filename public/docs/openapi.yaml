@@ -5934,7 +5934,7 @@ paths:
         - Organizations
       summary: 'Create organization'
       description: |-
-        Create a new organization
+        Create a new organization. Settings that are not sent get their default value.
 
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: organizationCrudStore
@@ -5995,8 +5995,6 @@ paths:
                           type: boolean
                         require_uppercase:
                           type: boolean
-                    require_email_verification:
-                      type: boolean
                     require_mfa:
                       type: boolean
                     session_timeout:
@@ -9151,7 +9149,10 @@ paths:
       tags:
         - Organizations
       summary: 'Reset organization settings to defaults'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
+      description: |-
+        Sets every setting back to its default. allow_registration keeps its value, so that a closed organization stays closed.
+
+        Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: organizationCrudResetSettings
       security:
         -

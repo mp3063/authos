@@ -5,6 +5,7 @@ namespace Tests\Integration\Migration;
 use App\Models\Organization;
 use App\Services\Auth0\DTOs\Auth0OrganizationDTO;
 use App\Services\Auth0\Migration\Importers\OrganizationImporter;
+use Illuminate\Support\Arr;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -19,6 +20,15 @@ class OrganizationImporterTest extends IntegrationTestCase
         $this->assertSame('Acme Inc', $organization->settings['auth0']['display_name']);
         $this->assertSame(['tier' => 'gold'], $organization->settings['auth0']['metadata']);
         $this->assertSame('#112233', $organization->branding->primary_color);
+    }
+
+    #[Test]
+    public function it_gives_an_imported_organization_the_default_settings(): void
+    {
+        $organization = $this->import([]);
+
+        $this->assertSame(3600, $organization->sessionTimeout());
+        $this->assertEquals(Organization::DEFAULT_SETTINGS, Arr::except($organization->settings, 'auth0'));
     }
 
     #[Test]

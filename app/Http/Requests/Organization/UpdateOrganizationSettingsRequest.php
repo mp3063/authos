@@ -159,7 +159,6 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'settings.required' => 'Settings are required.',
             'settings.array' => 'Settings must be an array.',
             'settings.allow_registration.boolean' => 'Allow registration must be true or false.',
-            'settings.require_email_verification.boolean' => 'Require email verification must be true or false.',
             'settings.password_policy.array' => 'Password policy must be an array.',
             'settings.password_policy.min_length.integer' => 'Minimum password length must be an integer.',
             'settings.password_policy.min_length.min' => 'Minimum password length must be at least 6 characters.',

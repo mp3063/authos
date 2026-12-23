@@ -24,6 +24,19 @@ class Organization extends Model
 
     public const int MAX_SESSION_TIMEOUT = 86400;
 
+    public const array DEFAULT_SETTINGS = [
+        'require_mfa' => false,
+        'allow_registration' => true,
+        'session_timeout' => 3600,
+        'password_policy' => [
+            'min_length' => 8,
+            'require_uppercase' => true,
+            'require_lowercase' => true,
+            'require_numbers' => true,
+            'require_symbols' => false,
+        ],
+    ];
+
     protected $fillable = [
         'name',
         'slug',
