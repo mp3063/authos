@@ -3,6 +3,7 @@
 namespace Tests\Feature\Filament;
 
 use App\Events\MfaEnabledEvent;
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Resources\UserResource;
@@ -13,7 +14,6 @@ use App\Models\User;
 use App\Services\Auth\MfaCodeVerifier;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use Filament\Auth\MultiFactor\Pages\SetUpRequiredMultiFactorAuthentication;
-use Filament\Auth\Pages\EditProfile;
 use Filament\Facades\Filament;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;

@@ -167,7 +167,7 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
                 'organization_id' => $this->otherOrganization->id,
                 'name' => 'Forged Member',
                 'email' => 'forged-member@example.com',
-                'password' => 'password-123',
+                'password' => 'Str0ng!Passw0rd#2026',
             ])
             ->call('create');
 
@@ -185,7 +185,7 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
                 'organization_id' => $this->otherOrganization->id,
                 'name' => 'Placed Member',
                 'email' => 'placed-member@example.com',
-                'password' => 'password-123',
+                'password' => 'Str0ng!Passw0rd#2026',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
