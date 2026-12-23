@@ -207,8 +207,6 @@ class OrganizationFlowsTest extends EndToEndTestCase
                 'require_lowercase' => true,
                 'require_numbers' => true,
                 'require_symbols' => true,
-                'max_age_days' => 90,
-                'prevent_reuse_count' => 5,
             ],
             'session_timeout' => 900, // 15 minutes
             'allowed_domains' => ['secure.company.com'],
@@ -224,7 +222,6 @@ class OrganizationFlowsTest extends EndToEndTestCase
         $organization->refresh();
         $this->assertTrue($organization->settings['require_mfa']);
         $this->assertEquals(16, $organization->settings['password_policy']['min_length']);
-        $this->assertEquals(90, $organization->settings['password_policy']['max_age_days']);
 
         // Check if the settings are properly saved (some might not be saved if not supported)
         if (isset($organization->settings['login_attempts_limit'])) {

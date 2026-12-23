@@ -158,6 +158,28 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_bulk_password_policy_is_merged_into_the_policy_of_each_organization(): void
+    {
+        $organization = Organization::factory()->create(['settings' => ['password_policy' => ['min_length' => 10, 'max_length' => 64]]]);
+        $send = fn (array $policy) => $this->actingAs($this->createSuperAdmin(), 'api')->postJson('/api/v1/organizations/bulk/update-settings', [
+            'organization_ids' => [$organization->id],
+            'settings' => ['password_policy' => $policy],
+        ]);
+
+        $send(['min_length' => 14, 'unknown' => 1])->assertOk()->assertJsonPath('data.settings', ['password_policy' => ['min_length' => 14]]);
+        $this->assertEquals(['min_length' => 14, 'max_length' => 64], $organization->fresh()->settings['password_policy']);
+
+        $send(['min_length' => 'many'])->assertUnprocessable();
+
+        $other = Organization::factory()->create();
+        $this->postJson('/api/v1/organizations/bulk/update-settings', [
+            'organization_ids' => [$other->id, $organization->id],
+            'settings' => ['password_policy' => ['min_length' => 70]],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['settings.password_policy.max_length' => $organization->name]);
+        $this->assertSame(8, $other->fresh()->settings['password_policy']['min_length']);
+    }
+
+    #[Test]
     public function test_can_bulk_import_users(): void
     {
         // ARRANGE: Prepare CSV data

@@ -50,7 +50,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
             'settings' => [
                 'require_mfa' => true,
                 'allowed_ip_ranges' => ['192.168.1.0/24', '10.0.0.0/8'],
-                'password_expiry_days' => 90,
                 'enforce_2fa_for_admins' => true,
             ],
         ];
@@ -74,7 +73,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $this->organization->refresh();
         $this->assertTrue($this->organization->settings['require_mfa']);
         $this->assertTrue($this->organization->settings['enforce_2fa_for_admins']);
-        $this->assertEquals(90, $this->organization->settings['password_expiry_days']);
         $this->assertIsArray($this->organization->settings['allowed_ip_ranges']);
     }
 
@@ -348,7 +346,39 @@ class OrganizationSettingsTest extends IntegrationTestCase
         // Default values should be restored
         $this->assertFalse($settings['require_mfa'] ?? false);
         $this->assertNotEquals(999, $settings['session_timeout'] ?? 60);
-        $this->assertArrayNotHasKey('custom_setting', $settings);
+        $this->assertSame('custom_value', $settings['custom_setting']);
+    }
+
+    #[Test]
+    public function a_reset_touches_only_what_the_settings_endpoint_can_change(): void
+    {
+        $kept = [
+            'security' => ['auto_pruning_enabled' => true, 'retention_period_days' => 30],
+            'enterprise_features' => ['ldap_enabled' => true, 'audit_logs_enabled' => false],
+            'ldap_config' => ['host' => 'ldap.example.com'],
+            'auth0' => ['organization_id' => 'org_1'],
+        ];
+        $written = [
+            'require_mfa' => true,
+            'allowed_ip_ranges' => ['10.0.0.0/8'],
+            'enforce_2fa_for_admins' => true,
+            'allowed_domains' => ['example.com'],
+            'sso_enabled' => true,
+            'mfa_grace_period' => 7,
+            'mfa_methods' => ['totp'],
+            'session_timeout' => 900,
+            'lockout_policy' => ['enabled' => true],
+            'password_policy' => ['min_length' => 14, 'max_length' => 64],
+            'notifications' => ['login_alerts' => true],
+            'oauth' => ['enabled' => true],
+        ];
+        $this->organization->update(['settings' => $kept]);
+        $this->actingAs($this->user, 'api')->putJson("/api/v1/organizations/{$this->organization->id}/settings", $written)->assertOk();
+        $this->assertEquals([...$kept, ...$written], $this->organization->fresh()->settings);
+
+        $this->postJson("/api/v1/organizations/{$this->organization->id}/settings/reset")->assertOk();
+
+        $this->assertEquals([...$kept, ...Organization::DEFAULT_SETTINGS], $this->organization->fresh()->settings);
     }
 
     #[Test]
@@ -405,6 +435,61 @@ class OrganizationSettingsTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function password_rules_that_nothing_applies_are_not_stored(bool $nested): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => ['min_length' => 10, 'require_symbols' => true]]]);
+        $body = ['password_expiry_days' => 90, 'password_policy' => ['max_length' => 64, 'prevent_reuse' => 5, 'expiry_days' => 90, 'expiry_warning_days' => 7, 'unknown' => 1]];
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => $body] : $body)
+            ->assertOk();
+
+        $this->assertEquals(['password_policy' => ['min_length' => 10, 'require_symbols' => true, 'max_length' => 64]], $this->organization->fresh()->settings);
+    }
+
+    #[Test]
+    #[TestWith([['min_length' => 14], ['max_length' => 10]])]
+    #[TestWith([['max_length' => 12], ['min_length' => 14]])]
+    #[TestWith([['max_length' => 12], ['min_length' => 14], false])]
+    public function a_password_length_range_that_is_empty_with_the_stored_policy_is_refused(array $stored, array $sent, bool $nested = true): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => $stored]]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => ['password_policy' => $sent]] : ['password_policy' => $sent])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(($nested ? 'settings.' : '').'password_policy.max_length');
+
+        $this->assertSame(['password_policy' => $stored], $this->organization->fresh()->settings);
+    }
+
+    #[Test]
+    public function an_empty_length_range_that_is_already_stored_does_not_block_other_policy_changes(): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => ['min_length' => 12, 'max_length' => 10]]]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", ['password_policy' => ['require_symbols' => true]])
+            ->assertOk();
+
+        $this->assertTrue($this->organization->fresh()->settings['password_policy']['require_symbols']);
+    }
+
+    #[Test]
+    public function a_stored_policy_that_is_only_text_can_be_replaced(): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => 'strict']]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", ['password_policy' => ['min_length' => 12]])
+            ->assertOk();
+
+        $this->assertSame(['min_length' => 12], $this->organization->fresh()->settings['password_policy']);
+    }
+
+    #[Test]
     public function test_password_policy_settings(): void
     {
         // ARRANGE: Prepare comprehensive password policy
@@ -417,9 +502,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
                     'require_lowercase' => true,
                     'require_numbers' => true,
                     'require_symbols' => true,
-                    'prevent_reuse' => 5, // Last 5 passwords
-                    'expiry_days' => 90,
-                    'expiry_warning_days' => 7,
                     'prevent_common_passwords' => true,
                 ],
             ],
@@ -441,8 +523,6 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $this->assertTrue($policy['require_lowercase']);
         $this->assertTrue($policy['require_numbers']);
         $this->assertTrue($policy['require_symbols']);
-        $this->assertEquals(5, $policy['prevent_reuse']);
-        $this->assertEquals(90, $policy['expiry_days']);
         $this->assertTrue($policy['prevent_common_passwords']);
     }
 

@@ -26,13 +26,7 @@ class OrganizationFactory extends Factory
             'is_active' => true,
             'settings' => [
                 'require_mfa' => false,
-                'password_policy' => [
-                    'min_length' => fake()->numberBetween(8, 12),
-                    'require_uppercase' => fake()->boolean(80),
-                    'require_lowercase' => fake()->boolean(80),
-                    'require_numbers' => fake()->boolean(70),
-                    'require_symbols' => fake()->boolean(50),
-                ],
+                'password_policy' => Organization::DEFAULT_SETTINGS['password_policy'],
                 'session_timeout' => 3600,
                 'allowed_domains' => [],
                 'sso_enabled' => fake()->boolean(20),

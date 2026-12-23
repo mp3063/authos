@@ -8,8 +8,10 @@ use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Filament\Resources\UserResource\Pages\ViewUser;
 use App\Filament\Resources\UserResource\RelationManagers\ApplicationsRelationManager;
+use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\MemberPassword;
 use App\Services\UserRoleService;
 use BackedEnum;
 use Closure;
@@ -44,6 +46,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rules\Password;
 use UnitEnum;
 
 class UserResource extends Resource
@@ -82,6 +85,8 @@ class UserResource extends Resource
                     ->dehydrateStateUsing(fn ($state) => Hash::make($state))
                     ->dehydrated(fn ($state) => filled($state))
                     ->required(fn (string $context): bool => $context === 'create')
+                    ->rule(fn (?User $record, Get $get): Password => MemberPassword::for(Organization::find(self::targetOrganizationId($record, $get))))
+                    ->showAllValidationMessages()
                     ->helperText('Leave blank to keep current password'),
 
                 FileUpload::make('avatar')->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/gif'])->disk('public')->directory('avatars')->visibility('public')->preventFilePathTampering()->helperText('Upload user profile picture'),

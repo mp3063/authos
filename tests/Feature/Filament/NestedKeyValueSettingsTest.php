@@ -24,8 +24,7 @@ class NestedKeyValueSettingsTest extends IntegrationTestCase
             ->assertHasNoFormErrors();
 
         $settings = Organization::where('slug', 'nested-org')->firstOrFail()->settings;
-        $this->assertSame(8, $settings['password_policy']['min_length']);
-        $this->assertTrue($settings['password_policy']['require_uppercase']);
+        $this->assertEquals(Organization::DEFAULT_SETTINGS, array_intersect_key($settings, Organization::DEFAULT_SETTINGS));
     }
 
     #[Test]

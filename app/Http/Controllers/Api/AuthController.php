@@ -9,6 +9,7 @@ use App\Mail\WelcomeEmail;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserConsent;
+use App\Rules\MemberPassword;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\Auth\PasswordLogin;
@@ -40,11 +41,13 @@ class AuthController extends Controller
      */
     public function register(Request $request): JsonResponse
     {
-        // Simple validation for testing
+        $slug = $request->input('organization_slug');
+        $organization = is_string($slug) ? Organization::where('slug', $slug)->first() : null;
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', MemberPassword::for($organization)],
             'terms_accepted' => 'required|accepted',
             'organization_slug' => 'sometimes|string|exists:organizations,slug',
             'profile' => 'sometimes|array',
@@ -52,7 +55,6 @@ class AuthController extends Controller
 
         $organizationId = null;
         if (isset($validated['organization_slug'])) {
-            $organization = Organization::where('slug', $validated['organization_slug'])->first();
             $organizationId = $organization?->id;
 
             // Check organization registration settings

@@ -3,9 +3,9 @@
 namespace App\Http\Requests\Profile;
 
 use App\Rules\CurrentPasswordMatches;
+use App\Rules\MemberPassword;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class ChangePasswordRequest extends FormRequest
@@ -33,11 +33,7 @@ class ChangePasswordRequest extends FormRequest
                 'required',
                 'string',
                 'confirmed',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols()
-                    ->uncompromised(),
+                MemberPassword::for($this->user()),
             ],
         ];
     }

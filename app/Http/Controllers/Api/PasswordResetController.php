@@ -6,6 +6,7 @@ use App\Http\Requests\Api\PasswordResetConfirmRequest;
 use App\Http\Requests\Api\PasswordResetRequest;
 use App\Models\User;
 use App\Notifications\PasswordResetNotification;
+use App\Rules\MemberPassword;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\AuthenticationLogService;
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class PasswordResetController extends BaseController
@@ -143,6 +145,8 @@ class PasswordResetController extends BaseController
                 'error' => 'invalid_token',
             ], 422);
         }
+
+        Validator::validate($request->only('password'), ['password' => MemberPassword::lengthRules($user)]);
 
         $user->update(['password' => Hash::make($newPassword)]);
         event(new PasswordReset($user));

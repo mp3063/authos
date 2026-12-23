@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Organization;
 
 use App\Models\Organization;
+use App\Rules\MemberPassword;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 
@@ -29,12 +30,7 @@ class StoreOrganizationRequest extends FormRequest
             'settings' => ['sometimes', 'array'],
             'settings.allow_registration' => ['sometimes', 'boolean'],
             'settings.require_mfa' => ['sometimes', 'boolean'],
-            'settings.password_policy' => ['sometimes', 'array'],
-            'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
-            'settings.password_policy.require_uppercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_lowercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_numbers' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_symbols' => ['sometimes', 'boolean'],
+            ...MemberPassword::policyRules('settings.password_policy'),
             'settings.session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
             'settings.allowed_domains' => ['sometimes', 'array'],
             'settings.allowed_domains.*' => ['string', 'regex:/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/'],

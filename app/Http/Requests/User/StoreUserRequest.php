@@ -2,13 +2,14 @@
 
 namespace App\Http\Requests\User;
 
+use App\Models\Organization;
 use App\Models\User;
+use App\Rules\MemberPassword;
 use App\Services\UserRoleService;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
@@ -31,11 +32,7 @@ class StoreUserRequest extends FormRequest
             'password' => [
                 'required',
                 'string',
-                Password::min(8)
-                    ->mixedCase()
-                    ->numbers()
-                    ->symbols()
-                    ->uncompromised(),
+                MemberPassword::for($this->user()->isSuperAdmin() ? Organization::find($this->integer('organization_id')) : $this->user()),
             ],
             'organization_id' => [
                 'required',

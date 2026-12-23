@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Security;
 
+use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Resources\OrganizationResource\Pages\ListOrganizations;
 use App\Imports\UsersImport;
 use App\Models\Organization;
@@ -13,7 +14,6 @@ use App\Services\Auth0\DTOs\Auth0OrganizationDTO;
 use App\Services\Auth0\Migration\Importers\OrganizationImporter;
 use App\Services\InvitationService;
 use App\Services\UserRoleService;
-use Filament\Auth\Pages\PasswordReset\ResetPassword;
 use Illuminate\Hashing\HashManager;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;

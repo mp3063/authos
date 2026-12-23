@@ -2,9 +2,9 @@
 
 namespace Tests\Integration\Security;
 
+use App\Filament\Pages\Auth\EditProfile;
 use App\Models\User;
 use App\Services\Auth\WebSignIn;
-use Filament\Auth\Pages\EditProfile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;

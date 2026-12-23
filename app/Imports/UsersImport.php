@@ -8,6 +8,7 @@ use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\MemberPassword;
 use App\Services\InvitationService;
 use App\Services\UserRoleService;
 use Exception;
@@ -84,9 +85,9 @@ class UsersImport implements ToCollection, WithHeadingRow
         $validator = Validator::make($rowData, [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
-            'password' => 'sometimes|string|min:8',
-            'role' => 'sometimes|string',
-            'custom_role' => 'sometimes|string',
+            'password' => 'nullable|string',
+            'role' => 'nullable|string',
+            'custom_role' => 'nullable|string',
         ]);
 
         if ($validator->fails()) {
@@ -160,6 +161,14 @@ class UsersImport implements ToCollection, WithHeadingRow
 
         // Create new user
         if ($password) {
+            $check = Validator::make(['password' => $password], ['password' => [MemberPassword::for($this->organization)]]);
+
+            if ($check->fails()) {
+                $this->results['failed'][] = ['row' => $rowData, 'reason' => 'Validation failed: '.$check->errors()->first()];
+
+                return;
+            }
+
             $this->createUser($email, $name, $password, $role, $customRole);
         } else {
             $this->results['failed'][] = [

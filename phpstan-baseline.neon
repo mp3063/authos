@@ -997,12 +997,6 @@ parameters:
 			path: app/Http/Controllers/Api/Organizations/OrganizationCrudController.php
 
 		-
-			message: '#^Offset ''lockout_policy''\|''notifications''\|''oauth''\|''password_policy'' on array\{\}\|string on left side of \?\? does not exist\.$#'
-			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Http/Controllers/Api/Organizations/OrganizationCrudController.php
-
-		-
 			message: '#^Method App\\Http\\Controllers\\Api\\Organizations\\OrganizationUsersController\:\:getCurrentOrganization\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: return.type
 			count: 1

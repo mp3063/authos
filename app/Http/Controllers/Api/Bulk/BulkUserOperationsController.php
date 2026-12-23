@@ -10,6 +10,7 @@ use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\MemberPassword;
 use App\Services\BulkOperationService;
 use App\Services\UserRoleService;
 use Exception;
@@ -311,38 +312,39 @@ class BulkUserOperationsController extends BaseController
             ], 403);
         }
 
-        $request->validate([
+        $validated = $request->validate([
             'organization_ids' => 'required|array|min:1',
             'organization_ids.*' => 'required|exists:organizations,id',
             'settings' => 'required|array',
             'settings.require_mfa' => 'sometimes|boolean',
             'settings.session_timeout' => ['sometimes', 'nullable', 'integer', 'min:'.Organization::MIN_SESSION_TIMEOUT, 'max:'.Organization::MAX_SESSION_TIMEOUT],
             'settings.allowed_ip_ranges' => 'sometimes|array',
-            'settings.enforce_password_policy' => 'sometimes|boolean',
-            'settings.password_min_length' => 'sometimes|integer|min:8|max:128',
+            ...MemberPassword::policyRules('settings.password_policy'),
         ]);
 
         $organizationIds = $request->input('organization_ids');
         $settings = $request->input('settings');
+        $policy = $validated['settings']['password_policy'] ?? null;
+        unset($settings['password_policy']);
+
+        $organizations = Organization::whereIn('id', $organizationIds)->get();
+        $policies = $policy === null ? [] : $organizations->mapWithKeys(fn (Organization $organization): array => [
+            $organization->id => ['password_policy' => MemberPassword::mergePolicy($organization, $policy, 'settings.password_policy')],
+        ])->all();
 
         try {
-            $organizations = Organization::whereIn('id', $organizationIds)->get();
             $updatedCount = 0;
 
             foreach ($organizations as $organization) {
-                // Merge new settings with existing ones
-                $currentSettings = $organization->settings ?? [];
-                $newSettings = array_merge($currentSettings, $settings);
-
                 $organization->update([
-                    'settings' => $newSettings,
+                    'settings' => array_merge($organization->settings ?? [], $settings, $policies[$organization->id] ?? []),
                 ]);
                 $updatedCount++;
             }
 
             return $this->successResponse([
                 'updated_count' => $updatedCount,
-                'settings' => $settings,
+                'settings' => [...$settings, ...($policy === null ? [] : ['password_policy' => $policy])],
             ], sprintf('Successfully updated settings for %d organizations', $updatedCount));
         } catch (Exception $e) {
             report($e);

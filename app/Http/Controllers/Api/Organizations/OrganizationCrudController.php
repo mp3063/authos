@@ -8,10 +8,12 @@ use App\Http\Requests\Organization\StoreOrganizationRequest;
 use App\Http\Requests\Organization\UpdateOrganizationSettingsRequest;
 use App\Http\Resources\OrganizationResource;
 use App\Models\Organization;
+use App\Rules\MemberPassword;
 use App\Services\OrganizationAnalyticsService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +21,13 @@ class OrganizationCrudController extends BaseController
 {
     use ApiControllerHelpers;
     use FindsOrgScopedOrganizations;
+
+    private const array TOP_LEVEL_SETTINGS = [
+        'require_mfa', 'allow_registration', 'allowed_ip_ranges', 'enforce_2fa_for_admins',
+        'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
+    ];
+
+    private const array NESTED_SETTINGS = ['lockout_policy', 'notifications', 'oauth'];
 
     protected OrganizationAnalyticsService $organizationService;
 
@@ -78,12 +87,6 @@ class OrganizationCrudController extends BaseController
                 Rule::unique('organizations', 'slug')->whereNull('deleted_at'),
             ],
             'settings' => ['sometimes', 'array'],
-            'settings.password_policy' => ['sometimes', 'array'],
-            'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
-            'settings.password_policy.require_uppercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_lowercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_numbers' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_symbols' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
 
@@ -219,18 +222,12 @@ class OrganizationCrudController extends BaseController
         $currentSettings = $organization->settings ?? [];
 
         // Extract settings from request - support both wrapped ('settings' key) and unwrapped formats
-        $inputData = $request->has('settings') ? $request->input('settings') : $request->except(['_token', '_method']);
+        $inputData = $request->has('settings') ? $request->validated('settings', []) : $request->validated();
 
         // Deep merge all settings fields
         $newSettings = $currentSettings;
 
-        // Top-level settings
-        $topLevelFields = [
-            'require_mfa', 'allow_registration', 'allowed_ip_ranges', 'password_expiry_days',
-            'enforce_2fa_for_admins', 'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
-        ];
-
-        foreach ($topLevelFields as $field) {
+        foreach (self::TOP_LEVEL_SETTINGS as $field) {
             if (isset($inputData[$field])) {
                 $newSettings[$field] = $inputData[$field];
             }
@@ -240,16 +237,18 @@ class OrganizationCrudController extends BaseController
             $newSettings['session_timeout'] = $inputData['session_timeout'];
         }
 
-        // Nested settings (deep merge)
-        $nestedFields = ['lockout_policy', 'password_policy', 'notifications', 'oauth'];
-
-        foreach ($nestedFields as $field) {
+        foreach (self::NESTED_SETTINGS as $field) {
             if (isset($inputData[$field])) {
                 $newSettings[$field] = array_merge(
-                    $currentSettings[$field] ?? [],
+                    (array) data_get($currentSettings, $field, []),
                     $inputData[$field]
                 );
             }
+        }
+
+        if (isset($inputData['password_policy'])) {
+            $key = $request->has('settings') ? 'settings.password_policy' : 'password_policy';
+            $newSettings['password_policy'] = MemberPassword::mergePolicy($organization, $inputData['password_policy'], $key);
         }
 
         $organization->update(['settings' => $newSettings]);
@@ -269,7 +268,12 @@ class OrganizationCrudController extends BaseController
     {
         $organization = $this->findOrganizationWithOrgScope($id, 'update');
 
-        $defaultSettings = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => data_get($organization->getAttribute('settings'), 'allow_registration') ?? true];
+        $currentSettings = (array) $organization->settings;
+        $defaultSettings = [
+            ...Arr::except($currentSettings, [...self::TOP_LEVEL_SETTINGS, 'session_timeout', 'password_policy', ...self::NESTED_SETTINGS]),
+            ...Organization::DEFAULT_SETTINGS,
+            'allow_registration' => data_get($currentSettings, 'allow_registration') ?? true,
+        ];
 
         $organization->update(['settings' => $defaultSettings]);
 

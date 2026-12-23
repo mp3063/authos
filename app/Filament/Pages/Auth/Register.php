@@ -4,10 +4,14 @@ namespace App\Filament\Pages\Auth;
 
 use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
 use App\Models\Organization;
+use App\Rules\MemberPassword;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\RenderHook;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\View\PanelsRenderHook;
 
@@ -45,6 +49,14 @@ class Register extends BaseRegister
             ->placeholder('Select an organization')
             ->required()
             ->helperText('Choose the organization you want to join.');
+    }
+
+    protected function getPasswordFormComponent(): Component
+    {
+        /** @var TextInput $password */
+        $password = parent::getPasswordFormComponent();
+
+        return $password->rules(fn (Get $get): array => MemberPassword::lengthRules(Organization::find((int) $get('organization_id'))));
     }
 
     public function content(Schema $schema): Schema

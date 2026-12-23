@@ -4,8 +4,10 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\ExistingTotpAuthentication;
 use App\Filament\Forms\JsonEncodedNestedValuesStateCast;
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
+use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\EndStaleWebSessions;
 use App\Http\Middleware\EnsureOrganizationMfaIsSetUp;
@@ -45,8 +47,8 @@ class AdminPanelProvider extends PanelProvider
                 ->strictAuthorization()
                 ->login(Login::class)
                 ->registration(Register::class)
-                ->passwordReset()
-                ->profile()
+                ->passwordReset(resetAction: ResetPassword::class)
+                ->profile(EditProfile::class)
                 ->emailVerification()
                 ->multiFactorAuthentication([ExistingTotpAuthentication::make()], isRequired: true)
                 ->multiFactorAuthenticationRequiredMiddlewareName(EnsureOrganizationMfaIsSetUp::class)

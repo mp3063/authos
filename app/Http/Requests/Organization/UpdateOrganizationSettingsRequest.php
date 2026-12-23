@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Organization;
 
 use App\Models\Organization;
+use App\Rules\MemberPassword;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateOrganizationSettingsRequest extends FormRequest
@@ -30,7 +31,6 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'settings.require_mfa' => ['sometimes', 'boolean'],
             'settings.enforce_2fa_for_admins' => ['sometimes', 'boolean'],
             'settings.allowed_ip_ranges' => ['sometimes', 'array'],
-            'settings.password_expiry_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
             'settings.mfa_grace_period' => ['sometimes', 'integer', 'min:0', 'max:90'],
             'settings.mfa_methods' => ['sometimes', 'array'],
 
@@ -38,7 +38,6 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'require_mfa' => ['sometimes', 'boolean'],
             'enforce_2fa_for_admins' => ['sometimes', 'boolean'],
             'allowed_ip_ranges' => ['sometimes', 'array'],
-            'password_expiry_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
             'mfa_grace_period' => ['sometimes', 'integer', 'min:0', 'max:90'],
             'mfa_methods' => ['sometimes', 'array'],
 
@@ -66,31 +65,8 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'lockout_policy.notify_user' => ['sometimes', 'boolean'],
             'lockout_policy.notify_admin' => ['sometimes', 'boolean'],
 
-            // Password policy (nested)
-            'settings.password_policy' => ['sometimes', 'array'],
-            'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
-            'settings.password_policy.max_length' => ['sometimes', 'integer', 'min:8', 'max:256', 'gte:settings.password_policy.min_length'],
-            'settings.password_policy.require_uppercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_lowercase' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_numbers' => ['sometimes', 'boolean'],
-            'settings.password_policy.require_symbols' => ['sometimes', 'boolean'],
-            'settings.password_policy.prevent_reuse' => ['sometimes', 'integer', 'min:0', 'max:24'],
-            'settings.password_policy.expiry_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
-            'settings.password_policy.expiry_warning_days' => ['sometimes', 'integer', 'min:0', 'max:90'],
-            'settings.password_policy.prevent_common_passwords' => ['sometimes', 'boolean'],
-
-            // Password policy (flat)
-            'password_policy' => ['sometimes', 'array'],
-            'password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
-            'password_policy.max_length' => ['sometimes', 'integer', 'min:8', 'max:256', 'gte:password_policy.min_length'],
-            'password_policy.require_uppercase' => ['sometimes', 'boolean'],
-            'password_policy.require_lowercase' => ['sometimes', 'boolean'],
-            'password_policy.require_numbers' => ['sometimes', 'boolean'],
-            'password_policy.require_symbols' => ['sometimes', 'boolean'],
-            'password_policy.prevent_reuse' => ['sometimes', 'integer', 'min:0', 'max:24'],
-            'password_policy.expiry_days' => ['sometimes', 'integer', 'min:0', 'max:365'],
-            'password_policy.expiry_warning_days' => ['sometimes', 'integer', 'min:0', 'max:90'],
-            'password_policy.prevent_common_passwords' => ['sometimes', 'boolean'],
+            ...MemberPassword::policyRules('settings.password_policy'),
+            ...MemberPassword::policyRules('password_policy'),
 
             // Notification settings (nested)
             'settings.notifications' => ['sometimes', 'array'],
