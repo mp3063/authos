@@ -274,7 +274,7 @@ class OrganizationReportsTest extends IntegrationTestCase
         $report = app(OrganizationReportingService::class)->generateSecurityAuditReport($this->organization->id);
 
         $ids = collect($report['users_without_mfa'])->pluck('id')->all();
-        $this->assertEqualsCanonicalizing([$nullMfa->id, $emptyMfa->id], $ids);
+        $this->assertEqualsCanonicalizing([$this->admin->id, $nullMfa->id, $emptyMfa->id], $ids);
     }
 
     #[Test]

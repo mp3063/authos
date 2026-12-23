@@ -8,6 +8,8 @@ use App\Models\Organization;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -30,31 +32,19 @@ class OrganizationReportingService
             ? Carbon::parse($dateRange['end'])->endOfDay()
             : Carbon::now()->endOfDay();
 
-        // Get organization application IDs
         $applicationIds = $organization->applications()->pluck('id');
 
-        // User statistics
-        $totalUsers = User::whereHas('applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })->distinct()->count();
-
-        $activeUsers = User::whereHas('applications', function ($subQuery) use ($applicationIds, $startDate) {
-            $subQuery->whereIn('application_id', $applicationIds)
-                ->where('user_applications.last_login_at', '>=', $startDate);
-        })->distinct()->count();
-
-        $newUsers = User::whereHas('applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })->whereBetween('created_at', [$startDate, $endDate])->count();
-
-        $mfaEnabledUsers = User::whereHas('applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })->whereNotNull('mfa_methods')->count();
+        $totalUsers = $this->members($organizationId)->count();
+        $activeUsers = $this->members($organizationId)
+            ->whereHas('authenticationLogs', fn (Builder $query): Builder => $query
+                ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
+                ->whereBetween('created_at', [$startDate, $endDate]))
+            ->count();
+        $newUsers = $this->members($organizationId)->whereBetween('created_at', [$startDate, $endDate])->count();
+        $mfaEnabledUsers = $totalUsers - $this->withoutMfa($organizationId)->count();
 
         // Daily login activity
-        $dailyLogins = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
+        $dailyLogins = $this->memberLogs($organizationId)
             ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->whereBetween('created_at', [$startDate, $endDate])
             ->select(
@@ -67,7 +57,7 @@ class OrganizationReportingService
             ->get();
 
         // Top active users
-        $topUsers = User::whereHas('applications', function ($subQuery) use ($applicationIds, $startDate) {
+        $topUsers = $this->members($organizationId)->whereHas('applications', function ($subQuery) use ($applicationIds, $startDate) {
             $subQuery->whereIn('application_id', $applicationIds)
                 ->where('user_applications.last_login_at', '>=', $startDate);
         })
@@ -94,22 +84,14 @@ class OrganizationReportingService
             ->values();
 
         // Failed login attempts
-        $failedLogins = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
+        $failedLogins = $this->memberLogs($organizationId)
             ->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
             ->whereBetween('created_at', [$startDate, $endDate])
             ->count();
 
         // Role distribution
-        $roleDistribution = User::whereHas('applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
-            ->with('roles')
-            ->get()
-            ->flatMap(function ($user) {
-                return $user->roles->pluck('name');
-            })
+        $roleDistribution = $this->memberRoleNames($organizationId)
+            ->flatten()
             ->countBy()
             ->map(function ($count, $role) {
                 return ['role' => $role, 'count' => $count];
@@ -147,7 +129,7 @@ class OrganizationReportingService
             'login_statistics' => [
                 'total_logins' => $dailyLogins->sum('count'),
                 'failed_logins' => $failedLogins,
-                'unique_active_users' => $dailyLogins->sum('unique_users'),
+                'unique_active_users' => $activeUsers,
                 'success_rate' => $dailyLogins->sum('count') + $failedLogins > 0
                     ? round(($dailyLogins->sum('count') / ($dailyLogins->sum('count') + $failedLogins)) * 100, 2)
                     : 0,
@@ -271,15 +253,12 @@ class OrganizationReportingService
     {
         /** @var Organization $organization */
         $organization = Organization::findOrFail($organizationId);
-        $applicationIds = $organization->applications()->pluck('id');
 
         // Security events from the last 90 days
         $startDate = Carbon::now()->subDays(90);
 
         // Failed login attempts
-        $failedLogins = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
+        $failedLogins = $this->memberLogs($organizationId)
             ->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
             ->where('created_at', '>=', $startDate)
             ->select(
@@ -293,9 +272,7 @@ class OrganizationReportingService
             ->get();
 
         // Suspicious IP addresses (multiple failed logins)
-        $suspiciousIPs = AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
+        $suspiciousIPs = $this->memberLogs($organizationId)
             ->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
             ->where('created_at', '>=', $startDate)
             ->select(
@@ -310,20 +287,15 @@ class OrganizationReportingService
             ->get();
 
         // Users without MFA
-        $usersWithoutMFA = User::whereHas('applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
-            ->where(function ($subQuery) {
-                $subQuery->whereNull('mfa_methods')->orWhereRaw("CAST(mfa_methods AS TEXT) = '[]'");
-            })
+        $usersWithoutMFA = $this->withoutMfa($organizationId)
             ->select('id', 'name', 'email', 'created_at')
             ->get();
 
-        $privilegedUsers = $this->getPrivilegedUsers($applicationIds);
+        $privilegedUsers = $this->getPrivilegedUsers($organizationId);
 
-        $tokenRevocations = $this->countAuthEventsSince($applicationIds, 'token_revoked', $startDate);
+        $tokenRevocations = $this->countAuthEventsSince($organizationId, 'token_revoked', $startDate);
 
-        $passwordChanges = $this->countAuthEventsSince($applicationIds, 'password_changed', $startDate);
+        $passwordChanges = $this->countAuthEventsSince($organizationId, 'password_changed', $startDate);
 
         // Organization security settings compliance
         $orgSettings = $organization->settings ?? [];
@@ -336,7 +308,7 @@ class OrganizationReportingService
 
         $complianceScore = (array_sum($securityCompliance) / count($securityCompliance)) * 100;
 
-        $recentSecurityEvents = $this->getRecentSecurityEvents($applicationIds);
+        $recentSecurityEvents = $this->getRecentSecurityEvents($organizationId);
 
         return [
             'organization' => [
@@ -376,36 +348,73 @@ class OrganizationReportingService
     }
 
     /**
+     * @return Builder<User>
+     */
+    private function members(int $organizationId): Builder
+    {
+        return User::query()->where('organization_id', $organizationId);
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    private function withoutMfa(int $organizationId): Builder
+    {
+        return $this->members($organizationId)
+            ->where(fn (Builder $query): Builder => $query->whereNull('mfa_methods')->orWhereRaw("CAST(mfa_methods AS TEXT) = '[]'"));
+    }
+
+    /**
+     * @return Builder<AuthenticationLog>
+     */
+    private function memberLogs(int $organizationId): Builder
+    {
+        return AuthenticationLog::query()->whereIn('user_id', $this->members($organizationId)->select('id'));
+    }
+
+    /**
+     * @return Collection<array-key, Collection<array-key, mixed>>
+     */
+    private function memberRoleNames(int $organizationId): Collection
+    {
+        return DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', (new User)->getMorphClass())
+            ->whereIn('model_has_roles.model_id', $this->members($organizationId)->select('id'))
+            ->where(fn (QueryBuilder $query): QueryBuilder => $query->whereNull('roles.organization_id')->orWhere('roles.organization_id', $organizationId))
+            ->distinct()
+            ->get(['model_has_roles.model_id', 'roles.name'])
+            ->groupBy('model_id')
+            ->map(fn (Collection $assignments): Collection => $assignments->pluck('name'));
+    }
+
+    /**
      * Privileged users (admins, owners)
      */
-    private function getPrivilegedUsers(Collection $applicationIds): Collection
+    private function getPrivilegedUsers(int $organizationId): Collection
     {
-        return User::whereHas('applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
-            ->whereHas('roles', function ($subQuery) {
-                $subQuery->whereIn('name', ['Super Admin', 'Organization Admin', 'Organization Owner']);
-            })
-            ->with('roles.permissions')
-            ->select('id', 'name', 'email', 'created_at')
+        $roles = $this->memberRoleNames($organizationId)
+            ->filter(fn (Collection $names): bool => $names->intersect(['Super Admin', 'Organization Admin', 'Organization Owner'])->isNotEmpty());
+
+        return $this->members($organizationId)
+            ->whereKey($roles->keys())
+            ->select('id', 'name', 'email', 'created_at', 'mfa_methods')
             ->get()
-            ->map(function ($user) {
+            ->map(function (User $user) use ($roles) {
                 return [
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'roles' => $user->roles->pluck('name'),
+                    'roles' => $roles[$user->id],
                     'mfa_enabled' => $user->hasMfaEnabled(),
                     'created_at' => $user->created_at,
                 ];
             });
     }
 
-    private function countAuthEventsSince(Collection $applicationIds, string $event, Carbon $startDate): int
+    private function countAuthEventsSince(int $organizationId, string $event, Carbon $startDate): int
     {
-        return AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
+        return $this->memberLogs($organizationId)
             ->where('event', $event)
             ->where('created_at', '>=', $startDate)
             ->count();
@@ -414,11 +423,9 @@ class OrganizationReportingService
     /**
      * Recent security events (last 30 days)
      */
-    private function getRecentSecurityEvents(Collection $applicationIds): Collection
+    private function getRecentSecurityEvents(int $organizationId): Collection
     {
-        return AuthenticationLog::whereHas('user.applications', function ($subQuery) use ($applicationIds) {
-            $subQuery->whereIn('application_id', $applicationIds);
-        })
+        return $this->memberLogs($organizationId)
             ->whereIn('event', [...AuthenticationLog::FAILED_SIGN_INS, 'token_revoked', 'mfa_failed', 'password_changed'])
             ->where('created_at', '>=', Carbon::now()->subDays(30))
             ->with('user:id,name,email')
