@@ -8499,11 +8499,6 @@ paths:
             enum:
               - json
               - pdf
-        -
-          name: period
-          in: query
-          schema:
-            type: string
       responses:
         200:
           description: 'Application usage report; format=pdf returns a signed download link, valid for 24 hours'
@@ -8821,11 +8816,6 @@ paths:
             enum:
               - json
               - pdf
-        -
-          name: period
-          in: query
-          schema:
-            type: string
       responses:
         200:
           description: 'Security audit report; format=pdf returns a signed download link, valid for 24 hours, and also needs the users.read permission'
@@ -8932,11 +8922,6 @@ paths:
               - csv
               - xlsx
               - pdf
-        -
-          name: period
-          in: query
-          schema:
-            type: string
         -
           name: start_date
           in: query

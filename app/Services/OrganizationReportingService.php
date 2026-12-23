@@ -218,17 +218,6 @@ class OrganizationReportingService
         // Top applications by engagement score
         $topApplications = $applications->sortByDesc('engagement_score')->take(5)->values();
 
-        // Usage trends (simple daily trend for last 7 days)
-        $usageTrends = collect(range(6, 0))->map(function ($daysAgo) use ($applications) {
-            $date = Carbon::now()->subDays($daysAgo);
-
-            return [
-                'date' => $date->toDateString(),
-                'total_logins' => $applications->sum('total_logins'), // Simplified for now
-                'active_applications' => $applications->where('is_active', true)->count(),
-            ];
-        });
-
         return [
             'organization' => [
                 'id' => $organization->id,
@@ -244,7 +233,6 @@ class OrganizationReportingService
             ],
             'applications' => $applications,
             'token_statistics' => $tokenStats,
-            'usage_trends' => $usageTrends,
             'top_applications' => $topApplications,
             'generated_at' => Carbon::now()->toISOString(),
         ];
@@ -359,7 +347,6 @@ class OrganizationReportingService
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'account_age_days' => Carbon::now()->diffInDays($user->created_at),
                 ];
             }),
             'privileged_users' => $privilegedUsers,
@@ -491,7 +478,7 @@ class OrganizationReportingService
         $pdf->setPaper('a4');
 
         $exportPath = 'reports/'.$filename;
-        Storage::put($exportPath, $pdf->output());
+        Storage::disk('local')->put($exportPath, $pdf->output());
 
         return $exportPath;
     }
@@ -501,9 +488,9 @@ class OrganizationReportingService
      */
     public function purgeExpiredReports(bool $dryRun = false): int
     {
-        $expired = OldFiles::matching(Storage::disk(), 'reports', '/_report_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/', now()->subDay());
+        $expired = OldFiles::matching(Storage::disk('local'), 'reports', '/_report_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/', now()->subDay());
 
-        return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::delete($path)));
+        return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::disk('local')->delete($path)));
     }
 
     /**

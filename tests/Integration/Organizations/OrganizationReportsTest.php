@@ -83,7 +83,7 @@ class OrganizationReportsTest extends IntegrationTestCase
 
         // ACT: Generate user activity report
         $response = $this->actingAs($this->admin, 'api')
-            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/user-activity?period=30days");
+            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/user-activity");
 
         // ASSERT: Verify response structure
         $response->assertOk()
@@ -142,7 +142,7 @@ class OrganizationReportsTest extends IntegrationTestCase
 
         // ACT: Generate application usage report
         $response = $this->actingAs($this->admin, 'api')
-            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/application-usage?period=30days");
+            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/application-usage");
 
         // ASSERT: Verify response structure
         $response->assertOk()
@@ -233,7 +233,7 @@ class OrganizationReportsTest extends IntegrationTestCase
 
         // ACT: Generate security audit report
         $response = $this->actingAs($this->admin, 'api')
-            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/security-audit?period=30days");
+            ->getJson("/api/v1/organizations/{$this->organization->id}/reports/security-audit");
 
         // ASSERT: Verify response structure
         $response->assertOk()

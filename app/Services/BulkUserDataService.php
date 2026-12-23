@@ -98,14 +98,14 @@ class BulkUserDataService
         $exportPath = 'exports/'.$filename;
 
         if ($format === 'xlsx') {
-            Excel::store(new UsersExport($users, $includeRoles, $includeApplications, $includeActivity, $columns), $exportPath);
+            Excel::store(new UsersExport($users, $includeRoles, $includeApplications, $includeActivity, $columns), $exportPath, 'local');
         } elseif ($format === 'json') {
-            Storage::put($exportPath, $this->jsonExport($users, $columns, $includeRoles, $includeApplications));
+            Storage::disk('local')->put($exportPath, $this->jsonExport($users, $columns, $includeRoles, $includeApplications));
         } else {
             $this->generateCsvExport($users, $exportPath, $columns, $includeRoles, $includeApplications);
         }
 
-        $downloadUrl = Storage::temporaryUrl($exportPath, now()->addHours(24));
+        $downloadUrl = Storage::disk('local')->temporaryUrl($exportPath, now()->addHours(24));
 
         return [
             'download_url' => $downloadUrl,
@@ -135,9 +135,9 @@ class BulkUserDataService
      */
     public function purgeExpiredExports(bool $dryRun = false): int
     {
-        $expired = OldFiles::matching(Storage::disk(), 'exports', '/\/users_export_.+_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.(csv|xlsx|json)$/', now()->subDay());
+        $expired = OldFiles::matching(Storage::disk('local'), 'exports', '/\/users_export_.+_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.(csv|xlsx|json)$/', now()->subDay());
 
-        return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::delete($path)));
+        return $dryRun ? count($expired) : count(array_filter($expired, fn (string $path): bool => Storage::disk('local')->delete($path)));
     }
 
     /**
@@ -216,6 +216,6 @@ class BulkUserDataService
         }
 
         $csvContent = $csv->toString();
-        Storage::put($exportPath, $csvContent);
+        Storage::disk('local')->put($exportPath, $csvContent);
     }
 }

@@ -74,6 +74,22 @@ class PurgeOrphanedExportsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function it_finds_private_reports_and_user_exports_when_the_default_disk_is_public(): void
+    {
+        config(['filesystems.default' => 'public']);
+        Storage::fake('public');
+        $files = ['reports/acme_user_activity_report_2026-10-07_13-56-41.pdf', 'exports/users_export_acme_2026-10-07_13-56-41.csv'];
+        foreach ($files as $path) {
+            Storage::disk('local')->put($path, 'data');
+        }
+        $this->travel(25)->hours();
+
+        $this->artisan('exports:purge-orphans')->expectsOutputToContain('Deleted 2 files')->assertSuccessful();
+
+        Storage::disk('local')->assertMissing($files);
+    }
+
+    #[Test]
     public function it_deletes_pdf_reports_after_a_day(): void
     {
         Storage::disk('local')->put('reports/acme_user_activity_report_2026-10-07_13-56-41.pdf', 'pdf');

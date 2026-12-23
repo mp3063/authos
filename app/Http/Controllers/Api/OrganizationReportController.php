@@ -50,7 +50,6 @@ class OrganizationReportController extends BaseController
             'start_date' => 'sometimes|date|before_or_equal:end_date',
             'end_date' => 'sometimes|date|after_or_equal:start_date',
             'format' => 'sometimes|string|in:json,csv,xlsx,pdf',
-            'period' => 'sometimes|string',
         ]);
 
         $currentUser = auth()->user();
@@ -179,7 +178,7 @@ class OrganizationReportController extends BaseController
 
             return response()->json([
                 'data' => [
-                    'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
+                    'download_url' => Storage::disk('local')->temporaryUrl($pdfPath, now()->addHours(24)),
                     'filename' => basename($pdfPath),
                     'expires_at' => now()->addHours(24),
                 ],
@@ -199,7 +198,6 @@ class OrganizationReportController extends BaseController
 
         $request->validate([
             'format' => 'sometimes|string|in:json,pdf',
-            'period' => 'sometimes|string',
         ]);
 
         $currentUser = auth()->user();
@@ -248,7 +246,7 @@ class OrganizationReportController extends BaseController
 
                 return response()->json([
                     'data' => [
-                        'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
+                        'download_url' => Storage::disk('local')->temporaryUrl($pdfPath, now()->addHours(24)),
                         'filename' => basename($pdfPath),
                         'expires_at' => now()->addHours(24),
                     ],
@@ -281,7 +279,6 @@ class OrganizationReportController extends BaseController
 
         $request->validate([
             'format' => 'sometimes|string|in:json,pdf',
-            'period' => 'sometimes|string',
         ]);
 
         if ($request->input('format') === 'pdf') {
@@ -329,7 +326,7 @@ class OrganizationReportController extends BaseController
 
                 return response()->json([
                     'data' => [
-                        'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
+                        'download_url' => Storage::disk('local')->temporaryUrl($pdfPath, now()->addHours(24)),
                         'filename' => basename($pdfPath),
                         'expires_at' => now()->addHours(24),
                     ],

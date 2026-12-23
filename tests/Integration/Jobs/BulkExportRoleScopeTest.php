@@ -94,7 +94,7 @@ class BulkExportRoleScopeTest extends TestCase
 
         $result = app(BulkUserDataService::class)->exportUsersExtended($this->organization, ['format' => 'xlsx']);
 
-        Excel::assertStored('exports/'.$result['filename'], function (UsersExport $export) use ($holder): bool {
+        Excel::assertStored('exports/'.$result['filename'], 'local', function (UsersExport $export) use ($holder): bool {
             $row = array_combine($export->headings(), $export->map($export->collection()->firstWhere('id', $holder->id)));
             $this->assertSame('Auditor', $row['Roles']);
             $this->assertSame('Own Custom', $row['Custom Roles']);
