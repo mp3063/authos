@@ -71,6 +71,7 @@ class PanelAccessTest extends IntegrationTestCase
             'email' => 'new-member@example.com',
             'password' => 'Str0ng!Passw0rd#2026',
             'passwordConfirmation' => 'Str0ng!Passw0rd#2026',
+            'terms_accepted' => true,
         ])->call('register');
 
         $allowed ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['organization_id']);

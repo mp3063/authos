@@ -147,7 +147,7 @@ class ViewSSOConfiguration extends ViewRecord
                                     ->label('Allowed Domains')
                                     ->badge()
                                     ->separator(',')
-                                    ->placeholder('All domains allowed')
+                                    ->placeholder('Only the registered redirect URIs')
                                     ->columnSpanFull(),
                                 TextEntry::make('session_lifetime')
                                     ->label('Session Lifetime')

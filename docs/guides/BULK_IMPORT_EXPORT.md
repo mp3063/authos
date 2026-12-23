@@ -39,8 +39,7 @@ curl -X POST http://authos.test/api/v1/bulk/users/import \
 - `format` (optional): File format (csv, json, xlsx, xls; default: the extension of the file)
 - `update_existing` (optional): Update the name of existing users of your organization; password and roles stay (default: false)
 - `skip_invalid` (optional): Skip invalid records (default: true)
-- `send_invitations` (optional): Accepted, but has no effect yet
-- `default_role` (optional): Default role for imported users
+- `default_role` (optional): Role for new users whose row names none
 - `batch_size` (optional): Batch processing size (default: 100)
 
 **Response:**
@@ -233,7 +232,7 @@ jane.smith@example.com,Jane Smith
 - `name`: User's full name (max 255 characters)
 
 **Other columns:**
-- `role`: Must name an existing role, or the row is refused. It is not assigned: imported users get `default_role`, if one is sent.
+- `role`: Role of the new user; an empty one means `default_role`, if one is sent. The row is refused when the role does not exist or when the person who starts the import may not grant it. Existing users keep their roles, also with `update_existing`.
 - `password`, `organization_id`, `metadata`: Ignored. Users always join the organization of the person who starts the import.
 
 Imported users get a random password that nobody sees. They set their own through "Forgot password" (`POST /api/v1/auth/password/email`). To import passwords, use `POST /api/v1/organizations/{id}/bulk/import-users`, which checks them against the password policy of the organization.
@@ -279,7 +278,7 @@ Excel files (.xlsx) follow the same structure as CSV files, with headers in the 
 ## Validation Rules
 
 ### Email Validation
-- Must be valid email format
+- Must be valid email format, with a domain that has DNS records (each domain is looked up once per file)
 - Must be unique (unless `update_existing` is true)
 - Required field
 
@@ -290,6 +289,7 @@ Excel files (.xlsx) follow the same structure as CSV files, with headers in the 
 ### Role Validation
 - Must exist in the system
 - Must be accessible to the organization
+- The person who starts the import must be allowed to grant it
 
 ## Error Handling
 
@@ -309,7 +309,8 @@ row,email,name,errors
 - **Invalid email format**: Email doesn't match RFC standards
 - **Email already exists**: Duplicate email (when not updating)
 - **Missing required fields**: Required fields are empty
-- **Invalid role**: Role doesn't exist in system
+- **Invalid role**: Role doesn't exist in system, or you may not grant it
+- **Not UTF-8 text**: Excel saves a plain CSV in another encoding; choose "CSV UTF-8"
 - **More columns than the header**: Usually a comma in a value without quotes
 
 ## Performance Considerations
@@ -326,7 +327,7 @@ row,email,name,errors
 
 ### Processing Time
 
-An import job is stopped after 10 minutes and tried again, three attempts in total. A new attempt reports the users created before as "Email already exists in the system", and with `skip_invalid=0` it fails because of them. Split very large files, and check the first part before you send the rest.
+An import job is stopped after 10 minutes and tried again, three attempts in total. A new attempt, also one you start with a retry, goes through the file again and counts the users that the same job created before as successful.
 
 ## Security Features
 

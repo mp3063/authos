@@ -8,6 +8,7 @@ use App\Filament\Resources\SSOConfigurationResource\Pages\EditSSOConfiguration;
 use App\Filament\Resources\SSOConfigurationResource\Pages\ListSSOConfigurations;
 use App\Filament\Resources\SSOConfigurationResource\Pages\ViewSSOConfiguration;
 use App\Models\SSOConfiguration;
+use App\Rules\RedirectHost;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -274,7 +275,8 @@ class SSOConfigurationResource extends Resource
             TagsInput::make('allowed_domains')
                 ->label('Allowed Domains')
                 ->placeholder('Add domain...')
-                ->helperText('Restrict SSO to specific email domains. Supports wildcards (e.g., *.example.com). Leave empty to allow all domains.')
+                ->nestedRecursiveRules([new RedirectHost])
+                ->helperText('Hosts a redirect may go to, such as example.com. Subdomains are included, wildcards are not possible. Empty: only the registered redirect URIs.')
                 ->columnSpanFull(),
 
             TextInput::make('session_lifetime')
@@ -326,7 +328,8 @@ class SSOConfigurationResource extends Resource
             TextColumn::make('allowed_domains')
                 ->label('Domains')
                 ->formatStateUsing(fn ($state, SSOConfiguration $record): string => count($record->allowed_domains ?? []).' domain(s)')
-                ->tooltip(fn (SSOConfiguration $record): ?string => ! empty($record->allowed_domains) ? implode(', ', $record->allowed_domains) : 'All domains allowed')
+                ->tooltip(fn (SSOConfiguration $record): ?string => ! empty($record->allowed_domains) ? implode(', ', $record->allowed_domains) : null)
+                ->placeholder('Only the registered redirect URIs')
                 ->badge()
                 ->color('gray'),
 

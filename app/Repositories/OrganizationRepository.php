@@ -135,17 +135,6 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
     }
 
     /**
-     * Update organization settings
-     */
-    public function updateSettings(Organization $organization, array $settings): Organization
-    {
-        $organization->settings = array_merge($organization->settings ?? [], $settings);
-        $organization->save();
-
-        return $organization;
-    }
-
-    /**
      * Check if slug is available
      */
     public function isSlugAvailable(string $slug, ?int $excludeId = null): bool

@@ -187,6 +187,7 @@ class UserRoleService
             ->whereRaw('LOWER(name) = LOWER(?)', [$name])
             ->when($guard !== null, fn (Builder $query) => $query->where('guard_name', $guard))
             ->where(fn (Builder $query) => $this->scopeToAssignableRoles($query, $caller, $organizationId))
+            ->orderByRaw('CASE WHEN name = ? THEN 0 ELSE 1 END', [$name])
             ->first();
     }
 

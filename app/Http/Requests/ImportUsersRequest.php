@@ -25,13 +25,7 @@ class ImportUsersRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'file' => [
-                'required',
-                'file',
-                'max:10240', // 10MB
-                'mimes:csv,txt,json,xlsx,xls',
-                'extensions:csv,json,xlsx,xls',
-            ],
+            'file' => ImportForm::fileRules(['csv', 'json', 'xlsx', 'xls']),
             'format' => [
                 'required',
                 'string',
@@ -45,10 +39,6 @@ class ImportUsersRequest extends FormRequest
                 'boolean',
             ],
             'skip_invalid' => [
-                'sometimes',
-                'boolean',
-            ],
-            'send_invitations' => [
                 'sometimes',
                 'boolean',
             ],
@@ -99,12 +89,7 @@ class ImportUsersRequest extends FormRequest
             'organization_id' => $this->user()->organization_id,
         ]);
 
-        // A multipart form can only send text
-        foreach (['update_existing', 'skip_invalid', 'send_invitations'] as $flag) {
-            if (in_array($this->input($flag), ['true', 'false'], true)) {
-                $this->merge([$flag => $this->boolean($flag)]);
-            }
-        }
+        ImportForm::readFlags($this, ['update_existing', 'skip_invalid']);
 
         // Infer format from file extension if not provided
         if (! $this->has('format') && $this->hasFile('file')) {

@@ -355,12 +355,6 @@ parameters:
 			path: app/Filament/Resources/RoleResource.php
 
 		-
-			message: '#^Anonymous function never returns null so it can be removed from the return type\.$#'
-			identifier: return.unusedType
-			count: 1
-			path: app/Filament/Resources/SSOConfigurationResource.php
-
-		-
 			message: '#^Parameter \#2 \$array of function implode expects array, string given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1651,12 +1645,6 @@ parameters:
 			path: app/Jobs/ProcessAuth0MigrationJob.php
 
 		-
-			message: '#^Parameter \#1 \$caller of method App\\Services\\UserRoleService\:\:grantableRole\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Jobs/ProcessBulkImportJob.php
-
-		-
 			message: '#^Parameter \#1 \$editor of method App\\Services\\UserRoleService\:\:syncRolesAs\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -2065,20 +2053,8 @@ parameters:
 			path: app/Models/SSOConfiguration.php
 
 		-
-			message: '#^Argument of an invalid type string supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: app/Models/SSOConfiguration.php
-
-		-
 			message: '#^Offset string on string\|null on left side of \?\? does not exist\.$#'
 			identifier: nullCoalesce.offset
-			count: 1
-			path: app/Models/SSOConfiguration.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of function in_array expects array, string given\.$#'
-			identifier: argument.type
 			count: 1
 			path: app/Models/SSOConfiguration.php
 
@@ -2373,12 +2349,6 @@ parameters:
 		-
 			message: '#^Method App\\Repositories\\OrganizationRepository\:\:findBySlug\(\) should return App\\Models\\Organization\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
 			identifier: return.type
-			count: 1
-			path: app/Repositories/OrganizationRepository.php
-
-		-
-			message: '#^Property App\\Models\\Organization\:\:\$settings \(string\|null\) does not accept array\<mixed, mixed\>\.$#'
-			identifier: assign.propertyType
 			count: 1
 			path: app/Repositories/OrganizationRepository.php
 

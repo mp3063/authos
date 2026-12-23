@@ -18,6 +18,10 @@ class EditOrganization extends EditRecord
     #[Locked]
     public array $loadedSettings = [];
 
+    /** @var array<string, mixed> */
+    #[Locked]
+    public array $loadedAttributes = [];
+
     protected function getHeaderActions(): array
     {
         return [
@@ -29,23 +33,22 @@ class EditOrganization extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $this->loadedSettings = (array) ($data['settings'] ?? []);
+        $this->loadedAttributes = Arr::only($data, ['name', 'slug', 'is_active']);
 
         return $data;
     }
 
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
+        $data = $this->changed($data, $this->loadedAttributes);
+
         if (! $record instanceof Organization || ! is_array($data['settings'] ?? null)) {
             return parent::handleRecordUpdate($record, $data);
         }
 
         $sent = $data['settings'];
         $removed = array_diff_key($this->loadedSettings, $sent);
-        $changed = array_filter(
-            $sent,
-            fn (mixed $value, int|string $key): bool => ! array_key_exists($key, $this->loadedSettings) || $this->loadedSettings[$key] !== $value,
-            ARRAY_FILTER_USE_BOTH,
-        );
+        $changed = $this->changed($sent, $this->loadedSettings);
 
         $record->changeSettings(
             fn (array $stored): array => array_replace(array_diff_key($stored, $removed), $changed),
@@ -53,6 +56,20 @@ class EditOrganization extends EditRecord
         );
 
         return $record;
+    }
+
+    /**
+     * @param  array<string, mixed>  $sent
+     * @param  array<string, mixed>  $loaded
+     * @return array<string, mixed>
+     */
+    private function changed(array $sent, array $loaded): array
+    {
+        return array_filter(
+            $sent,
+            fn (mixed $value, int|string $key): bool => ! array_key_exists($key, $loaded) || $loaded[$key] !== $value,
+            ARRAY_FILTER_USE_BOTH,
+        );
     }
 
     protected function getRedirectUrl(): string

@@ -7,6 +7,7 @@ use App\Services\BulkImport\Contracts\FileParserInterface;
 use App\Services\BulkImport\DTOs\ImportOptions;
 use App\Services\BulkImport\DTOs\ValidationResult;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 class ImportValidator
@@ -17,8 +18,16 @@ class ImportValidator
 
     private array $summary = [];
 
+    /** @var array<string, bool> */
+    private array $mailDomains = [];
+
+    /**
+     * @param  array<string, int>  $importedEmails  users that an earlier attempt of the same job created, keyed by email
+     */
     public function __construct(
-        private readonly ImportOptions $options
+        private readonly ImportOptions $options,
+        private readonly ImportRoles $roles,
+        private readonly array $importedEmails = [],
     ) {}
 
     /**
@@ -51,6 +60,16 @@ class ImportValidator
      */
     private function validateRecord(int $rowNumber, array $record): void
     {
+        if (! $this->isUtf8($record)) {
+            $this->invalidRecords[] = [
+                'row' => $rowNumber,
+                'data' => $this->emailOnly($record),
+                'errors' => ['The row is not UTF-8 text. Save the file as CSV UTF-8 and upload it again.'],
+            ];
+
+            return;
+        }
+
         $errors = array_merge(
             $this->tally($this->validateRequiredFields($record), 'missing_required_fields'),
             $this->validateEmailField($record),
@@ -64,7 +83,7 @@ class ImportValidator
         if (isset($record[FileParserInterface::EXTRA_COLUMNS])) {
             $errors = ['The row has more columns than the header'];
             // The cells are shifted: a password can sit in any column.
-            $record = array_filter(['email' => filter_var($record['email'] ?? null, FILTER_VALIDATE_EMAIL)]);
+            $record = $this->emailOnly($record);
         }
 
         if (empty($errors)) {
@@ -79,6 +98,18 @@ class ImportValidator
                 'errors' => $errors,
             ];
         }
+    }
+
+    private function isUtf8(array $record): bool
+    {
+        $texts = array_filter([...array_keys($record), ...array_values($record)], is_string(...));
+
+        return mb_check_encoding($texts, 'UTF-8');
+    }
+
+    private function emailOnly(array $record): array
+    {
+        return array_filter(['email' => filter_var($record['email'] ?? null, FILTER_VALIDATE_EMAIL)]);
     }
 
     /**
@@ -109,11 +140,12 @@ class ImportValidator
 
     private function validateRoleField(array $record): array
     {
-        if (empty($record['role'])) {
+        $role = $this->roleName($record);
+        if ($role === null) {
             return [];
         }
 
-        return $this->tally($this->validateRole($record['role']), 'invalid_roles');
+        return $this->tally($this->validateRole($role, $record), 'invalid_roles');
     }
 
     /**
@@ -137,15 +169,22 @@ class ImportValidator
      */
     private function validateEmail(string $email): array
     {
-        $validator = Validator::make(['email' => $email], [
-            'email' => 'required|email:rfc,dns',
-        ]);
+        $valid = Validator::make(['email' => $email], ['email' => 'required|email:rfc'])->passes()
+            && $this->receivesMail(strtolower(Str::afterLast($email, '@')));
 
-        if ($validator->fails()) {
-            return ['Invalid email format'];
-        }
+        return $valid ? [] : ['Invalid email format'];
+    }
 
-        return [];
+    private function receivesMail(string $domain): bool
+    {
+        // The answer counts for every row of the domain, so a failed lookup gets a second try.
+        return $this->mailDomains[$domain] ??= $this->lookUp($domain) || $this->lookUp($domain);
+    }
+
+    /** @phpstan-impure */
+    private function lookUp(string $domain): bool
+    {
+        return Validator::make(['email' => "postmaster@{$domain}"], ['email' => 'email:dns'])->passes();
     }
 
     /**
@@ -154,29 +193,50 @@ class ImportValidator
     private function checkDuplicateEmail(string $email): array
     {
         // If updating existing users is allowed, duplicates are OK
-        if ($this->options->updateExisting) {
+        if ($this->options->updateExisting || $this->importedEarlier($email)) {
             return [];
         }
 
-        $exists = User::forEmail($email)
+        return $this->isMember($email) ? ['Email already exists in the system'] : [];
+    }
+
+    private function importedEarlier(string $email): bool
+    {
+        return isset($this->importedEmails[User::normalizeEmail($email)]);
+    }
+
+    private function isMember(string $email): bool
+    {
+        return User::forEmail($email)
             ->when($this->options->organizationId, function ($query) {
                 $query->where('organization_id', $this->options->organizationId);
             })
             ->exists();
-
-        if ($exists) {
-            return ['Email already exists in the system'];
-        }
-
-        return [];
     }
 
     /**
-     * Validate role exists in system
+     * The role a new user of this row gets, if any.
+     *
+     * @param  array<string, mixed>  $record
      */
-    private function validateRole(string $roleName): array
+    private function roleName(array $record): mixed
     {
-        $exists = Role::where('name', $roleName)
+        $role = $record['role'] ?? null;
+        if (is_scalar($role)) {
+            $role = trim((string) $role);
+        }
+
+        return $role === null || $role === '' || $role === [] ? $this->options->defaultRole : $role;
+    }
+
+    /**
+     * Validate that the role exists and that a new user may get it
+     *
+     * @param  array<string, mixed>  $record
+     */
+    private function validateRole(mixed $roleName, array $record): array
+    {
+        $exists = is_string($roleName) && Role::where('name', $roleName)
             ->when($this->options->organizationId, function ($query) {
                 $query->where(function ($subQuery) {
                     $subQuery->where('organization_id', $this->options->organizationId)
@@ -189,7 +249,17 @@ class ImportValidator
             return ['The role does not exist'];
         }
 
-        return [];
+        if ($this->roles->grantable($roleName) !== null || $this->keepsItsRoles($record['email'] ?? null)) {
+            return [];
+        }
+
+        return [ImportRoles::denial($roleName)];
+    }
+
+    private function keepsItsRoles(mixed $email): bool
+    {
+        return is_string($email)
+            && ($this->importedEarlier($email) || ($this->options->updateExisting && $this->isMember($email)));
     }
 
     /**
@@ -200,7 +270,7 @@ class ImportValidator
         return [
             'email' => trim(strtolower($record['email'])),
             'name' => trim($record['name']),
-            'role' => $record['role'] ?? $this->options->defaultRole,
+            'role' => $this->roleName($record),
             'organization_id' => $record['organization_id'] ?? $this->options->organizationId,
             'metadata' => $record['metadata'] ?? null,
         ];

@@ -79,6 +79,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'provider_refresh_token',
         'session_version',
         'mfa_setup_required',
+        'bulk_import_job_id',
     ];
 
     /**

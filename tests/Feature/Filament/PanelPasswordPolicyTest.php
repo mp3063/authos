@@ -94,6 +94,7 @@ class PanelPasswordPolicyTest extends IntegrationTestCase
             'email' => fake()->unique()->safeEmail(),
             'password' => $password,
             'passwordConfirmation' => $password,
+            'terms_accepted' => true,
         ])->call('register');
     }
 
