@@ -14,7 +14,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class OrganizationCrudController extends BaseController
@@ -77,28 +76,7 @@ class OrganizationCrudController extends BaseController
     {
         $this->authorize('create', Organization::class);
 
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'slug' => [
-                'sometimes',
-                'string',
-                'max:255',
-                'alpha_dash',
-                Rule::unique('organizations', 'slug')->whereNull('deleted_at'),
-            ],
-            'settings' => ['sometimes', 'array'],
-            'is_active' => ['sometimes', 'boolean'],
-        ]);
-
         $data = $request->validated();
-
-        if (empty($data['slug'])) {
-            $data['slug'] = Str::slug($data['name']);
-        }
-
-        if (Organization::where('slug', $data['slug'])->whereNull('deleted_at')->exists()) {
-            return $this->validationErrorResponse(['slug' => ['The slug has already been taken.']]);
-        }
 
         $organization = Organization::create([
             'name' => $data['name'],
@@ -151,7 +129,7 @@ class OrganizationCrudController extends BaseController
                 'string',
                 'max:255',
                 'alpha_dash',
-                Rule::unique('organizations', 'slug')->whereNull('deleted_at')->ignore($organization->id),
+                Rule::unique('organizations', 'slug')->ignore($organization->id),
             ],
             'description' => ['sometimes', 'string', 'max:1000'],
             'website' => ['sometimes', 'url', 'max:255'],

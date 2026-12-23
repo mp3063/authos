@@ -64,7 +64,7 @@ class StoreOrganizationRequest extends FormRequest
     protected function prepareForValidation()
     {
         // Auto-generate slug if not provided
-        if (! $this->has('slug') && $this->has('name') && ! empty($this->name)) {
+        if (! $this->has('slug') && is_string($this->name) && $this->name !== '') {
             $this->merge([
                 'slug' => $this->generateUniqueSlug($this->name),
             ]);
@@ -76,11 +76,11 @@ class StoreOrganizationRequest extends FormRequest
      */
     private function generateUniqueSlug(string $name): string
     {
-        $baseSlug = Str::slug($name);
+        $baseSlug = Str::slug($name) ?: 'organization';
         $slug = $baseSlug;
         $counter = 1;
 
-        while (Organization::where('slug', $slug)->exists()) {
+        while (Organization::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $baseSlug.'-'.$counter;
             $counter++;
         }

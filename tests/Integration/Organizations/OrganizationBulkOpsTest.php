@@ -180,6 +180,23 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_bulk_update_stores_only_the_settings_it_knows(): void
+    {
+        $organization = Organization::factory()->create(['settings' => ['note' => 'kept']]);
+        $send = fn (array $settings) => $this->actingAs($this->createSuperAdmin(), 'api')->postJson('/api/v1/organizations/bulk/update-settings', [
+            'organization_ids' => [$organization->id],
+            'settings' => $settings,
+        ]);
+
+        $send(['require_mfa' => true, 'note' => 'changed', 'ldap_config' => ['host' => 'evil.example.com']])
+            ->assertOk()
+            ->assertJsonPath('data.settings', ['require_mfa' => true]);
+        $send(['note' => 'changed'])->assertUnprocessable()->assertJsonValidationErrors('settings');
+
+        $this->assertEquals(['note' => 'kept', 'require_mfa' => true], $organization->fresh()->settings);
+    }
+
+    #[Test]
     public function test_can_bulk_import_users(): void
     {
         // ARRANGE: Prepare CSV data

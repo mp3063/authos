@@ -2180,7 +2180,7 @@
                                 "exec": [
                                     "if (pm.response.code === 201) {",
                                     "    var jsonData = pm.response.json();",
-                                    "    pm.collectionVariables.set('organizationId', jsonData.data.id);",
+                                    "    pm.collectionVariables.set('organizationId', jsonData.id);",
                                     "}"
                                 ],
                                 "type": "text/javascript"
@@ -2252,8 +2252,8 @@
                                 "exec": [
                                     "if (pm.response.code === 200) {",
                                     "    var jsonData = pm.response.json();",
-                                    "    if (jsonData.data && jsonData.data.id) {",
-                                    "        pm.collectionVariables.set('organizationId', jsonData.data.id);",
+                                    "    if (jsonData.id) {",
+                                    "        pm.collectionVariables.set('organizationId', jsonData.id);",
                                     "    }",
                                     "}"
                                 ],

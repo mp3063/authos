@@ -323,8 +323,8 @@ class BulkUserOperationsController extends BaseController
         ]);
 
         $organizationIds = $request->input('organization_ids');
-        $settings = $request->input('settings');
-        $policy = $validated['settings']['password_policy'] ?? null;
+        $settings = $validated['settings'] ?? throw ValidationException::withMessages(['settings' => 'None of these settings can be updated in bulk.']);
+        $policy = $settings['password_policy'] ?? null;
         unset($settings['password_policy']);
 
         $organizations = Organization::whereIn('id', $organizationIds)->get();
