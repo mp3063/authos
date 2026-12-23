@@ -57,14 +57,20 @@ class MemberPassword
      *
      * @throws ValidationException
      */
-    public static function mergePolicy(mixed $stored, array $sent, string $key): array
+    public static function mergePolicy(Organization $organization, array $sent, string $key): array
     {
+        $stored = data_get($organization->getAttribute('settings'), 'password_policy');
         $policy = array_merge(is_array($stored) ? $stored : [], $sent);
+
+        if (! isset($sent['min_length']) && ! isset($sent['max_length'])) {
+            return $policy;
+        }
+
         $min = filter_var($policy['min_length'] ?? null, FILTER_VALIDATE_INT);
         $max = filter_var($policy['max_length'] ?? null, FILTER_VALIDATE_INT);
 
         if (is_int($min) && is_int($max) && $max < $min) {
-            throw ValidationException::withMessages(["{$key}.max_length" => "The maximum password length ({$max}) is below the minimum ({$min})."]);
+            throw ValidationException::withMessages(["{$key}.max_length" => "The maximum password length ({$max}) is below the minimum ({$min}) for {$organization->name}."]);
         }
 
         return $policy;

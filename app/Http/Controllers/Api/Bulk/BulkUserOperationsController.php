@@ -329,7 +329,7 @@ class BulkUserOperationsController extends BaseController
 
         $organizations = Organization::whereIn('id', $organizationIds)->get();
         $policies = $policy === null ? [] : $organizations->mapWithKeys(fn (Organization $organization): array => [
-            $organization->id => ['password_policy' => MemberPassword::mergePolicy(data_get($organization->getAttribute('settings'), 'password_policy'), $policy, 'settings.password_policy')],
+            $organization->id => ['password_policy' => MemberPassword::mergePolicy($organization, $policy, 'settings.password_policy')],
         ])->all();
 
         try {

@@ -175,7 +175,7 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
         $this->postJson('/api/v1/organizations/bulk/update-settings', [
             'organization_ids' => [$other->id, $organization->id],
             'settings' => ['password_policy' => ['min_length' => 70]],
-        ])->assertUnprocessable()->assertJsonValidationErrors('settings.password_policy.max_length');
+        ])->assertUnprocessable()->assertJsonValidationErrors(['settings.password_policy.max_length' => $organization->name]);
         $this->assertSame(8, $other->fresh()->settings['password_policy']['min_length']);
     }
 

@@ -466,6 +466,18 @@ class OrganizationSettingsTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function an_empty_length_range_that_is_already_stored_does_not_block_other_policy_changes(): void
+    {
+        $this->organization->update(['settings' => ['password_policy' => ['min_length' => 12, 'max_length' => 10]]]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", ['password_policy' => ['require_symbols' => true]])
+            ->assertOk();
+
+        $this->assertTrue($this->organization->fresh()->settings['password_policy']['require_symbols']);
+    }
+
+    #[Test]
     public function a_stored_policy_that_is_only_text_can_be_replaced(): void
     {
         $this->organization->update(['settings' => ['password_policy' => 'strict']]);

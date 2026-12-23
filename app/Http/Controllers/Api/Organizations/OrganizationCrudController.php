@@ -248,7 +248,7 @@ class OrganizationCrudController extends BaseController
 
         if (isset($inputData['password_policy'])) {
             $key = $request->has('settings') ? 'settings.password_policy' : 'password_policy';
-            $newSettings['password_policy'] = MemberPassword::mergePolicy(data_get($currentSettings, 'password_policy'), $inputData['password_policy'], $key);
+            $newSettings['password_policy'] = MemberPassword::mergePolicy($organization, $inputData['password_policy'], $key);
         }
 
         $organization->update(['settings' => $newSettings]);
