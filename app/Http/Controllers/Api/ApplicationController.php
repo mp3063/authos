@@ -118,7 +118,7 @@ class ApplicationController extends BaseController
 
         $request->validate([
             'organization_id' => $caller->isSuperAdmin()
-                ? 'required|exists:organizations,id'
+                ? ['required', Rule::exists('organizations', 'id')->withoutTrashed()]
                 : ['sometimes', Rule::in([$caller->organization_id])],
             'name' => 'required|string|max:255',
             'redirect_uris' => ['required', 'array', 'min:1', $maxUris],

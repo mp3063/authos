@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Enterprise;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Requests\Enterprise\LdapConfigurationRequest;
 use App\Models\LdapConfiguration;
+use App\Models\Organization;
 use App\Services\LdapAuthService;
 use Exception;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -119,15 +120,13 @@ class LdapController extends BaseController
             );
 
             // Update organization settings
-            $settings = $user->organization->settings ?? [];
-            $settings['ldap_config'] = [
+            Organization::findOrFail($user->organization_id)->changeSettings(fn (array $stored): array => [...$stored, 'ldap_config' => [
                 'host' => $config->host,
                 'port' => $config->port,
                 'base_dn' => $config->base_dn,
                 'user_filter' => $config->user_filter,
                 'username_attribute' => $config->user_attribute,
-            ];
-            $user->organization->update(['settings' => $settings]);
+            ]]);
 
             return $this->successResponse([
                 'ldap_config' => $config->makeHidden(['password']),

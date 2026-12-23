@@ -2611,12 +2611,6 @@ parameters:
 			path: app/Services/BulkImport/BulkImportService.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between non\-empty\-array\<string, string\|null\> and false will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Services/BulkImport/Parsers/CsvParser.php
-
-		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
 			identifier: method.notFound
 			count: 1

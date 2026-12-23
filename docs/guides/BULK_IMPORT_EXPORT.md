@@ -31,8 +31,7 @@ curl -X POST http://authos.test/api/v1/bulk/users/import \
   -F "format=csv" \
   -F "update_existing=false" \
   -F "skip_invalid=true" \
-  -F "send_invitations=false" \
-  -F "auto_generate_passwords=false"
+  -F "default_role=User"
 ```
 
 **Parameters:**
@@ -40,8 +39,7 @@ curl -X POST http://authos.test/api/v1/bulk/users/import \
 - `format` (optional): File format (csv, json, xlsx, xls; default: the extension of the file)
 - `update_existing` (optional): Update the name of existing users of your organization; password and roles stay (default: false)
 - `skip_invalid` (optional): Skip invalid records (default: true)
-- `send_invitations` (optional): Send email invitations (default: false)
-- `auto_generate_passwords` (optional): Auto-generate passwords (default: false)
+- `send_invitations` (optional): Accepted, but has no effect yet
 - `default_role` (optional): Default role for imported users
 - `batch_size` (optional): Batch processing size (default: 100)
 
@@ -169,7 +167,8 @@ Get detailed status of a specific job.
       "summary": {
         "duplicate_emails": 2,
         "invalid_emails": 2,
-        "weak_passwords": 1
+        "missing_required_fields": 1,
+        "invalid_roles": 0
       }
     },
     "has_errors": true,
@@ -224,20 +223,20 @@ Delete a completed or failed job.
 ### CSV Format
 
 ```csv
-email,name,password,role,organization_id,metadata
-john.doe@example.com,John Doe,SecurePass123,User,,"{""department"":""IT""}"
-jane.smith@example.com,Jane Smith,SecurePass456,Organization Admin,,"{""department"":""HR""}"
+email,name
+john.doe@example.com,John Doe
+jane.smith@example.com,Jane Smith
 ```
 
 **Required Fields:**
 - `email`: Valid email address (unique)
 - `name`: User's full name (max 255 characters)
-- `password`: Password (min 8 characters, unless auto-generate is enabled)
 
-**Optional Fields:**
-- `role`: Role name (must exist in system)
-- `organization_id`: Organization ID (defaults to current user's organization)
-- `metadata`: Additional data in JSON format
+**Other columns:**
+- `role`: Must name an existing role, or the row is refused. It is not assigned: imported users get `default_role`, if one is sent.
+- `password`, `organization_id`, `metadata`: Ignored. Users always join the organization of the person who starts the import.
+
+Imported users get a random password that nobody sees. They set their own through "Forgot password" (`POST /api/v1/auth/password/email`). To import passwords, use `POST /api/v1/organizations/{id}/bulk/import-users`, which checks them against the password policy of the organization.
 
 ### JSON Format
 
@@ -246,21 +245,11 @@ jane.smith@example.com,Jane Smith,SecurePass456,Organization Admin,,"{""departme
   "users": [
     {
       "email": "john.doe@example.com",
-      "name": "John Doe",
-      "password": "SecurePass123",
-      "role": "User",
-      "metadata": {
-        "department": "IT"
-      }
+      "name": "John Doe"
     },
     {
       "email": "jane.smith@example.com",
-      "name": "Jane Smith",
-      "password": "SecurePass456",
-      "role": "Organization Admin",
-      "metadata": {
-        "department": "HR"
-      }
+      "name": "Jane Smith"
     }
   ]
 }
@@ -294,12 +283,6 @@ Excel files (.xlsx) follow the same structure as CSV files, with headers in the 
 - Must be unique (unless `update_existing` is true)
 - Required field
 
-### Password Validation
-- Minimum 8 characters
-- Maximum 255 characters
-- Required for new users (unless `auto_generate_passwords` is true)
-- Not required when updating existing users
-
 ### Name Validation
 - Required field
 - Maximum 255 characters
@@ -327,7 +310,7 @@ row,email,name,errors
 - **Email already exists**: Duplicate email (when not updating)
 - **Missing required fields**: Required fields are empty
 - **Invalid role**: Role doesn't exist in system
-- **Weak password**: Password doesn't meet minimum requirements
+- **More columns than the header**: Usually a comma in a value without quotes
 
 ## Performance Considerations
 
@@ -340,17 +323,10 @@ row,email,name,errors
 ### File Size Limits
 
 - Maximum file size: 10MB
-- Estimated capacity:
-  - CSV: ~50,000 users
-  - JSON: ~30,000 users
-  - Excel: ~40,000 users
 
 ### Processing Time
 
-- Small files (< 100 users): 1-2 seconds
-- Medium files (100-1,000 users): 5-30 seconds
-- Large files (1,000-10,000 users): 1-5 minutes
-- Very large files (> 10,000 users): 5-15 minutes
+An import job is stopped after 10 minutes and tried again, three attempts in total. A new attempt reports the users created before as "Email already exists in the system", and with `skip_invalid=0` it fails because of them. Split very large files, and check the first part before you send the rest.
 
 ## Security Features
 
@@ -369,7 +345,7 @@ row,email,name,errors
 
 ### Data Protection
 
-- Passwords are hashed before storage
+- Imported users get a random password, stored as a hash
 - Sensitive data is not included in exports
 - Files are stored securely with access controls
 
@@ -390,7 +366,6 @@ row,email,name,errors
 3. **Choose appropriate options**
    - `skip_invalid`: Recommended for large imports
    - `update_existing`: Use cautiously
-   - `send_invitations`: Only for new user onboarding
 
 ### During Import
 
@@ -409,7 +384,7 @@ row,email,name,errors
 1. **Verify results**
    - Check user count
    - Verify role assignments
-   - Test user logins
+   - Ask the users to set their password
 
 2. **Clean up**
    - Delete completed jobs after verification

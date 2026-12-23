@@ -29,7 +29,8 @@ class ImportUsersRequest extends FormRequest
                 'required',
                 'file',
                 'max:10240', // 10MB
-                'mimes:csv,json,xlsx,xls',
+                'mimes:csv,txt,json,xlsx,xls',
+                'extensions:csv,json,xlsx,xls',
             ],
             'format' => [
                 'required',
@@ -48,10 +49,6 @@ class ImportUsersRequest extends FormRequest
                 'boolean',
             ],
             'send_invitations' => [
-                'sometimes',
-                'boolean',
-            ],
-            'auto_generate_passwords' => [
                 'sometimes',
                 'boolean',
             ],
@@ -86,6 +83,7 @@ class ImportUsersRequest extends FormRequest
             'file.required' => 'Please upload a file to import',
             'file.max' => 'File size must not exceed 10MB',
             'file.mimes' => 'File must be in CSV, JSON, or Excel format',
+            'file.extensions' => 'File must be in CSV, JSON, or Excel format',
             'format.required' => 'File format is required',
             'format.in' => 'Invalid file format. Allowed: csv, json, xlsx, xls',
         ];
@@ -100,6 +98,13 @@ class ImportUsersRequest extends FormRequest
         $this->merge([
             'organization_id' => $this->user()->organization_id,
         ]);
+
+        // A multipart form can only send text
+        foreach (['update_existing', 'skip_invalid', 'send_invitations'] as $flag) {
+            if (in_array($this->input($flag), ['true', 'false'], true)) {
+                $this->merge([$flag => $this->boolean($flag)]);
+            }
+        }
 
         // Infer format from file extension if not provided
         if (! $this->has('format') && $this->hasFile('file')) {

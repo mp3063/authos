@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\AuthenticationLog;
 use App\Models\Organization;
-use App\Models\Role;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Notifications\SocialAccountLinkedNotification;
@@ -443,16 +442,7 @@ class SocialAuthService
     private function assignDefaultRole(User $user, ?Organization $organization): void
     {
         try {
-            $defaultRoles = Role::query()
-                ->where('guard_name', 'api')
-                ->whereRaw('LOWER(name) = ?', ['user']);
-
-            $role = (clone $defaultRoles)->where('organization_id', $organization?->id)->first()
-                ?? (clone $defaultRoles)->whereNull('organization_id')->first();
-
-            if ($role) {
-                app(UserRoleService::class)->assignRole($user, (string) $role->id);
-            }
+            app(DefaultRoleAssigner::class)->assign($user);
         } catch (Exception $e) {
             Log::warning('Failed to assign default role to social user', [
                 'user_id' => $user->id,

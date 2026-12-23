@@ -1332,6 +1332,28 @@
                     "response": []
                 },
                 {
+                    "name": "OpenID Connect Discovery (issuer URL)",
+                    "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "{{oauthBaseUrl}}/.well-known/openid-configuration",
+                            "host": [
+                                "{{oauthBaseUrl}}"
+                            ],
+                            "path": [
+                                ".well-known",
+                                "openid-configuration"
+                            ]
+                        },
+                        "description": "The same document at the address clients derive from the issuer"
+                    },
+                    "response": []
+                },
+                {
                     "name": "JWKS Endpoint",
                     "request": {
                         "auth": {
@@ -1615,6 +1637,22 @@
                 },
                 {
                     "name": "Get User Roles",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    if (jsonData.data.data && jsonData.data.data.length > 0) {",
+                                    "        pm.collectionVariables.set('roleId', jsonData.data.data[0].id);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [],
@@ -1718,6 +1756,22 @@
                 },
                 {
                     "name": "Get User Sessions",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    if (jsonData.data && jsonData.data.length > 0) {",
+                                    "        pm.collectionVariables.set('sessionId', jsonData.data[0].id);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [],
@@ -1995,6 +2049,22 @@
                 },
                 {
                     "name": "Get Application Tokens",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    if (jsonData.data && jsonData.data.length > 0) {",
+                                    "        pm.collectionVariables.set('tokenId', jsonData.data[0].id);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [],
@@ -2147,6 +2217,7 @@
                                     "    var jsonData = pm.response.json();",
                                     "    if (jsonData.data && jsonData.data.length > 0) {",
                                     "        pm.collectionVariables.set('organizationId', jsonData.data[0].id);",
+                                    "        pm.collectionVariables.set('organizationSlug', jsonData.data[0].slug);",
                                     "    }",
                                     "}"
                                 ],
@@ -2180,7 +2251,8 @@
                                 "exec": [
                                     "if (pm.response.code === 201) {",
                                     "    var jsonData = pm.response.json();",
-                                    "    pm.collectionVariables.set('organizationId', jsonData.data.id);",
+                                    "    pm.collectionVariables.set('organizationId', jsonData.id);",
+                                    "    pm.collectionVariables.set('organizationSlug', jsonData.slug);",
                                     "}"
                                 ],
                                 "type": "text/javascript"
@@ -2252,8 +2324,9 @@
                                 "exec": [
                                     "if (pm.response.code === 200) {",
                                     "    var jsonData = pm.response.json();",
-                                    "    if (jsonData.data && jsonData.data.id) {",
-                                    "        pm.collectionVariables.set('organizationId', jsonData.data.id);",
+                                    "    if (jsonData.id) {",
+                                    "        pm.collectionVariables.set('organizationId', jsonData.id);",
+                                    "        pm.collectionVariables.set('organizationSlug', jsonData.slug);",
                                     "    }",
                                     "}"
                                 ],
@@ -2585,6 +2658,20 @@
                 },
                 {
                     "name": "Create Custom Role",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('customRoleId', jsonData.data.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2619,7 +2706,7 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{roleId}}",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{customRoleId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -2628,7 +2715,7 @@
                                 "organizations",
                                 "{{organizationId}}",
                                 "custom-roles",
-                                "{{roleId}}"
+                                "{{customRoleId}}"
                             ]
                         },
                         "description": "Get custom role details"
@@ -2650,7 +2737,7 @@
                             "raw": "{\n    \"name\": \"Updated Role Name\",\n    \"permissions\": [\"users.read\", \"users.update\", \"applications.read\"]\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{roleId}}",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{customRoleId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -2659,7 +2746,7 @@
                                 "organizations",
                                 "{{organizationId}}",
                                 "custom-roles",
-                                "{{roleId}}"
+                                "{{customRoleId}}"
                             ]
                         },
                         "description": "Update custom role"
@@ -2672,7 +2759,7 @@
                         "method": "DELETE",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{roleId}}",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{customRoleId}}",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -2681,7 +2768,7 @@
                                 "organizations",
                                 "{{organizationId}}",
                                 "custom-roles",
-                                "{{roleId}}"
+                                "{{customRoleId}}"
                             ]
                         },
                         "description": "Delete custom role"
@@ -2703,7 +2790,7 @@
                             "raw": "{\n    \"user_ids\": [1, 2, 3]\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{roleId}}/assign-users",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{customRoleId}}/assign-users",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -2712,7 +2799,7 @@
                                 "organizations",
                                 "{{organizationId}}",
                                 "custom-roles",
-                                "{{roleId}}",
+                                "{{customRoleId}}",
                                 "assign-users"
                             ]
                         },
@@ -2735,7 +2822,7 @@
                             "raw": "{\n    \"name\": \"Cloned Role Name\"\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{roleId}}/clone",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{customRoleId}}/clone",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -2744,7 +2831,7 @@
                                 "organizations",
                                 "{{organizationId}}",
                                 "custom-roles",
-                                "{{roleId}}",
+                                "{{customRoleId}}",
                                 "clone"
                             ]
                         },
@@ -2767,7 +2854,7 @@
                             "raw": "{\n    \"user_ids\": [1, 2, 3]\n}"
                         },
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{roleId}}/remove-users",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/custom-roles/{{customRoleId}}/remove-users",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -2776,7 +2863,7 @@
                                 "organizations",
                                 "{{organizationId}}",
                                 "custom-roles",
-                                "{{roleId}}",
+                                "{{customRoleId}}",
                                 "remove-users"
                             ]
                         },
@@ -2786,6 +2873,20 @@
                 },
                 {
                     "name": "Export Organization Data",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('exportId', jsonData.data.export_id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -2882,6 +2983,21 @@
                 },
                 {
                     "name": "Create Invitation",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('invitationId', jsonData.data.id);",
+                                    "    pm.collectionVariables.set('invitationToken', jsonData.data.token);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -3796,6 +3912,21 @@
                 },
                 {
                     "name": "Create SSO Configuration",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('ssoConfigId', jsonData.id);",
+                                    "    pm.collectionVariables.set('configId', jsonData.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -3806,7 +3937,7 @@
                         ],
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"application_id\": \"{{applicationId}}\",\n    \"callback_url\": \"https://myapp.com/sso/callback\",\n    \"logout_url\": \"https://myapp.com/sso/logout\",\n    \"settings\": {\n        \"entity_id\": \"https://sso.example.com\",\n        \"sso_url\": \"https://sso.example.com/login\",\n        \"certificate\": \"-----BEGIN CERTIFICATE-----...\"\n    }\n}"
+                            "raw": "{\n    \"application_id\": \"{{applicationId}}\",\n    \"callback_url\": \"https://myapp.com/sso/callback\",\n    \"logout_url\": \"https://myapp.com/sso/logout\",\n    \"allowed_domains\": [\"myapp.com\"],\n    \"settings\": {\n        \"entity_id\": \"https://sso.example.com\",\n        \"sso_url\": \"https://sso.example.com/login\",\n        \"certificate\": \"-----BEGIN CERTIFICATE-----...\"\n    }\n}"
                         },
                         "url": {
                             "raw": "{{baseUrl}}/v1/sso/configurations",
@@ -4267,6 +4398,22 @@
                 },
                 {
                     "name": "Get SSO Sessions",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    if (jsonData.data && jsonData.data.length > 0) {",
+                                    "        pm.collectionVariables.set('ssoSessionToken', jsonData.data[0].session_token);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [],
@@ -4412,6 +4559,20 @@
             "item": [
                 {
                     "name": "Export Audit Logs",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('exportId', jsonData.data.export.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -4563,6 +4724,22 @@
                 },
                 {
                     "name": "List Compliance Reports",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    if (jsonData.data.reports && jsonData.data.reports.length > 0) {",
+                                    "        pm.collectionVariables.set('complianceReportId', jsonData.data.reports[0].id);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [],
@@ -4641,6 +4818,20 @@
                 },
                 {
                     "name": "Schedule Compliance Report",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('scheduleId', jsonData.data.schedule.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -4800,6 +4991,20 @@
                 },
                 {
                     "name": "Add Custom Domain",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('domainId', jsonData.data.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -5130,6 +5335,22 @@
                 },
                 {
                     "name": "List All Events",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    if (jsonData.data && jsonData.data.length > 0) {",
+                                    "        pm.collectionVariables.set('eventId', jsonData.data[0].id);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [],
@@ -5208,6 +5429,20 @@
                 },
                 {
                     "name": "Create Webhook",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('webhookId', jsonData.data.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -5347,6 +5582,22 @@
                 },
                 {
                     "name": "List Webhook Deliveries",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    if (jsonData.data && jsonData.data.length > 0) {",
+                                    "        pm.collectionVariables.set('deliveryId', jsonData.data[0].id);",
+                                    "    }",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "GET",
                         "header": [],
@@ -5651,6 +5902,20 @@
                 },
                 {
                     "name": "Export Users",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('jobId', jsonData.data.job_id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -5681,6 +5946,20 @@
                 },
                 {
                     "name": "Import Users",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('jobId', jsonData.data.job_id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [],
@@ -6052,6 +6331,19 @@
                 },
                 {
                     "name": "Record Custom Metric",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 200) {",
+                                    "    pm.collectionVariables.set('metricName', pm.response.json().metric);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
                     "request": {
                         "method": "POST",
                         "header": [
@@ -6341,8 +6633,13 @@
             "type": "string"
         },
         {
-            "key": "sessionId",
+            "key": "customRoleId",
             "value": "",
+            "type": "string"
+        },
+        {
+            "key": "sessionId",
+            "value": "not-set",
             "type": "string"
         },
         {
@@ -6377,7 +6674,7 @@
         },
         {
             "key": "tokenId",
-            "value": "",
+            "value": "not-set",
             "type": "string"
         },
         {

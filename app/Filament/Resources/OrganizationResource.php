@@ -3,12 +3,14 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Concerns\ScopesToOrganization;
+use App\Filament\Forms\JsonEncodedNestedValuesStateCast;
 use App\Filament\Resources\OrganizationResource\Pages\CreateOrganization;
 use App\Filament\Resources\OrganizationResource\Pages\EditOrganization;
 use App\Filament\Resources\OrganizationResource\Pages\ListOrganizations;
 use App\Filament\Resources\OrganizationResource\Pages\ViewOrganization;
 use App\Filament\Resources\OrganizationResource\RelationManagers\ApplicationsRelationManager;
 use App\Models\Organization;
+use App\Rules\MemberPassword;
 use BackedEnum;
 use Closure;
 use Filament\Actions\BulkAction;
@@ -30,6 +32,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use UnitEnum;
 
@@ -74,11 +77,9 @@ class OrganizationResource extends Resource
                     ])->columns(2),
 
                     Section::make('Security Settings')->schema([
-                        KeyValue::make('settings')->keyLabel('Setting')->valueLabel('Value')->default([
-                            ...Organization::DEFAULT_SETTINGS,
-                            'max_login_attempts' => 5,
-                            'lockout_duration' => 900,
-                        ])->rule(fn (): Closure => self::validateSessionTimeout(...))
+                        KeyValue::make('settings')->keyLabel('Setting')->valueLabel('Value')->default(Organization::DEFAULT_SETTINGS)
+                            ->rule(fn (): Closure => self::validateSessionTimeout(...))
+                            ->rule(fn (): Closure => self::validatePasswordPolicy(...))
                             ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds; remove its row to switch it off. The password policy can only be stricter than the standard rule: 8 characters, upper and lower case, a number and a symbol.'),
                     ]),
                 ]),
@@ -92,6 +93,16 @@ class OrganizationResource extends Resource
 
         if ($timeout !== null && filter_var($timeout, FILTER_VALIDATE_INT, ['options' => ['min_range' => Organization::MIN_SESSION_TIMEOUT, 'max_range' => Organization::MAX_SESSION_TIMEOUT]]) === false) {
             $fail('The session timeout must be between '.Organization::MIN_SESSION_TIMEOUT.' and '.Organization::MAX_SESSION_TIMEOUT.' seconds.');
+        }
+    }
+
+    private static function validatePasswordPolicy(string $attribute, mixed $settings, Closure $fail): void
+    {
+        $settings = app(JsonEncodedNestedValuesStateCast::class)->get(app(KeyValueStateCast::class)->get($settings));
+        $validator = Validator::make($settings, MemberPassword::policyRules('password_policy'));
+
+        if ($validator->fails()) {
+            $fail($validator->errors()->first());
         }
     }
 

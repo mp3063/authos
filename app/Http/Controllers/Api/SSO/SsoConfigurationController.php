@@ -89,7 +89,7 @@ class SsoConfigurationController extends Controller
         ]);
 
         try {
-            $ssoConfig = SSOConfiguration::create($validated);
+            $ssoConfig = SSOConfiguration::create(['allowed_domains' => [], ...$validated]);
 
             return response()->json([
                 'id' => $ssoConfig->id,

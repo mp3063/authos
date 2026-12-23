@@ -323,22 +323,19 @@ class BulkUserOperationsController extends BaseController
         ]);
 
         $organizationIds = $request->input('organization_ids');
-        $settings = $request->input('settings');
-        $policy = $validated['settings']['password_policy'] ?? null;
+        $settings = $validated['settings'] ?? throw ValidationException::withMessages(['settings' => 'None of these settings can be updated in bulk.']);
+        $policy = $settings['password_policy'] ?? null;
         unset($settings['password_policy']);
 
         $organizations = Organization::whereIn('id', $organizationIds)->get();
-        $policies = $policy === null ? [] : $organizations->mapWithKeys(fn (Organization $organization): array => [
-            $organization->id => ['password_policy' => MemberPassword::mergePolicy($organization, $policy, 'settings.password_policy')],
-        ])->all();
+        $mergedPolicy = fn (Organization $organization): array => $policy === null ? [] : ['password_policy' => MemberPassword::mergePolicy($organization, $policy, 'settings.password_policy')];
+        $organizations->each($mergedPolicy);
 
         try {
             $updatedCount = 0;
 
             foreach ($organizations as $organization) {
-                $organization->update([
-                    'settings' => array_merge($organization->settings ?? [], $settings, $policies[$organization->id] ?? []),
-                ]);
+                $organization->changeSettings(fn (array $stored): array => [...$stored, ...$settings, ...$mergedPolicy($organization)]);
                 $updatedCount++;
             }
 
@@ -346,6 +343,8 @@ class BulkUserOperationsController extends BaseController
                 'updated_count' => $updatedCount,
                 'settings' => [...$settings, ...($policy === null ? [] : ['password_policy' => $policy])],
             ], sprintf('Successfully updated settings for %d organizations', $updatedCount));
+        } catch (ValidationException $e) {
+            throw $e;
         } catch (Exception $e) {
             report($e);
 

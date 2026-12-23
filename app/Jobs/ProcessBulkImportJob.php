@@ -19,7 +19,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 class ProcessBulkImportJob implements ShouldQueue
 {
@@ -68,10 +67,8 @@ class ProcessBulkImportJob implements ShouldQueue
                 $records = $this->importJob->records;
                 $this->processDirectRecords($records, $options);
             } else {
-                // Handle file-based import
-                if (! $service) {
-                    throw new RuntimeException('BulkImportService is required for file-based imports');
-                }
+                // The container passes null for a nullable parameter with a default.
+                $service ??= app(BulkImportService::class);
 
                 $this->importJob->discardErrorReport();
                 $this->importJob->update([
@@ -248,6 +245,9 @@ class ProcessBulkImportJob implements ShouldQueue
 
         $defaultRole = $options->defaultRole !== null ? $this->grantableDefaultRole($options->defaultRole) : null;
 
+        // One hash for all: bcrypt per row would run a large file into the job timeout. Nobody knows the password.
+        $password = Hash::make(Str::random(64));
+
         // Process in batches
         foreach (array_chunk($recordsToProcess, $batchSize) as $batch) {
             if (! $this->importJob->isStillProcessing()) {
@@ -285,7 +285,7 @@ class ProcessBulkImportJob implements ShouldQueue
                         $userData = [
                             'name' => $data['name'] ?? 'Unknown',
                             'email' => $data['email'],
-                            'password' => Hash::make(Str::random(64)),
+                            'password' => $password,
                             'organization_id' => $this->importJob->organization_id,
                             'email_verified_at' => now(),
                         ];

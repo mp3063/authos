@@ -39,6 +39,24 @@ class ScopedExistsRulesTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_deleted_organization_takes_neither_users_nor_applications(): void
+    {
+        $user = $this->createUser();
+        $this->other->delete();
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
+
+        $this->postJson('/api/v1/users', ['name' => 'Ann', 'email' => 'ann@example.com', 'password' => 'Correct-Horse-1', 'organization_id' => $this->other->id])
+            ->assertJsonValidationErrors('organization_id', 'details');
+        $this->putJson("/api/v1/users/{$user->id}", ['organization_id' => $this->other->id])
+            ->assertJsonValidationErrors('organization_id', 'details');
+        $this->postJson('/api/v1/applications', ['name' => 'App', 'redirect_uris' => ['https://app.example.com/callback'], 'organization_id' => $this->other->id])
+            ->assertJsonValidationErrors('organization_id');
+
+        $this->assertDatabaseMissing('users', ['organization_id' => $this->other->id]);
+        $this->assertDatabaseMissing('applications', ['organization_id' => $this->other->id]);
+    }
+
+    #[Test]
     public function it_rejects_a_foreign_role_in_the_export_filter_like_a_nonexistent_one(): void
     {
         $owner = $this->createApiOrganizationOwner(['organization_id' => $this->createOrganization()->id]);

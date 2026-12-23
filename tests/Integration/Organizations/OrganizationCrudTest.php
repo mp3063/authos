@@ -126,6 +126,31 @@ class OrganizationCrudTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_generated_slug_steps_past_the_slugs_of_live_and_deleted_organizations(): void
+    {
+        Organization::factory()->create(['slug' => 'acme-corp']);
+        Organization::factory()->create(['slug' => 'acme-corp-1'])->delete();
+        $create = fn (mixed $name) => $this->actingAs($this->user, 'api')->postJson('/api/v1/organizations', ['name' => $name]);
+
+        $create('Acme Corp')->assertCreated()->assertJsonPath('slug', 'acme-corp-2');
+        $create('!!!')->assertCreated()->assertJsonPath('slug', 'organization');
+        $create(['Acme'])->assertUnprocessable()->assertJsonValidationErrors(['name' => 'The name field must be a string.']);
+    }
+
+    #[Test]
+    public function the_slug_of_a_deleted_organization_is_refused_on_create_and_update(): void
+    {
+        Organization::factory()->create(['slug' => 'gone'])->delete();
+        $slug = $this->organization->slug;
+        $this->actingAs($this->user, 'api');
+
+        $this->postJson('/api/v1/organizations', ['name' => 'New', 'slug' => 'gone'])->assertUnprocessable()->assertJsonValidationErrors('slug');
+        $this->putJson("/api/v1/organizations/{$this->organization->id}", ['slug' => 'gone'])->assertUnprocessable()->assertJsonValidationErrors('slug');
+
+        $this->assertSame($slug, $this->organization->fresh()->slug);
+    }
+
+    #[Test]
     public function test_can_read_organization_details(): void
     {
         // ARRANGE: Organization exists from setUp

@@ -307,8 +307,8 @@ RATE_LIMIT_AUTH=10
 ## Sample Data
 
 **Organizations:**
-- TechCorp Solutions (standard security)
-- SecureBank Holdings (high security, MFA required)
+- Default Organization (`default`, standard security)
+- Demo Corp (`demo-corp`, MFA required, passwords of 12 characters or more)
 
 **Default Roles:**
 - Super Admin - Full system access
