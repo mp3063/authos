@@ -411,6 +411,38 @@ class SSOService
      */
     private function completeSamlCallback(string $samlResponse, SSOSession $pendingSession, string $acsUrl): array
     {
+        try {
+            [$user, $application] = $this->verifySamlUser($samlResponse, $pendingSession, $acsUrl);
+        } catch (Exception $e) {
+            $user = User::find($pendingSession->user_id);
+            $configuration = SSOConfiguration::where('application_id', $pendingSession->application_id)->first();
+
+            if ($user !== null && $configuration !== null) {
+                $this->sessionIssuer->recordRefusal($user, $configuration, 'sso_callback_failed', $e->getMessage());
+            }
+
+            throw $e;
+        }
+
+        $attributes = [
+            'ip_address' => request()->ip() ?? '127.0.0.1',
+            'user_agent' => request()->userAgent() ?? 'SAML Client',
+        ];
+
+        if (! $user->requiresMfa()) {
+            return $this->sessionIssuer->issue($user, $application->ssoConfiguration, $attributes);
+        }
+
+        return $this->sessionIssuer->challenge($user, $application->ssoConfiguration, $attributes);
+    }
+
+    /**
+     * @return array{User, Application}
+     *
+     * @throws Exception
+     */
+    private function verifySamlUser(string $samlResponse, SSOSession $pendingSession, string $acsUrl): array
+    {
         $validationResult = $this->validateSAMLResponse($samlResponse, (string) $pendingSession->external_session_id, $acsUrl);
 
         // Create or find user based on SAML response
@@ -435,16 +467,7 @@ class SSOService
             throw new Exception('SAML assertion names another user than the pending request');
         }
 
-        $attributes = [
-            'ip_address' => request()->ip() ?? '127.0.0.1',
-            'user_agent' => request()->userAgent() ?? 'SAML Client',
-        ];
-
-        if (! $user->requiresMfa()) {
-            return $this->sessionIssuer->issue($user, $application->ssoConfiguration, $attributes);
-        }
-
-        return $this->sessionIssuer->challenge($user, $application->ssoConfiguration, $attributes);
+        return [$user, $application];
     }
 
     /**

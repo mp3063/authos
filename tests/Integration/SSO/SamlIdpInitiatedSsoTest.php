@@ -3,12 +3,14 @@
 namespace Tests\Integration\SSO;
 
 use App\Models\Application;
+use App\Models\AuthenticationLog;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -431,5 +433,80 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
             'SAMLResponse' => $this->signSamlResponse(str_replace(['</saml:Assertion>', 'assertion-1'], [$aliases, 'assertion-2'], $this->spInitiatedResponseXml('persistent-name-id'))),
             'RelayState' => 'request-1',
         ])->assertOk()->assertJsonPath('user.id', $user->id);
+    }
+
+    /**
+     * @return array<string, array{string, array<string, mixed>, string, string}>
+     */
+    public static function refusals(): array
+    {
+        $audience = 'SAML assertion audience does not match this service provider';
+
+        return [
+            'idp-initiated, wrong audience' => ['acs', ['audience' => 'https://other-sp.example.com'], 'sso_callback_failed', $audience],
+            'sp-initiated, wrong audience' => ['callback', ['audience' => 'https://other-sp.example.com'], 'sso_callback_failed', $audience],
+            'sp-initiated, another request' => ['callback', ['in_response_to' => 'request-2'], 'sso_callback_failed', 'SAML assertion does not answer the pending request'],
+            'idp-initiated, deactivated' => ['acs', ['is_active' => false], 'sso_login_failed', 'account_inactive'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $options
+     */
+    #[Test]
+    #[DataProvider('refusals')]
+    public function a_refused_assertion_of_a_known_user_is_logged_once(string $endpoint, array $options, string $event, string $reason): void
+    {
+        $user = $this->createUser();
+        $application = $this->createSamlApplication($user, $this->samlIdpCertificate());
+        $this->pendingRequestOf($user, $application);
+        $user->update(['is_active' => $options['is_active'] ?? true]);
+        $options += ['recipient' => url("/api/v1/sso/saml/{$endpoint}"), 'in_response_to' => $endpoint === 'callback' ? 'request-1' : null];
+
+        $this->postJson("/api/v1/sso/saml/{$endpoint}", [
+            'SAMLResponse' => $this->signSamlResponse($this->responseXml($user->email, $options)),
+            'RelayState' => 'request-1',
+        ])->assertBadRequest();
+
+        $log = AuthenticationLog::where('user_id', $user->id)->sole();
+        $this->assertSame([$event, false, $application->id, $reason], [$log->event, $log->success, $log->application_id, $log->metadata['reason']]);
+        $this->assertContains($event, AuthenticationLog::FAILED_SIGN_INS);
+    }
+
+    #[Test]
+    public function an_assertion_for_another_user_is_logged_for_the_user_of_the_request(): void
+    {
+        $user = $this->createUser();
+        $colleague = $this->createUser(['organization_id' => $user->organization_id]);
+        $this->pendingRequestOf($user, $this->createSamlApplication($user, $this->samlIdpCertificate()));
+
+        $this->postJson('/api/v1/sso/saml/callback', [
+            'SAMLResponse' => $this->signSamlResponse($this->spInitiatedResponseXml($colleague->email)),
+            'RelayState' => 'request-1',
+        ])->assertBadRequest();
+
+        $this->assertSame([$user->id], AuthenticationLog::pluck('user_id')->all());
+    }
+
+    #[Test]
+    public function an_assertion_nobody_vouches_for_or_of_an_unknown_person_writes_no_row(): void
+    {
+        $user = $this->createUser();
+        $this->createSamlApplication($user, $this->samlIdpCertificate());
+
+        foreach ([base64_encode($this->responseXml($user->email)), $this->signSamlResponse($this->responseXml('stranger@example.com', ['audience' => 'https://other-sp.example.com']))] as $samlResponse) {
+            $this->postJson('/api/v1/sso/saml/acs', ['SAMLResponse' => $samlResponse])->assertBadRequest();
+            $this->postJson('/api/v1/sso/saml/callback', ['SAMLResponse' => $samlResponse, 'RelayState' => 'unknown'])->assertBadRequest();
+        }
+
+        $this->assertDatabaseEmpty('authentication_logs');
+    }
+
+    private function pendingRequestOf(User $user, Application $application): void
+    {
+        SSOSession::factory()->forUser($user)->create([
+            'application_id' => $application->id,
+            'metadata' => ['pending' => true, 'saml_request_id' => 'request-1'],
+        ]);
     }
 }

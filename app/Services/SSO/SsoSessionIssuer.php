@@ -28,7 +28,7 @@ class SsoSessionIssuer
      */
     public function issue(User $user, SSOConfiguration $configuration, array $attributes, array $logMetadata = []): array
     {
-        $this->refuseDeactivated($user);
+        $this->refuseDeactivated($user, $configuration);
 
         $application = $configuration->application->setRelation('ssoConfiguration', $configuration);
         $expiresAt = now()->addSeconds($configuration->getSessionLifetimeInSeconds());
@@ -76,14 +76,27 @@ class SsoSessionIssuer
     private function recordLogin(SSOSession $session, SSOConfiguration $configuration, array $metadata): void
     {
         UserApplication::recordLogin($session->user_id, $session->application_id);
+        $this->log($session->user_id, $configuration, 'sso_login_success', ['session_id' => $session->id, ...$metadata]);
+    }
+
+    public function recordRefusal(User $user, SSOConfiguration $configuration, string $event, string $reason): void
+    {
+        $this->log($user->id, $configuration, $event, ['reason' => $reason]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function log(int $userId, SSOConfiguration $configuration, string $event, array $metadata): void
+    {
         AuthenticationLog::create([
-            'user_id' => $session->user_id,
-            'application_id' => $session->application_id,
-            'event' => 'sso_login_success',
-            'success' => true,
+            'user_id' => $userId,
+            'application_id' => $configuration->application_id,
+            'event' => $event,
+            'success' => $event === 'sso_login_success',
             'ip_address' => request()->ip() ?? '127.0.0.1',
             'user_agent' => request()->userAgent() ?? 'Unknown',
-            'metadata' => ['provider' => $configuration->provider, 'sso_configuration_id' => $configuration->id, 'session_id' => $session->id, ...$metadata],
+            'metadata' => ['provider' => $configuration->provider, 'sso_configuration_id' => $configuration->id, ...$metadata],
         ]);
     }
 
@@ -92,7 +105,7 @@ class SsoSessionIssuer
      */
     public function challenge(User $user, SSOConfiguration $configuration, array $attributes): array
     {
-        $this->refuseDeactivated($user);
+        $this->refuseDeactivated($user, $configuration);
 
         if ($user->mustSetUpMfa()) {
             $this->authLogService->logAuthenticationEvent($user, 'mfa_setup_required', ['sso_configuration_id' => $configuration->id]);
@@ -141,9 +154,11 @@ class SsoSessionIssuer
     /**
      * @throws Exception
      */
-    private function refuseDeactivated(User $user): void
+    private function refuseDeactivated(User $user, SSOConfiguration $configuration): void
     {
         if ($user->isDeactivated()) {
+            $this->recordRefusal($user, $configuration, 'sso_login_failed', 'account_inactive');
+
             throw new Exception('User is deactivated');
         }
     }
