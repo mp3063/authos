@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class ReportPdfTest extends IntegrationTestCase
@@ -172,6 +173,17 @@ class ReportPdfTest extends IntegrationTestCase
         $this->getJson("/api/v1/organizations/{$this->owner->organization_id}/reports/{$report}?format={$format}")->assertOk();
 
         $this->assertSame($format, AuthenticationLog::where('user_id', $this->owner->id)->where('event', $event)->sole()->metadata['format']);
+    }
+
+    #[Test]
+    #[DataProvider('reports')]
+    public function a_report_that_could_not_be_written_is_not_logged_as_generated(string $report): void
+    {
+        $this->partialMock(OrganizationReportingService::class)->shouldReceive('exportReportToPDF')->once()->andThrow(new RuntimeException('The disk is full'));
+
+        $this->getJson("/api/v1/organizations/{$this->owner->organization_id}/reports/{$report}?format=pdf")->assertServerError();
+
+        $this->assertSame(0, AuthenticationLog::where('event', 'like', '%_report_generated')->count());
     }
 
     #[Test]

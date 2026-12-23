@@ -2619,16 +2619,10 @@ paths:
                         format:
                           type: string
                           nullable: true
-                        file_path:
-                          type: string
-                          nullable: true
                         file_format:
                           type: string
                         file_size:
                           type: integer
-                          nullable: true
-                        error_file_path:
-                          type: string
                           nullable: true
                         started_at:
                           type: string

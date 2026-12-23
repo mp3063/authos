@@ -3079,7 +3079,7 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/reports/application-usage?start_date=2026-01-01&end_date=2026-12-31",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/reports/application-usage",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -3089,16 +3089,6 @@
                                 "{{organizationId}}",
                                 "reports",
                                 "application-usage"
-                            ],
-                            "query": [
-                                {
-                                    "key": "start_date",
-                                    "value": "2026-01-01"
-                                },
-                                {
-                                    "key": "end_date",
-                                    "value": "2026-12-31"
-                                }
                             ]
                         },
                         "description": "Generate application usage report"
@@ -3197,7 +3187,7 @@
                         "method": "GET",
                         "header": [],
                         "url": {
-                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/reports/security-audit?start_date=2026-01-01&end_date=2026-12-31",
+                            "raw": "{{baseUrl}}/v1/organizations/{{organizationId}}/reports/security-audit",
                             "host": [
                                 "{{baseUrl}}"
                             ],
@@ -3207,16 +3197,6 @@
                                 "{{organizationId}}",
                                 "reports",
                                 "security-audit"
-                            ],
-                            "query": [
-                                {
-                                    "key": "start_date",
-                                    "value": "2026-01-01"
-                                },
-                                {
-                                    "key": "end_date",
-                                    "value": "2026-12-31"
-                                }
                             ]
                         },
                         "description": "Generate security audit report"
