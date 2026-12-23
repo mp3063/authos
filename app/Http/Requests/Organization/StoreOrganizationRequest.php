@@ -24,7 +24,11 @@ class StoreOrganizationRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['sometimes', 'string', 'max:255', 'unique:organizations,slug', 'regex:/^[a-z0-9-]+$/'],
+            'description' => ['sometimes', 'string', 'max:1000'],
+            'website' => ['sometimes', 'url', 'max:255'],
             'settings' => ['sometimes', 'array'],
+            'settings.allow_registration' => ['sometimes', 'boolean'],
+            'settings.require_email_verification' => ['sometimes', 'boolean'],
             'settings.require_mfa' => ['sometimes', 'boolean'],
             'settings.password_policy' => ['sometimes', 'array'],
             'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
@@ -87,31 +91,5 @@ class StoreOrganizationRequest extends FormRequest
         }
 
         return $slug;
-    }
-
-    /**
-     * Get default settings merged with request.
-     */
-    public function getSettings(): array
-    {
-        $defaults = [
-            'require_mfa' => false,
-            'password_policy' => [
-                'min_length' => 8,
-                'require_uppercase' => true,
-                'require_lowercase' => true,
-                'require_numbers' => true,
-                'require_symbols' => true,
-            ],
-            'session_timeout' => 3600, // 1 hour
-            'allowed_domains' => [],
-            'branding' => [
-                'logo_url' => null,
-                'primary_color' => '#3B82F6',
-                'secondary_color' => '#64748B',
-            ],
-        ];
-
-        return array_merge($defaults, $this->input('settings', []));
     }
 }

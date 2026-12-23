@@ -78,11 +78,7 @@ class OrganizationCrudController extends BaseController
                 'alpha_dash',
                 Rule::unique('organizations', 'slug')->whereNull('deleted_at'),
             ],
-            'description' => ['sometimes', 'string', 'max:1000'],
-            'website' => ['sometimes', 'url', 'max:255'],
             'settings' => ['sometimes', 'array'],
-            'settings.allow_registration' => ['sometimes', 'boolean'],
-            'settings.require_email_verification' => ['sometimes', 'boolean'],
             'settings.password_policy' => ['sometimes', 'array'],
             'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],
             'settings.password_policy.require_uppercase' => ['sometimes', 'boolean'],
@@ -120,7 +116,7 @@ class OrganizationCrudController extends BaseController
             'slug' => $data['slug'],
             'description' => $data['description'] ?? null,
             'website' => $data['website'] ?? null,
-            'settings' => $data['settings'] ?? $defaultSettings,
+            'settings' => array_replace_recursive($defaultSettings, $data['settings'] ?? []),
             'is_active' => $data['is_active'] ?? true,
         ]);
 
