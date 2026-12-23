@@ -92,16 +92,6 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'password_policy.expiry_warning_days' => ['sometimes', 'integer', 'min:0', 'max:90'],
             'password_policy.prevent_common_passwords' => ['sometimes', 'boolean'],
 
-            // Branding (nested)
-            'settings.branding' => ['sometimes', 'array'],
-            'settings.branding.primary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'settings.branding.secondary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-
-            // Branding (flat)
-            'branding' => ['sometimes', 'array'],
-            'branding.primary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-            'branding.secondary_color' => ['sometimes', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
-
             // Notification settings (nested)
             'settings.notifications' => ['sometimes', 'array'],
             'settings.notifications.login_alerts' => ['sometimes', 'boolean'],
@@ -141,10 +131,12 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'oauth.allowed_scopes' => ['sometimes', 'array'],
 
             // Other settings (nested)
+            'settings.allow_registration' => ['sometimes', 'boolean'],
             'settings.allowed_domains' => ['sometimes', 'array'],
             'settings.sso_enabled' => ['sometimes', 'boolean'],
 
             // Other settings (flat)
+            'allow_registration' => ['sometimes', 'boolean'],
             'allowed_domains' => ['sometimes', 'array'],
             'sso_enabled' => ['sometimes', 'boolean'],
         ];
@@ -159,7 +151,6 @@ class UpdateOrganizationSettingsRequest extends FormRequest
             'settings.required' => 'Settings are required.',
             'settings.array' => 'Settings must be an array.',
             'settings.allow_registration.boolean' => 'Allow registration must be true or false.',
-            'settings.require_email_verification.boolean' => 'Require email verification must be true or false.',
             'settings.password_policy.array' => 'Password policy must be an array.',
             'settings.password_policy.min_length.integer' => 'Minimum password length must be an integer.',
             'settings.password_policy.min_length.min' => 'Minimum password length must be at least 6 characters.',

@@ -28,7 +28,6 @@ class StoreOrganizationRequest extends FormRequest
             'website' => ['sometimes', 'url', 'max:255'],
             'settings' => ['sometimes', 'array'],
             'settings.allow_registration' => ['sometimes', 'boolean'],
-            'settings.require_email_verification' => ['sometimes', 'boolean'],
             'settings.require_mfa' => ['sometimes', 'boolean'],
             'settings.password_policy' => ['sometimes', 'array'],
             'settings.password_policy.min_length' => ['sometimes', 'integer', 'min:6', 'max:128'],

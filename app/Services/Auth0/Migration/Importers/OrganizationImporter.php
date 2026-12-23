@@ -61,6 +61,7 @@ class OrganizationImporter
                 'slug' => $this->uniqueSlug($auth0Org->name),
                 'is_active' => true,
                 'settings' => [
+                    ...Organization::DEFAULT_SETTINGS,
                     'auth0' => [
                         'organization_id' => $auth0Org->id,
                         'display_name' => $auth0Org->displayName,

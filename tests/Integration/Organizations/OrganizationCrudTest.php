@@ -106,14 +106,13 @@ class OrganizationCrudTest extends IntegrationTestCase
     {
         $response = $this->actingAs($this->user, 'api')->postJson('/api/v1/organizations', [
             'name' => 'Partly Configured',
-            'settings' => ['require_mfa' => true, 'allow_registration' => false, 'password_policy' => ['min_length' => 12]],
+            'settings' => ['require_mfa' => true, 'allow_registration' => false, 'require_email_verification' => true, 'password_policy' => ['min_length' => 12]],
         ])->assertCreated();
 
         $organization = Organization::findOrFail($response->json('id'));
         $this->assertEquals([
             'require_mfa' => true,
             'allow_registration' => false,
-            'require_email_verification' => true,
             'session_timeout' => 3600,
             'password_policy' => [
                 'min_length' => 12,

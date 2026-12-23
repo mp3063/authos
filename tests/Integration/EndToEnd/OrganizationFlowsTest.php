@@ -10,9 +10,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\UserRoleService;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
@@ -240,65 +238,6 @@ class OrganizationFlowsTest extends EndToEndTestCase
         $response = $this->getJson("/api/v1/organizations/{$organization->id}/settings");
         $response->assertStatus(200);
         $response->assertJsonPath('data.require_mfa', true);
-    }
-
-    public function test_organization_branding_setup(): void
-    {
-        $this->actingAsTestUser('super_admin');
-
-        $organization = Organization::factory()->create([
-            'name' => 'Branding Test Organization',
-            'slug' => 'branding-test-org',
-        ]);
-
-        // Set up custom branding
-        $brandingData = [
-            'branding' => [
-                'logo_url' => 'https://brand.company.com/logo.svg',
-                'primary_color' => '#FF5722',
-                'secondary_color' => '#FFC107',
-                'custom_css' => '.auth-form { border-radius: 8px; }',
-                'login_background' => 'https://brand.company.com/bg.jpg',
-                'email_template' => 'enterprise',
-            ],
-        ];
-
-        $response = $this->putJson("/api/v1/organizations/{$organization->id}/settings", $brandingData);
-        $response->assertStatus(200);
-
-        // Verify branding was saved
-        $organization->refresh();
-
-        // Check if branding settings were saved (they might not be persisted exactly as sent)
-        if (isset($organization->settings['branding'])) {
-            $this->assertEquals('#FF5722', $organization->settings['branding']['primary_color']);
-            if (isset($organization->settings['branding']['email_template'])) {
-                $this->assertEquals('enterprise', $organization->settings['branding']['email_template']);
-            }
-            if (isset($organization->settings['branding']['custom_css'])) {
-                $this->assertStringContains('border-radius: 8px', $organization->settings['branding']['custom_css']);
-            }
-        }
-
-        // Test logo upload (mocked)
-        Storage::fake('public');
-        $logoFile = UploadedFile::fake()->image('logo.png', 200, 200);
-
-        // This would typically be handled by a separate logo upload endpoint
-        // For now, we'll test the settings endpoint with a URL
-        $response = $this->putJson("/api/v1/organizations/{$organization->id}/settings", [
-            'branding' => [
-                'logo_url' => 'https://example.com/uploaded-logo.png',
-            ],
-        ]);
-
-        $response->assertStatus(200);
-        $organization->refresh();
-
-        // Check if branding was saved properly
-        if (isset($organization->settings['branding']['logo_url'])) {
-            $this->assertEquals('https://example.com/uploaded-logo.png', $organization->settings['branding']['logo_url']);
-        }
     }
 
     public function test_organization_settings_validation(): void

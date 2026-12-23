@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\Organizations;
 
-use App\Events\OrganizationSettingsChangedEvent;
 use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedOrganizations;
 use App\Http\Requests\Organization\StoreOrganizationRequest;
@@ -98,25 +97,12 @@ class OrganizationCrudController extends BaseController
             return $this->validationErrorResponse(['slug' => ['The slug has already been taken.']]);
         }
 
-        $defaultSettings = [
-            'allow_registration' => true,
-            'require_email_verification' => true,
-            'session_timeout' => 3600,
-            'password_policy' => [
-                'min_length' => 8,
-                'require_uppercase' => true,
-                'require_lowercase' => true,
-                'require_numbers' => true,
-                'require_symbols' => false,
-            ],
-        ];
-
         $organization = Organization::create([
             'name' => $data['name'],
             'slug' => $data['slug'],
             'description' => $data['description'] ?? null,
             'website' => $data['website'] ?? null,
-            'settings' => array_replace_recursive($defaultSettings, $data['settings'] ?? []),
+            'settings' => array_replace_recursive(Organization::DEFAULT_SETTINGS, $data['settings'] ?? []),
             'is_active' => $data['is_active'] ?? true,
         ]);
 
@@ -240,7 +226,7 @@ class OrganizationCrudController extends BaseController
 
         // Top-level settings
         $topLevelFields = [
-            'require_mfa', 'allowed_ip_ranges', 'password_expiry_days',
+            'require_mfa', 'allow_registration', 'allowed_ip_ranges', 'password_expiry_days',
             'enforce_2fa_for_admins', 'allowed_domains', 'sso_enabled', 'mfa_grace_period', 'mfa_methods',
         ];
 
@@ -268,12 +254,6 @@ class OrganizationCrudController extends BaseController
 
         $organization->update(['settings' => $newSettings]);
 
-        $storedFields = array_values(array_intersect([...$topLevelFields, 'session_timeout', ...$nestedFields], array_keys($inputData)));
-
-        if ($storedFields !== []) {
-            OrganizationSettingsChangedEvent::dispatch($organization, $storedFields);
-        }
-
         return response()->json([
             'message' => 'Settings updated successfully',
             'data' => [
@@ -289,18 +269,7 @@ class OrganizationCrudController extends BaseController
     {
         $organization = $this->findOrganizationWithOrgScope($id, 'update');
 
-        // Default settings
-        $defaultSettings = [
-            'require_mfa' => false,
-            'session_timeout' => 3600,
-            'password_policy' => [
-                'min_length' => 8,
-                'require_uppercase' => true,
-                'require_lowercase' => true,
-                'require_numbers' => true,
-                'require_symbols' => false,
-            ],
-        ];
+        $defaultSettings = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => data_get($organization->getAttribute('settings'), 'allow_registration') ?? true];
 
         $organization->update(['settings' => $defaultSettings]);
 

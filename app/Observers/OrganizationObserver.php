@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Events\OrganizationSettingsChangedEvent;
 use App\Events\OrganizationUpdatedEvent;
 use App\Jobs\RevokeCredentialsForOrganizationMfaJob;
 use App\Jobs\RevokeOrganizationMemberCredentialsJob;
@@ -11,6 +12,7 @@ use App\Models\User;
 use App\Services\CacheInvalidationService;
 use App\Services\OAuth\ApplicationClientSync;
 use App\Services\OAuth\ApplicationOrigins;
+use Illuminate\Support\Arr;
 
 class OrganizationObserver
 {
@@ -51,6 +53,29 @@ class OrganizationObserver
         }
 
         OrganizationUpdatedEvent::dispatch($organization);
+
+        $changedSettings = $this->changedSettings($organization);
+
+        if ($changedSettings !== []) {
+            OrganizationSettingsChangedEvent::dispatch($organization, $changedSettings);
+        }
+    }
+
+    /**
+     * @return array<int, int|string>
+     */
+    private function changedSettings(Organization $organization): array
+    {
+        // PostgreSQL stores the keys of a JSON object in its own order.
+        [$before, $after] = array_map(
+            fn (mixed $settings): array => Arr::sortRecursive(Arr::except((array) $settings, 'security.last_pruned_at')),
+            [$organization->getOriginal('settings'), $organization->settings],
+        );
+
+        return array_values(array_filter(
+            array_keys($before + $after),
+            fn (int|string $key): bool => ($before[$key] ?? null) !== ($after[$key] ?? null),
+        ));
     }
 
     public function deleting(Organization $organization): void

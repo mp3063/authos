@@ -166,7 +166,7 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $settings = [
             'session_timeout' => null,
             'require_mfa' => true,
-            'password_policy' => ['min_length' => 12],
+            'password_policy' => ['min_length' => 20],
             'branding' => ['primary_color' => '#112233'],
             'unknown' => 1,
         ];
@@ -349,6 +349,59 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $this->assertFalse($settings['require_mfa'] ?? false);
         $this->assertNotEquals(999, $settings['session_timeout'] ?? 60);
         $this->assertArrayNotHasKey('custom_setting', $settings);
+    }
+
+    #[Test]
+    #[TestWith([['allow_registration' => false], false])]
+    #[TestWith([['allow_registration' => '0'], '0'])]
+    #[TestWith([['allow_registration' => true], true])]
+    #[TestWith([[], true])]
+    public function a_reset_keeps_the_registration_setting(array $settings, mixed $kept): void
+    {
+        $this->organization->update(['settings' => ['require_mfa' => true, 'session_timeout' => 900, ...$settings]]);
+
+        $response = $this->actingAs($this->user, 'api')
+            ->postJson("/api/v1/organizations/{$this->organization->id}/settings/reset")
+            ->assertOk();
+
+        $expected = [...Organization::DEFAULT_SETTINGS, 'allow_registration' => $kept];
+        $this->assertEquals($expected, $this->organization->fresh()->settings);
+        $this->assertSame($kept, $this->organization->fresh()->settings['allow_registration']);
+        $this->assertSame($expected, $response->json('data.settings'));
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function registration_can_be_closed_and_opened_again(bool $nested): void
+    {
+        $send = fn (mixed $value) => $this->actingAs($this->user, 'api')->putJson(
+            "/api/v1/organizations/{$this->organization->id}/settings",
+            $nested ? ['settings' => ['allow_registration' => $value]] : ['allow_registration' => $value],
+        );
+
+        $send(false)->assertOk()->assertJsonPath('data.settings.allow_registration', false);
+        $this->assertFalse($this->organization->fresh()->allowsRegistration());
+
+        $send(null)->assertUnprocessable();
+        $this->assertFalse($this->organization->fresh()->allowsRegistration());
+
+        $send(true)->assertOk();
+        $this->assertTrue($this->organization->fresh()->allowsRegistration());
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function branding_is_not_a_setting(bool $nested): void
+    {
+        $body = ['require_mfa' => true, 'branding' => ['primary_color' => 'not a colour']];
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => $body] : $body)
+            ->assertOk()
+            ->assertJsonPath('data.settings.require_mfa', true)
+            ->assertJsonMissingPath('data.settings.branding');
     }
 
     #[Test]
