@@ -3,7 +3,6 @@
 namespace App\Repositories\Contracts;
 
 use App\Models\Organization;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -15,11 +14,6 @@ interface OrganizationRepositoryInterface extends BaseRepositoryInterface
      * Find organization by slug
      */
     public function findBySlug(string $slug): ?Organization;
-
-    /**
-     * Get organizations with user counts
-     */
-    public function getWithUserCounts(array $filters = [], int $perPage = 15): LengthAwarePaginator;
 
     /**
      * Get organizations with application counts

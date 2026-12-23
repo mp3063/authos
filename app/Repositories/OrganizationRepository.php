@@ -32,36 +32,6 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
     }
 
     /**
-     * Get organizations with user counts
-     */
-    public function getWithUserCounts(array $filters = [], int $perPage = 15): LengthAwarePaginator
-    {
-        $query = $this->model->query();
-
-        // Apply filters
-        if (isset($filters['is_active'])) {
-            $query->where('is_active', $filters['is_active'] === 'true' || $filters['is_active'] === true);
-        }
-
-        if (isset($filters['search'])) {
-            $query->where(function (Builder $subQuery) use ($filters) {
-                $subQuery->whereLike('name', '%'.$filters['search'].'%')
-                    ->orWhereLike('slug', '%'.$filters['search'].'%');
-            });
-        }
-
-        if (isset($filters['created_from'])) {
-            $query->where('created_at', '>=', $filters['created_from']);
-        }
-
-        if (isset($filters['created_to'])) {
-            $query->where('created_at', '<=', $filters['created_to']);
-        }
-
-        return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate($perPage);
-    }
-
-    /**
      * Get organizations with application counts
      */
     public function getWithApplicationCounts(): Collection

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class CacheInvalidationService
@@ -58,62 +57,5 @@ class CacheInvalidationService
     private static function versionKey(int|string $scope): string
     {
         return "api_cache_version:{$scope}";
-    }
-
-    /**
-     * Get cache statistics.
-     */
-    public function getCacheStats(): array
-    {
-        $store = Cache::getStore();
-        $prefix = config('cache.prefix') ? config('cache.prefix').':' : '';
-
-        if (method_exists($store, 'keys')) {
-            $keys = $store->keys($prefix.'api_cache:*');
-            $totalKeys = count($keys);
-
-            // Sample some keys to estimate total size
-            $sampleSize = min(100, $totalKeys);
-            $sampleKeys = array_slice($keys, 0, $sampleSize);
-            $sampleDataSize = 0;
-
-            foreach ($sampleKeys as $key) {
-                $value = $store->get($key);
-                if ($value) {
-                    $sampleDataSize += strlen(serialize($value));
-                }
-            }
-
-            $estimatedTotalSize = $sampleSize > 0
-                ? ($sampleDataSize / $sampleSize) * $totalKeys
-                : 0;
-
-            return [
-                'total_keys' => $totalKeys,
-                'estimated_size_bytes' => round($estimatedTotalSize),
-                'estimated_size_mb' => round($estimatedTotalSize / 1024 / 1024, 2),
-                'sample_size' => $sampleSize,
-            ];
-        }
-
-        return [
-            'total_keys' => 'unavailable',
-            'estimated_size_bytes' => 'unavailable',
-            'estimated_size_mb' => 'unavailable',
-            'sample_size' => 0,
-        ];
-    }
-
-    /**
-     * Clear expired caches.
-     */
-    public function clearExpiredCaches(): int
-    {
-        // This is primarily handled by Redis automatically,
-        // but we can implement custom logic if needed
-
-        Log::info('Cache cleanup requested (handled by Redis TTL)');
-
-        return 0; // Redis handles TTL automatically
     }
 }

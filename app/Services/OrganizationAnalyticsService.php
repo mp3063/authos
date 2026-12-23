@@ -9,9 +9,7 @@ use App\Models\User;
 use App\Repositories\Contracts\OrganizationRepositoryInterface;
 use App\Services\Contracts\OrganizationAnalyticsServiceInterface;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 class OrganizationAnalyticsService extends BaseService implements OrganizationAnalyticsServiceInterface
 {
@@ -52,24 +50,6 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
             'failed_logins' => $failedLogins,
             'unique_users_logged_in' => $uniqueUsersLoggedIn,
             'login_trends' => $this->getLoginTrends($organization, $dateRange),
-        ];
-    }
-
-    /**
-     * Get summary metrics for an organization
-     */
-    public function getSummaryMetrics(Organization $organization, Collection $applicationIds, array $dateRange): array
-    {
-        $authLogs = $this->getAuthLogQuery($applicationIds, $dateRange);
-
-        $totalLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
-        $uniqueUsers = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->distinct('user_id')->count('user_id');
-
-        return [
-            'total_users' => $uniqueUsers,
-            'active_users' => $uniqueUsers, // Using unique users as active users for this period
-            'total_applications' => $organization->applications()->count(),
-            'total_logins_today' => $totalLogins,
         ];
     }
 
@@ -119,73 +99,6 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
             'mfa_adoption_rate' => $mfaAdoptionRate,
             'users_created_this_month' => $usersCreatedThisMonth,
         ];
-    }
-
-    /**
-     * Get user growth metrics for an organization
-     */
-    public function getUserGrowthMetrics(Organization $organization, string $period = '30d'): array
-    {
-        $dateRange = $this->calculateDateRange($period, 'UTC');
-        $applicationIds = $organization->applications()->pluck('id');
-
-        // Get user registrations over time within the organization
-        $userGrowth = User::whereHas('applications', function ($query) use ($applicationIds) {
-            $query->whereIn('application_id', $applicationIds);
-        })
-            ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
-            ->selectRaw('DATE(created_at) as date, COUNT(*) as count')
-            ->groupBy('date')
-            ->orderBy('date')
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'date' => $item->date,
-                    'count' => $item->count,
-                ];
-            });
-
-        return [
-            'period' => $period,
-            'growth_data' => $userGrowth,
-            'total_new_users' => $userGrowth->sum('count'),
-        ];
-    }
-
-    /**
-     * Get daily login activity
-     */
-    public function getLoginActivity(Collection $applicationIds, array $dateRange, string $timezone): Collection
-    {
-        $authLogs = $this->getAuthLogQuery($applicationIds, $dateRange);
-
-        return $authLogs->clone()
-            ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
-            ->select(
-                DB::raw(
-                    config('database.default') === 'sqlite' ?
-                      'DATE(created_at) as login_date' :
-                      "DATE_TRUNC('day', created_at AT TIME ZONE '$timezone') as login_date"
-                ),
-                DB::raw('COUNT(*) as count')
-            )
-            ->groupByRaw(
-                config('database.default') === 'sqlite' ?
-                  'DATE(created_at)' :
-                  "DATE_TRUNC('day', created_at AT TIME ZONE '$timezone')"
-            )
-            ->orderByRaw(
-                config('database.default') === 'sqlite' ?
-                  'DATE(created_at)' :
-                  "DATE_TRUNC('day', created_at AT TIME ZONE '$timezone')"
-            )
-            ->get()
-            ->map(function ($item) {
-                return [
-                    'date' => Carbon::parse($item->login_date)->format('Y-m-d'),
-                    'count' => $item->count,
-                ];
-            });
     }
 
     /**
@@ -243,38 +156,6 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
             'resolved_incidents' => $resolvedIncidents,
             'pending_incidents' => $pendingIncidents,
         ];
-    }
-
-    /**
-     * Get top users by login activity
-     */
-    public function getTopUsers(Collection $applicationIds, array $dateRange, int $limit = 10): Collection
-    {
-        return User::whereHas('applications', function ($query) use ($applicationIds, $dateRange) {
-            $query->whereIn('application_id', $applicationIds)
-                ->wherePivot('last_login_at', '>=', $dateRange['start']);
-        })->with([
-            'applications' => function ($query) use ($applicationIds) {
-                $query->whereIn('application_id', $applicationIds)
-                    ->withPivot(['last_login_at', 'login_count']);
-            },
-        ])
-            ->get()
-            ->map(function ($user) {
-                $totalLogins = $user->applications->sum('pivot.login_count');
-                $lastLogin = $user->applications->max('pivot.last_login_at');
-
-                return [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'total_logins' => $totalLogins,
-                    'last_login_at' => $lastLogin,
-                ];
-            })
-            ->sortByDesc('total_logins')
-            ->take($limit)
-            ->values();
     }
 
     /**
@@ -345,37 +226,6 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
         ];
     }
 
-    /**
-     * Get base authentication log query
-     */
-    private function getAuthLogQuery(Collection $applicationIds, array $dateRange): Builder
-    {
-        return AuthenticationLog::whereHas('user.applications', function ($query) use ($applicationIds) {
-            $query->whereIn('application_id', $applicationIds);
-        })->whereBetween('created_at', [$dateRange['start'], $dateRange['end']]);
-    }
-
-    public function getUserActivityMetrics(Organization $organization, string $startDate, string $endDate): array
-    {
-        $dateRange = [
-            'start' => Carbon::parse($startDate),
-            'end' => Carbon::parse($endDate),
-        ];
-        $applicationIds = $organization->applications()->pluck('id');
-
-        $totalUsers = User::whereHas('applications', function ($query) use ($applicationIds) {
-            $query->whereIn('application_id', $applicationIds);
-        })->count();
-
-        $activeUsers = $this->getTopUsers($applicationIds, $dateRange, 1000)->count();
-
-        return [
-            'total_users' => $totalUsers,
-            'active_users' => $activeUsers,
-            'activity_trend' => $this->getLoginActivity($applicationIds, $dateRange, 'UTC'),
-        ];
-    }
-
     public function getApplicationUsageMetrics(Organization $organization, string $startDate, string $endDate): array
     {
         $dateRange = [
@@ -389,28 +239,6 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
             'applications' => $usageMetrics,
             'total_applications' => $usageMetrics->count(),
             'most_active_application' => $usageMetrics->sortByDesc('total_logins')->first(),
-        ];
-    }
-
-    public function getAuthenticationMetrics(Organization $organization, string $startDate, string $endDate): array
-    {
-        $dateRange = [
-            'start' => Carbon::parse($startDate),
-            'end' => Carbon::parse($endDate),
-        ];
-        $applicationIds = $organization->applications()->pluck('id');
-        $authLogs = $this->getAuthLogQuery($applicationIds, $dateRange);
-
-        $successfulLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
-        $failedLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)->count();
-        $totalLogins = $successfulLogins + $failedLogins;
-
-        return [
-            'total_logins' => $totalLogins,
-            'successful_logins' => $successfulLogins,
-            'failed_logins' => $failedLogins,
-            'success_rate' => $totalLogins > 0 ? round(($successfulLogins / $totalLogins) * 100, 2) : 0,
-            'login_trend' => $this->getLoginActivity($applicationIds, $dateRange, 'UTC'),
         ];
     }
 

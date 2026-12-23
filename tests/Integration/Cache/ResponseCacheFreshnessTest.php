@@ -268,6 +268,36 @@ class ResponseCacheFreshnessTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function changed_and_reset_settings_show_at_once(): void
+    {
+        $url = "/api/v1/organizations/{$this->owner->organization_id}";
+        $this->assertRemembered($this->owner, $url);
+
+        $this->actingAsApiUserWithToken($this->owner->fresh())->putJson("{$url}/settings", ['session_timeout' => 900])->assertOk();
+        $this->read($this->owner, $url)->assertHeader('X-Cache', 'MISS')->assertJsonPath('settings.session_timeout', 900);
+
+        $this->actingAsApiUserWithToken($this->owner->fresh())->postJson("{$url}/settings/reset")->assertOk();
+        $this->read($this->owner, $url)->assertHeader('X-Cache', 'MISS')->assertJsonPath('settings.session_timeout', 60);
+    }
+
+    #[Test]
+    public function a_created_a_moved_and_a_deleted_application_show_in_the_count(): void
+    {
+        $newOwner = $this->createApiOrganizationOwner();
+        $count = fn (User $owner): int => $this->read($owner, '/api/v1/organizations')->assertOk()->json('data.0.applications_count');
+        $this->assertSame([0, 0], [$count($this->owner), $count($newOwner)]);
+
+        $application = Application::factory()->create(['organization_id' => $this->owner->organization_id]);
+        $this->assertSame([1, 0], [$count($this->owner), $count($newOwner)]);
+
+        $application->update(['organization_id' => $newOwner->organization_id]);
+        $this->assertSame([0, 1], [$count($this->owner), $count($newOwner)]);
+
+        $application->delete();
+        $this->assertSame([0, 0], [$count($this->owner), $count($newOwner)]);
+    }
+
+    #[Test]
     public function a_changed_webhook_shows_at_once(): void
     {
         $webhook = Webhook::factory()->create(['name' => 'Before', 'organization_id' => $this->owner->organization_id]);

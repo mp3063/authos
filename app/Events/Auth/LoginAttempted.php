@@ -4,7 +4,6 @@ namespace App\Events\Auth;
 
 use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Http\Request;
 use Illuminate\Queue\SerializesModels;
 
 /**
@@ -33,21 +32,4 @@ class LoginAttempted implements ShouldDispatchAfterCommit
         public readonly ?string $clientId = null,
         public readonly array $metadata = []
     ) {}
-
-    /**
-     * Create event from HTTP request
-     */
-    public static function fromRequest(Request $request): self
-    {
-        return new self(
-            email: $request->input('email'),
-            ipAddress: $request->ip(),
-            userAgent: $request->userAgent(),
-            clientId: $request->input('client_id'),
-            metadata: [
-                'scopes' => $request->input('scope', 'openid profile email'),
-                'grant_type' => $request->input('grant_type', 'password'),
-            ]
-        );
-    }
 }

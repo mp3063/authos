@@ -100,14 +100,6 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
             $query->where('created_at', '<=', $filters['created_to']);
         }
 
-        if (isset($filters['last_login_from'])) {
-            $query->where('last_login_at', '>=', $filters['last_login_from']);
-        }
-
-        if (isset($filters['last_login_to'])) {
-            $query->where('last_login_at', '<=', $filters['last_login_to']);
-        }
-
         return $query->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate($perPage);
     }
 
@@ -174,17 +166,6 @@ class UserRepository extends BaseRepository implements UserRepositoryInterface
         return $this->model
             ->where('organization_id', $organization->id)
             ->whereBetween('created_at', [$startDate, $endDate])
-            ->get();
-    }
-
-    /**
-     * Get users with last login in date range
-     */
-    public function getUsersWithLastLoginBetween(string $startDate, string $endDate, Organization $organization): Collection
-    {
-        return $this->model
-            ->where('organization_id', $organization->id)
-            ->whereBetween('last_login_at', [$startDate, $endDate])
             ->get();
     }
 

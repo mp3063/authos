@@ -58,11 +58,6 @@ interface UserRepositoryInterface extends BaseRepositoryInterface
     public function getUsersCreatedBetween(string $startDate, string $endDate, Organization $organization): Collection;
 
     /**
-     * Get users with last login in date range
-     */
-    public function getUsersWithLastLoginBetween(string $startDate, string $endDate, Organization $organization): Collection;
-
-    /**
      * Bulk update users
      */
     public function bulkUpdateUsers(array $userIds, array $data, Organization $organization): int;
