@@ -82,7 +82,8 @@ class OrganizationCrudTest extends IntegrationTestCase
             ->assertJson([
                 'name' => 'New Tech Company',
                 'slug' => 'new-tech-company',
-                // Note: description may not be saved by create endpoint
+                'description' => 'A new technology company',
+                'website' => 'https://newtech.example.com',
             ]);
 
         // ASSERT: Verify database record
@@ -98,6 +99,31 @@ class OrganizationCrudTest extends IntegrationTestCase
         $this->assertIsArray($organization->settings);
         $this->assertFalse($organization->settings['require_mfa']);
         $this->assertEquals(300, $organization->settings['session_timeout']);
+    }
+
+    #[Test]
+    public function creating_with_some_settings_fills_in_the_other_defaults(): void
+    {
+        $response = $this->actingAs($this->user, 'api')->postJson('/api/v1/organizations', [
+            'name' => 'Partly Configured',
+            'settings' => ['require_mfa' => true, 'allow_registration' => false, 'password_policy' => ['min_length' => 12]],
+        ])->assertCreated();
+
+        $organization = Organization::findOrFail($response->json('id'));
+        $this->assertEquals([
+            'require_mfa' => true,
+            'allow_registration' => false,
+            'require_email_verification' => true,
+            'session_timeout' => 3600,
+            'password_policy' => [
+                'min_length' => 12,
+                'require_uppercase' => true,
+                'require_lowercase' => true,
+                'require_numbers' => true,
+                'require_symbols' => false,
+            ],
+        ], $organization->settings);
+        $this->assertFalse($organization->allowsRegistration());
     }
 
     #[Test]

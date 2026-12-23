@@ -2,8 +2,10 @@
 
 namespace Tests\Integration\Organizations;
 
+use App\Events\OrganizationSettingsChangedEvent;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
@@ -153,6 +155,42 @@ class OrganizationSettingsTest extends IntegrationTestCase
         $stored = $this->organization->fresh()->settings;
         $this->assertSame(900, $stored['session_timeout']);
         $this->assertSame(['session_timeout'], array_keys(array_intersect_key($stored, $settings)));
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function the_change_event_names_the_settings_that_were_stored(bool $nested): void
+    {
+        Event::fake([OrganizationSettingsChangedEvent::class]);
+        $settings = [
+            'session_timeout' => null,
+            'require_mfa' => true,
+            'password_policy' => ['min_length' => 12],
+            'branding' => ['primary_color' => '#112233'],
+            'unknown' => 1,
+        ];
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $nested ? ['settings' => $settings] : $settings)
+            ->assertOk();
+
+        $event = Event::dispatched(OrganizationSettingsChangedEvent::class)->sole()[0];
+        $this->assertEqualsCanonicalizing(['session_timeout', 'require_mfa', 'password_policy'], $event->getPayload()['data']['changed_settings']);
+    }
+
+    #[Test]
+    #[TestWith([[]])]
+    #[TestWith([['unknown' => 1, 'branding' => ['primary_color' => '#112233']]])]
+    public function a_request_that_stores_no_setting_sends_no_change_event(array $body): void
+    {
+        Event::fake([OrganizationSettingsChangedEvent::class]);
+
+        $this->actingAs($this->user, 'api')
+            ->putJson("/api/v1/organizations/{$this->organization->id}/settings", $body)
+            ->assertOk();
+
+        Event::assertNotDispatched(OrganizationSettingsChangedEvent::class);
     }
 
     #[Test]

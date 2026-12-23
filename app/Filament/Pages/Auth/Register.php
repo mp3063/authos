@@ -37,11 +37,7 @@ class Register extends BaseRegister
             ->options(
                 Organization::where('is_active', true)
                     ->get()
-                    ->filter(function (Organization $organization): bool {
-                        $settings = $organization->settings ?? [];
-
-                        return ! isset($settings['allow_registration']) || $settings['allow_registration'] !== false;
-                    })
+                    ->filter(fn (Organization $organization): bool => $organization->allowsRegistration())
                     ->pluck('name', 'id')
                     ->toArray()
             )
