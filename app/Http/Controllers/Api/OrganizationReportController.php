@@ -176,7 +176,7 @@ class OrganizationReportController extends BaseController
 
             return response()->json([
                 'data' => [
-                    'download_url' => Storage::url($pdfPath),
+                    'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
                     'filename' => basename($pdfPath),
                     'expires_at' => now()->addHours(24),
                 ],
@@ -233,7 +233,7 @@ class OrganizationReportController extends BaseController
 
                 return response()->json([
                     'data' => [
-                        'download_url' => Storage::url($pdfPath),
+                        'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
                         'filename' => basename($pdfPath),
                         'expires_at' => now()->addHours(24),
                     ],
@@ -292,23 +292,15 @@ class OrganizationReportController extends BaseController
                 'generated_at' => $report['generated_at'],
                 'period' => $request->input('period', '90days'),
                 'summary' => [
-                    'total_incidents' => 10, // Simplified for now
-                    'critical_incidents' => 0,
-                    'resolved_incidents' => 0,
+                    'total_incidents' => $report['security_incidents']['total'],
+                    'critical_incidents' => $report['security_incidents']['critical'],
+                    'resolved_incidents' => $report['security_incidents']['resolved'],
                     'failed_logins' => $report['security_summary']['total_failed_logins'],
-                    'blocked_ips' => 0,
-                    'locked_accounts' => 0,
+                    'blocked_ips' => $report['security_summary']['blocked_ips'],
+                    'locked_accounts' => $report['security_summary']['locked_accounts'],
                 ],
-                'incidents_by_type' => [
-                    'brute_force' => 5,
-                    'suspicious_login' => 3,
-                    'account_lockout' => 2,
-                ],
-                'incidents_by_severity' => [
-                    'low' => 5,
-                    'medium' => 3,
-                    'high' => 2,
-                ],
+                'incidents_by_type' => (object) $report['security_incidents']['by_type'],
+                'incidents_by_severity' => (object) $report['security_incidents']['by_severity'],
                 'top_security_risks' => $report['suspicious_ip_addresses']->take(5),
             ];
 
@@ -317,7 +309,7 @@ class OrganizationReportController extends BaseController
 
                 return response()->json([
                     'data' => [
-                        'download_url' => Storage::url($pdfPath),
+                        'download_url' => Storage::temporaryUrl($pdfPath, now()->addHours(24)),
                         'filename' => basename($pdfPath),
                         'expires_at' => now()->addHours(24),
                     ],

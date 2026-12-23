@@ -209,6 +209,8 @@ class OrganizationReportsTest extends IntegrationTestCase
 
         foreach ($incidents as $type => $count) {
             SecurityIncident::factory()->count($count)->create([
+                'organization_id' => $this->organization->id,
+                'detected_at' => now()->subDays(5),
                 'type' => $type,
                 'severity' => ['low', 'medium', 'high'][rand(0, 2)],
                 'created_at' => now()->subDays(rand(1, 30)),

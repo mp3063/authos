@@ -2,9 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\AccountLockout;
 use App\Models\AuthenticationLog;
 use App\Models\CustomRole;
+use App\Models\IpBlocklist;
 use App\Models\Organization;
+use App\Models\OrganizationBranding;
+use App\Models\SecurityIncident;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -309,6 +313,11 @@ class OrganizationReportingService
         $complianceScore = (array_sum($securityCompliance) / count($securityCompliance)) * 100;
 
         $recentSecurityEvents = $this->getRecentSecurityEvents($organizationId);
+        $incidents = SecurityIncident::forOrganization($organizationId)->where('detected_at', '>=', $startDate)->get(['type', 'severity', 'status']);
+        $failedLoginAddresses = $this->memberLogs($organizationId)
+            ->whereIn('event', AuthenticationLog::FAILED_SIGN_INS)
+            ->where('created_at', '>=', $startDate)
+            ->select('ip_address');
 
         return [
             'organization' => [
@@ -328,6 +337,20 @@ class OrganizationReportingService
                 'token_revocations' => $tokenRevocations,
                 'password_changes' => $passwordChanges,
                 'compliance_score' => round($complianceScore, 1),
+                'blocked_ips' => IpBlocklist::active()->whereIn('ip_address', $failedLoginAddresses)->distinct()->count('ip_address'),
+                'locked_accounts' => AccountLockout::query()
+                    ->whereIn('user_id', $this->members($organizationId)->select('id'))
+                    ->whereNull('unlocked_at')
+                    ->where(fn (Builder $query): Builder => $query->whereNull('unlock_at')->orWhere('unlock_at', '>', now()))
+                    ->distinct()
+                    ->count('user_id'),
+            ],
+            'security_incidents' => [
+                'total' => $incidents->count(),
+                'critical' => $incidents->where('severity', 'critical')->count(),
+                'resolved' => $incidents->where('status', 'resolved')->count(),
+                'by_type' => $incidents->countBy('type')->sortKeys()->all(),
+                'by_severity' => $incidents->countBy('severity')->sortKeys()->all(),
             ],
             'failed_login_trends' => $failedLogins,
             'suspicious_ip_addresses' => $suspiciousIPs,
@@ -463,7 +486,8 @@ class OrganizationReportingService
         );
 
         // Generate PDF using DOMPDF
-        $pdf = Pdf::loadView("reports.$reportType", compact('report'));
+        $branding = OrganizationBranding::where('organization_id', $organization['id'])->first();
+        $pdf = Pdf::loadView("reports.$reportType", compact('report', 'branding'));
         $pdf->setPaper('a4');
 
         $exportPath = 'reports/'.$filename;
