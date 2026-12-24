@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Mail\InvitationAccepted;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\Auth\SignUpRefused;
 use Exception;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
@@ -22,20 +23,20 @@ class InvitationAcceptanceService
         $invitation = Invitation::where('token', $token)->first();
 
         if (! $invitation) {
-            throw new Exception('Invalid or expired invitation');
+            throw new SignUpRefused(SignUpRefused::INVITATION_INVALID, 'Invalid or expired invitation');
         }
 
         if (! $invitation->isPending()) {
-            throw new Exception($invitation->isExpired() ? 'Invitation has expired' : 'Invitation already accepted');
+            throw new SignUpRefused(SignUpRefused::INVITATION_INVALID, $invitation->isExpired() ? 'Invitation has expired' : 'Invitation already accepted');
         }
 
         // Verify the invitation email matches the user's email
         if ($invitation->email !== $user->email) {
-            throw new Exception('Invitation email does not match your account email');
+            throw new SignUpRefused(SignUpRefused::INVITATION_EMAIL_MISMATCH, 'Invitation email does not match your account email');
         }
 
         if ($user->organization_id !== $invitation->organization_id) {
-            throw new Exception('This invitation is for a different organization than your account');
+            throw new SignUpRefused(SignUpRefused::INVITATION_ORGANIZATION_MISMATCH, 'This invitation is for a different organization than your account');
         }
 
         return DB::transaction(function () use ($invitation, $user) {
@@ -44,7 +45,7 @@ class InvitationAcceptanceService
 
             // Assign the role to the user if they don't already have it
             if ($invitation->role) {
-                $this->assignInvitedRole($user, $invitation);
+                $this->assignInvitedRole($user, $invitation, $user->getDefaultGuardName());
             }
 
             $this->notifyInviter($invitation, $user);
@@ -54,13 +55,35 @@ class InvitationAcceptanceService
     }
 
     /**
-     * @throws Exception when the role carries permissions the inviter can no longer grant
+     * Accept an invitation for the user that is being created in the current transaction.
+     *
+     * @return bool whether the user got the invited role
+     *
+     * @throws SignUpRefused
      */
-    private function assignInvitedRole(User $user, Invitation $invitation): void
+    public function acceptAsNewMember(Invitation $invitation, User $user): bool
+    {
+        $invitation = Invitation::whereKey($invitation->id)->lockForUpdate()->first();
+
+        if (! $invitation?->isPending()) {
+            throw new SignUpRefused(SignUpRefused::INVITATION_INVALID, 'This invitation has already been used or has expired.');
+        }
+
+        $hasInvitedRole = $this->assignInvitedRole($user, $invitation, 'api');
+        $invitation->accept($user);
+        DB::afterCommit(fn () => $this->notifyInviter($invitation, $user));
+
+        return $hasInvitedRole;
+    }
+
+    /**
+     * @throws SignUpRefused when the role carries permissions the inviter can no longer grant
+     */
+    private function assignInvitedRole(User $user, Invitation $invitation, string $guard): bool
     {
         $inviter = $invitation->inviter;
         $role = $inviter
-            ? $this->userRoles->findAssignableRole($inviter, $invitation->organization_id, $invitation->role, $user->getDefaultGuardName())
+            ? $this->userRoles->findAssignableRole($inviter, $invitation->organization_id, $invitation->role, $guard)
             : null;
 
         if (! $role) {
@@ -69,14 +92,16 @@ class InvitationAcceptanceService
                 'user_id' => $user->id,
             ]);
 
-            return;
+            return false;
         }
 
         if ($this->userRoles->roleChangeDenial($inviter, $user, new EloquentCollection([$role]))) {
-            throw new Exception('The invited role grants permissions the inviter cannot grant');
+            throw new SignUpRefused(SignUpRefused::INVITATION_ROLE_REFUSED, 'The person who invited you can no longer grant this role. Ask for a new invitation.');
         }
 
         $this->userRoles->assignRole($user, (string) $role->id);
+
+        return true;
     }
 
     private function notifyInviter(Invitation $invitation, User $user): void

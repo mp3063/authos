@@ -26,7 +26,8 @@ class InvitationService
         $inviter, // Can be User instance or int
         string $role = 'user',
         array $metadata = [],
-        bool $preventDuplicates = false
+        bool $preventDuplicates = false,
+        ?string $expiresAt = null,
     ): Invitation {
         $organization = Organization::findOrFail($organizationId);
 
@@ -79,6 +80,7 @@ class InvitationService
             'role' => $role,
             'inviter_id' => $inviterId,
             'metadata' => $metadata,
+            'expires_at' => $expiresAt,
         ]);
 
         // Send invitation email

@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\InvitationService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
@@ -14,6 +15,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Js;
 
 class PendingInvitationsWidget extends BaseWidget
 {
@@ -199,21 +201,19 @@ class PendingInvitationsWidget extends BaseWidget
 
             Action::make('copy_link')
                 ->authorize('update')
+                ->visible(fn (Invitation $record): bool => $record->inviter_id === Filament::auth()->id())
                 ->icon('heroicon-o-link')
                 ->color('gray')
                 ->tooltip('Copy Invitation Link')
                 ->action(function ($record) {
-                    // In a real implementation, you'd generate the actual invitation URL
-                    $invitationUrl = url("/accept-invitation/{$record->token}");
-
                     Notification::make()
-                        ->title('Link Copied')
-                        ->body('Invitation link has been copied to clipboard.')
+                        ->title('Invitation link')
+                        ->body($record->getInvitationUrl())
                         ->success()
+                        ->persistent()
                         ->send();
 
-                    // This would typically use JavaScript to copy to clipboard
-                    $this->dispatch('copy-to-clipboard', text: $invitationUrl);
+                    $this->js('window.navigator.clipboard?.writeText('.Js::from($record->getInvitationUrl()).')');
                 }),
 
             Action::make('cancel')
@@ -331,8 +331,7 @@ class PendingInvitationsWidget extends BaseWidget
 
             $invitation->update(['metadata' => $metadata]);
 
-            // In a real implementation, you'd send the actual invitation email here
-            // Mail::to($invitation->email)->send(new InvitationMail($invitation));
+            app(InvitationService::class)->resendInvitation($invitation->id, Filament::auth()->user());
 
             Notification::make()
                 ->title('Invitation Resent')

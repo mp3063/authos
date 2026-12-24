@@ -1,0 +1,354 @@
+<?php
+
+namespace Tests\Integration\Auth;
+
+use App\Filament\Pages\Auth\Register;
+use App\Filament\Resources\Invitations\Pages\CreateInvitation;
+use App\Filament\Resources\Invitations\Pages\EditInvitation;
+use App\Mail\InvitationAccepted;
+use App\Mail\OrganizationInvitation;
+use App\Models\Invitation;
+use App\Models\Organization;
+use App\Models\User;
+use App\Models\UserConsent;
+use App\Services\UserRoleService;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportTesting\Testable;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\Integration\IntegrationTestCase;
+
+class InvitationSignUpTest extends IntegrationTestCase
+{
+    private const string EMAIL = 'invited@example.com';
+
+    private const string PASSWORD = 'Str0ng!Passw0rd#2026';
+
+    private Organization $organization;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Mail::fake();
+        $this->organization = Organization::factory()->create(['name' => 'Alaska Airways', 'slug' => 'alaska']);
+        $this->admin = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'api');
+    }
+
+    #[Test]
+    public function the_link_in_the_mail_makes_a_member_with_the_invited_role(): void
+    {
+        $this->actingAsApiUserWithToken($this->admin)
+            ->postJson("/api/v1/organizations/{$this->organization->id}/invitations", ['email' => self::EMAIL, 'role' => 'User Manager'])
+            ->assertCreated();
+        $this->app['auth']->forgetGuards();
+
+        $registration = $this->get($this->linkInTheMail())->assertRedirect()->headers->get('Location');
+        $this->get($registration)->assertOk()->assertSee('Join Alaska Airways')->assertSee(self::EMAIL);
+        parse_str((string) parse_url($registration, PHP_URL_QUERY), $query);
+
+        $this->submit($query)
+            ->assertHasNoErrors()
+            ->assertNotified('Your account has been created');
+
+        $member = User::where('email', self::EMAIL)->sole();
+        $this->assertSame($this->organization->id, $member->organization_id);
+        $this->assertNotNull($member->email_verified_at);
+        $this->assertSame(['User Manager'], $this->roleNames($member));
+        $this->assertDatabaseHas('user_consents', ['user_id' => $member->id, 'consent_type' => UserConsent::TYPE_TERMS]);
+        $invitation = Invitation::sole();
+        $this->assertSame(['accepted', $member->id], [$invitation->status, $invitation->accepted_by]);
+        Mail::assertQueued(InvitationAccepted::class, fn (InvitationAccepted $mail): bool => $mail->hasTo($this->admin->email));
+    }
+
+    #[Test]
+    public function an_invited_admin_lands_in_the_panel(): void
+    {
+        $invitation = $this->invite('Organization Admin');
+
+        $this->submit(['invitation' => $invitation->token])->assertHasNoErrors()->assertRedirect('/admin');
+
+        $this->assertAuthenticatedAs(User::where('email', self::EMAIL)->sole());
+    }
+
+    #[Test]
+    public function an_invitation_makes_a_member_through_the_api(): void
+    {
+        $invitation = $this->invite('User Manager');
+
+        $this->registerThroughTheApi($invitation->token)
+            ->assertCreated()
+            ->assertJsonPath('user.organization_id', $this->organization->id);
+
+        $member = User::where('email', self::EMAIL)->sole();
+        $this->assertNotNull($member->email_verified_at);
+        $this->assertSame(['User Manager'], $this->roleNames($member));
+        $this->assertSame('accepted', $invitation->fresh()->status);
+    }
+
+    #[Test]
+    #[TestWith(['expired'])]
+    #[TestWith(['declined'])]
+    #[TestWith(['accepted'])]
+    #[TestWith(['cancelled'])]
+    #[TestWith(['unknown'])]
+    #[TestWith(['inactive organization'])]
+    #[TestWith(['deleted organization'])]
+    public function an_invitation_that_is_over_takes_nobody(string $case): void
+    {
+        $this->organization->update(['settings' => ['allow_registration' => true]]);
+        $invitation = $this->invite('User');
+        $token = $case === 'unknown' ? 'nobody' : $invitation->token;
+        match ($case) {
+            'expired' => $invitation->update(['expires_at' => now()->subMinute()]),
+            'declined', 'accepted', 'cancelled' => $invitation->update(['status' => $case]),
+            'inactive organization' => $this->organization->update(['is_active' => false]),
+            'deleted organization' => $this->organization->delete(),
+            default => null,
+        };
+
+        $this->followingRedirects()->get("/invitations/accept/{$token}")
+            ->assertOk()
+            ->assertSee('You need an invitation to join')
+            ->assertDontSee('Alaska')
+            ->assertDontSee(self::EMAIL);
+        $this->submit(['invitation' => $token, 'organization' => 'alaska']);
+        $this->registerThroughTheApi($token)->assertUnprocessable()->assertJsonValidationErrors('invitation_token');
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+    }
+
+    #[Test]
+    public function the_invited_email_cannot_be_replaced(): void
+    {
+        $invitation = $this->invite('User');
+
+        $this->registerThroughTheApi($invitation->token, ['email' => 'other@example.com'])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->submit(['invitation' => $invitation->token], ['email' => 'other@example.com'])->assertHasNoErrors();
+
+        $this->assertDatabaseMissing('users', ['email' => 'other@example.com']);
+        $this->assertDatabaseHas('users', ['email' => self::EMAIL, 'organization_id' => $this->organization->id]);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function an_inviter_who_may_no_longer_grant_the_role_brings_nobody_in(bool $api): void
+    {
+        $invitation = $this->invite('Organization Admin');
+        $this->giveOnlyTheRole($this->admin, 'User');
+
+        $api
+            ? $this->registerThroughTheApi($invitation->token)->assertUnprocessable()->assertJsonValidationErrors('invitation_token')
+            : $this->submit(['invitation' => $invitation->token])->assertHasErrors('data.email');
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+        $this->assertSame('pending', $invitation->fresh()->status);
+        $this->assertGuest();
+    }
+
+    #[Test]
+    public function an_invitation_whose_role_is_gone_gives_the_default_role(): void
+    {
+        $invitation = $this->invite('Retired Role');
+
+        $this->registerThroughTheApi($invitation->token)->assertCreated();
+
+        $this->assertSame(['User'], $this->roleNames(User::where('email', self::EMAIL)->sole()));
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function an_invitation_used_while_the_account_is_being_made_leaves_no_second_account(bool $api): void
+    {
+        $invitation = $this->invite('User');
+        User::created(fn () => Invitation::whereKey($invitation->id)->update(['status' => 'accepted']));
+
+        $api
+            ? $this->registerThroughTheApi($invitation->token)->assertUnprocessable()->assertJsonValidationErrors('invitation_token')
+            : $this->submit(['invitation' => $invitation->token])->assertHasErrors('data.email');
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+    }
+
+    #[Test]
+    public function a_member_signs_in_and_accepts(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL, 'password' => self::PASSWORD], 'User', 'api');
+        $invitation = $this->invite('User Manager');
+        $link = $invitation->getInvitationUrl();
+
+        $this->get("/admin/register?invitation={$invitation->token}")->assertOk()->assertSee('You already have an account')->assertSee($link)->assertDontSee('I accept the terms of service');
+        $this->get($link)->assertRedirect(route('login'));
+        $this->post('/login', ['email' => self::EMAIL, 'password' => self::PASSWORD])->assertRedirect($link);
+        $this->get($link)->assertRedirect(route('account.connections'))->assertSessionHas('status', 'You have joined Alaska Airways as User Manager.');
+
+        $this->assertSame('accepted', $invitation->fresh()->status);
+        $this->assertTrue($member->fresh()->hasOrganizationPermission('users.create'));
+    }
+
+    #[Test]
+    public function somebody_else_who_is_signed_in_does_not_use_up_the_invitation(): void
+    {
+        $invitation = $this->invite('User Manager');
+        $other = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+
+        $this->actingAs($other)->get($invitation->getInvitationUrl())->assertRedirect(route('account.connections'))->assertSessionHasErrors('provider');
+
+        $this->assertSame('pending', $invitation->fresh()->status);
+        $this->assertFalse($other->fresh()->hasOrganizationPermission('users.create'));
+    }
+
+    #[Test]
+    public function an_account_of_another_organization_does_not_move(): void
+    {
+        $account = $this->createUser(['email' => self::EMAIL], 'User', 'api');
+        $invitation = $this->invite('User');
+
+        $this->followingRedirects()->get($invitation->getInvitationUrl())->assertOk()->assertSee('cannot join Alaska Airways')->assertDontSee('I accept the terms of service');
+        $this->registerThroughTheApi($invitation->token)->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertNotSame($this->organization->id, $account->fresh()->organization_id);
+        $this->assertSame('pending', $invitation->fresh()->status);
+    }
+
+    #[Test]
+    public function an_invitation_from_the_panel_is_mailed(): void
+    {
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateInvitation::class)
+            ->fillForm(['email' => self::EMAIL, 'role' => 'User Manager', 'expires_at' => now()->addDays(3)->startOfMinute()])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $invitation = Invitation::sole();
+        $this->assertSame([self::EMAIL, 'User Manager', $this->admin->id, $this->organization->id], [$invitation->email, $invitation->role, $invitation->inviter_id, $invitation->organization_id]);
+        $this->assertEquals(now()->addDays(3)->startOfMinute(), $invitation->expires_at);
+        $this->assertSame($invitation->getInvitationUrl(), $this->linkInTheMail());
+    }
+
+    #[Test]
+    #[TestWith(['Organization Owner', self::EMAIL, 'role'])]
+    #[TestWith(['Organization Member', 'member@example.com', 'email'])]
+    public function the_panel_refuses_the_invitations_the_api_refuses(string $role, string $email, string $field): void
+    {
+        $this->createUser(['organization_id' => $this->organization->id, 'email' => 'member@example.com']);
+        $this->actingAs($this->admin);
+
+        Livewire::test(CreateInvitation::class)
+            ->fillForm(['email' => $email, 'role' => $role])
+            ->call('create')
+            ->assertHasFormErrors([$field]);
+
+        $this->assertDatabaseCount('invitations', 0);
+        Mail::assertNothingQueued();
+    }
+
+    #[Test]
+    public function an_admin_cannot_turn_the_invitation_of_an_owner_into_their_own(): void
+    {
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $invitation = $this->invite('User', $owner);
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditInvitation::class, ['record' => $invitation->id])
+            ->set('data.role', 'Organization Owner')
+            ->call('save')
+            ->assertHasFormErrors(['role']);
+        Livewire::test(EditInvitation::class, ['record' => $invitation->id])
+            ->set('data.email', 'mine@example.com')
+            ->set('data.role', 'User Manager')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame([self::EMAIL, 'User Manager'], [$invitation->fresh()->email, $invitation->fresh()->role]);
+        $this->assertSame($this->admin->id, $invitation->fresh()->inviter_id);
+    }
+
+    #[Test]
+    public function only_the_inviter_reads_the_token(): void
+    {
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $invitation = $this->invite('Organization Owner', $owner);
+        $url = "/api/v1/organizations/{$this->organization->id}/invitations";
+
+        $this->actingAsApiUserWithToken($this->admin)->getJson($url)->assertOk()
+            ->assertJsonPath('data.0.id', $invitation->id)
+            ->assertDontSee($invitation->token);
+        $this->postJson("{$url}/{$invitation->id}/resend")->assertOk()->assertDontSee($invitation->fresh()->token);
+
+        $this->actingAsApiUserWithToken($owner)->getJson($url)->assertOk()->assertJsonPath('data.0.token', $invitation->fresh()->token);
+    }
+
+    private function invite(string $role, ?User $inviter = null): Invitation
+    {
+        return Invitation::factory()->create([
+            'organization_id' => $this->organization->id,
+            'inviter_id' => ($inviter ?? $this->admin)->id,
+            'email' => self::EMAIL,
+            'role' => $role,
+        ]);
+    }
+
+    private function linkInTheMail(): string
+    {
+        $mail = Mail::queued(OrganizationInvitation::class)->sole();
+        $this->assertTrue($mail->hasTo(self::EMAIL));
+        preg_match('~href="([^"]*/invitations/accept/[^"]*)"~', $mail->render(), $matches);
+
+        return $matches[1];
+    }
+
+    /**
+     * @param  array<string, string>  $query
+     * @param  array<string, mixed>  $extra
+     */
+    private function submit(array $query, array $extra = []): Testable
+    {
+        $page = Livewire::withQueryParams($query)->test(Register::class);
+        $fields = ['name' => 'New Member', 'password' => self::PASSWORD, 'passwordConfirmation' => self::PASSWORD, 'terms_accepted' => true, ...$extra];
+
+        foreach ($fields as $field => $value) {
+            $page->set("data.{$field}", $value);
+        }
+
+        return $page->call('register');
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    private function registerThroughTheApi(string $token, array $extra = []): TestResponse
+    {
+        return $this->postJson('/api/v1/auth/register', [
+            'name' => 'New Member',
+            'email' => self::EMAIL,
+            'password' => self::PASSWORD,
+            'password_confirmation' => self::PASSWORD,
+            'invitation_token' => $token,
+            'terms_accepted' => true,
+            ...$extra,
+        ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function roleNames(User $user): array
+    {
+        return $this->organization->roles()->whereKey(app(UserRoleService::class)->assignedRoleIds($user))->pluck('name')->all();
+    }
+
+    private function giveOnlyTheRole(User $user, string $role): void
+    {
+        $roles = app(UserRoleService::class);
+        $roles->assignedRoleIds($user)->each(fn (int $id) => $roles->removeRole($user, (string) $id));
+        $roles->assignRole($user, (string) $this->organization->roles()->where('name', $role)->where('guard_name', 'api')->sole()->id);
+    }
+}

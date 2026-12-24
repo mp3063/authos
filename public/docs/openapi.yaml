@@ -2015,7 +2015,9 @@ paths:
         - Authentication
       summary: 'User registration'
       description: |-
-        Register a new user account with optional organization association
+        Register a new user account. A person joins an organization with `invitation_token` from the link in an invitation mail, or with `organization_slug` when the organization has switched `allow_registration` on.
+
+        With an invitation the organization and the role come from the invitation, `organization_slug` is ignored, the email must be the invited one and counts as confirmed.
 
         Rate limit: 10 requests per minute per IP.
 
@@ -2034,6 +2036,9 @@ paths:
                   format: email
                   description: 'Must be unique in users'
                   example: john@example.com
+                invitation_token:
+                  type: string
+                  description: 'Token of a pending invitation. Refused with 422 when it is unknown, used or expired, or when the inviter can no longer grant the role.'
                 name:
                   type: string
                   maxLength: 255
@@ -4160,7 +4165,7 @@ paths:
       tags:
         - Invitations
       summary: 'Accept invitation'
-      description: 'Accept an invitation and complete user registration'
+      description: 'Accept an invitation with an account that already belongs to the organization. Somebody without an account signs up with `invitation_token` at `POST /api/v1/auth/register`, or on the page the invitation mail links to.'
       operationId: invitationAccept
       security:
         -
@@ -14095,6 +14100,7 @@ components:
         token:
           type: string
           example: abc123def456
+          description: 'Only for the person who sent the invitation, while it is pending.'
         invited_by:
           type: integer
           description: 'ID of the user who invited'
@@ -14119,6 +14125,7 @@ components:
           additionalProperties: true
         invitation_url:
           type: string
+          description: 'Only for the person who sent the invitation, while it is pending.'
         inviter:
           type: object
           properties:

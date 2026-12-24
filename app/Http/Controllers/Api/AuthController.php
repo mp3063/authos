@@ -8,14 +8,16 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Mail\WelcomeEmail;
 use App\Models\Organization;
 use App\Models\User;
-use App\Models\UserConsent;
 use App\Rules\MemberPassword;
+use App\Services\Auth\MemberSignUp;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\Auth\PasswordLogin;
+use App\Services\Auth\SignUpOffer;
+use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\WebSignIn;
 use App\Services\AuthenticationLogService;
-use App\Services\Compliance\ConsentTrackingService;
+use Closure;
 use Exception;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -25,8 +27,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Laravel\Passport\Token;
-use Spatie\Permission\Models\Role;
 
 class AuthController extends Controller
 {
@@ -42,20 +44,26 @@ class AuthController extends Controller
      */
     public function register(Request $request): JsonResponse
     {
-        $slug = $request->input('organization_slug');
-        $organization = is_string($slug) ? Organization::where('slug', $slug)->first() : null;
+        [$slug, $token] = [$request->input('organization_slug'), $request->input('invitation_token')];
+        $offer = is_string($token) ? SignUpOffer::fromInvitation($token) : null;
+        $organization = $offer->organization ?? (is_string($slug) ? Organization::where('slug', $slug)->first() : null);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => ['required', 'string', 'confirmed', MemberPassword::for($organization)],
             'terms_accepted' => 'required|accepted',
+            'invitation_token' => ['sometimes', 'string', fn (string $attribute, mixed $value, Closure $fail) => $offer === null ? $fail('This invitation is not valid or has expired.') : null],
             'organization_slug' => ['sometimes', 'string', Rule::exists('organizations', 'slug')->withoutTrashed()],
             'profile' => 'sometimes|array',
         ]);
 
-        $organizationId = null;
-        if (isset($validated['organization_slug'])) {
+        if ($offer?->invitation !== null && User::normalizeEmail($validated['email']) !== $offer->invitation->email) {
+            throw ValidationException::withMessages(['email' => 'The invitation is for a different email address.']);
+        }
+
+        $organizationId = $offer?->organization->id;
+        if ($offer === null && isset($validated['organization_slug'])) {
             $organizationId = $organization?->id;
 
             // Check organization registration settings
@@ -68,50 +76,24 @@ class AuthController extends Controller
             }
         }
 
-        $user = DB::transaction(function () use ($request, $validated, $organizationId): User {
-            $user = User::create([
-                'name' => $validated['name'],
-                'email' => $validated['email'],
-                'password' => Hash::make($validated['password']),
-                'organization_id' => $organizationId,
-                'profile' => $validated['profile'] ?? [],
-                'email_verified_at' => null, // Will be verified later
-            ]);
-
-            // Record GDPR consent: terms_accepted is a required validation rule above,
-            // so reaching this point means the user agreed.
-            if ($organizationId !== null) {
-                app(ConsentTrackingService::class)->recordConsent(
-                    $user,
-                    UserConsent::TYPE_TERMS,
-                    (string) ($validated['terms_version'] ?? config('compliance.terms_version', 'v1.0')),
-                    $request->ip(),
-                );
-            }
-
-            // Assign default user role for API guard
-            // We must find the role directly and attach it because getDefaultGuardName()
-            // returns 'web' during registration (user not authenticated yet)
-            //
-            // Note: Spatie teams feature is enabled with organization_id as team_foreign_key
-            // We need to find the organization-specific role and attach it with proper context
-            $userRole = Role::where('name', 'User')
-                ->where('guard_name', 'api')
-                ->where('organization_id', $organizationId)
-                ->first();
-
-            if ($userRole) {
-                // Set the team context before attaching the role
-                $user->setPermissionsTeamId($organizationId);
-
-                // Attach the role with organization context in pivot
-                $user->roles()->syncWithoutDetaching([
-                    $userRole->id => ['organization_id' => $organizationId],
+        try {
+            $user = DB::transaction(function () use ($validated, $organizationId, $offer): User {
+                $user = User::create([
+                    'name' => $validated['name'],
+                    'email' => $validated['email'],
+                    'password' => Hash::make($validated['password']),
+                    'organization_id' => $organizationId,
+                    'profile' => $validated['profile'] ?? [],
+                    'email_verified_at' => $offer?->invitation === null ? null : now(),
                 ]);
-            }
 
-            return $user;
-        });
+                app(MemberSignUp::class)->complete($user, $offer);
+
+                return $user;
+            });
+        } catch (SignUpRefused $refusal) {
+            throw ValidationException::withMessages(['invitation_token' => $refusal->getMessage()]);
+        }
 
         // Log registration event
         $this->authLogService->logAuthenticationEvent(
