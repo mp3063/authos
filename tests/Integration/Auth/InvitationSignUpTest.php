@@ -344,6 +344,69 @@ class InvitationSignUpTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function an_expired_invitation_that_is_extended_later_has_a_new_link_too(): void
+    {
+        $invitation = $this->invite('User', $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api'));
+        $oldToken = $invitation->token;
+        $invitation->update(['expires_at' => now()->subDay()]);
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditInvitation::class, ['record' => $invitation->id])->set('data.role', 'Organization Admin')->call('save')->assertHasNoFormErrors();
+        Mail::assertNothingOutgoing();
+        Livewire::test(EditInvitation::class, ['record' => $invitation->id])->set('data.expires_at', now()->addWeek()->format('Y-m-d H:i:s'))->call('save')->assertHasNoFormErrors();
+        $this->app['auth']->forgetGuards();
+
+        $this->assertSame('Organization Admin', $invitation->fresh()->role);
+        $this->assertTrue($invitation->fresh()->isPending());
+        $this->registerThroughTheApi($oldToken)->assertUnprocessable();
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+    }
+
+    #[Test]
+    #[TestWith(['cancelled'])]
+    #[TestWith(['declined'])]
+    public function an_invitation_that_was_ended_is_not_resent(string $status): void
+    {
+        $invitation = $this->invite('User');
+        $invitation->update(['status' => $status]);
+
+        $this->actingAsApiUserWithToken($this->admin)
+            ->postJson("/api/v1/organizations/{$this->organization->id}/invitations/{$invitation->id}/resend")
+            ->assertStatus(400);
+
+        $this->assertSame($invitation->token, $invitation->fresh()->token);
+        Mail::assertNothingOutgoing();
+    }
+
+    #[Test]
+    public function an_expired_invitation_can_be_resent(): void
+    {
+        $invitation = $this->invite('User');
+        $invitation->update(['expires_at' => now()->subDay()]);
+
+        $this->actingAsApiUserWithToken($this->admin)
+            ->postJson("/api/v1/organizations/{$this->organization->id}/invitations/{$invitation->id}/resend")
+            ->assertOk();
+
+        $this->assertSame($invitation->fresh()->getInvitationUrl(), $this->linkInTheMail());
+        $this->assertTrue($invitation->fresh()->isPending());
+    }
+
+    #[Test]
+    public function a_caller_cannot_make_monitoring_forget_the_address(): void
+    {
+        $logged = [];
+        Event::listen(function (MessageLogged $event) use (&$logged): void {
+            $logged[] = $event->context;
+        });
+
+        $this->getJson('/api/v1/invitations/invitations?invitation_token=/&page=2');
+
+        $this->assertContains('api/v1/invitations/[REDACTED]', array_column($logged, 'path'));
+        $this->assertContains('http://localhost/api/v1/invitations/[REDACTED]?invitation_token=[REDACTED]&page=2', array_column($logged, 'url'));
+    }
+
+    #[Test]
     #[TestWith(['deactivated'])]
     #[TestWith(['demoted'])]
     #[TestWith(['deleted'])]

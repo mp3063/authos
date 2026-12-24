@@ -120,6 +120,21 @@ class PendingInvitationsWidgetAuthorizationTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function the_bulk_action_counts_only_what_was_resent(): void
+    {
+        Mail::fake();
+        $refused = Invitation::factory()->forOrganization($this->organization)->create(['role' => 'Organization Owner']);
+
+        Livewire::test(PendingInvitationsWidget::class)
+            ->callTableBulkAction('resend_selected', [$this->own, $refused])
+            ->assertNotified(Notification::make()->title('Invitations Resent')->body('Resent 1 invitation(s).')->success());
+
+        Mail::assertQueuedCount(1);
+        $this->assertSame($refused->metadata, $refused->fresh()->metadata);
+        $this->assertSame(1, $this->own->fresh()->metadata['reminder_count']);
+    }
+
+    #[Test]
     public function only_the_inviter_copies_the_link(): void
     {
         $sent = Invitation::factory()->forOrganization($this->organization)->create(['inviter_id' => auth()->id()]);

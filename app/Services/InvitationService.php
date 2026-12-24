@@ -132,9 +132,9 @@ class InvitationService
             'User does not have permission to resend this invitation'
         );
 
-        // Only allow resending if invitation is pending or expired (but not accepted)
-        if ($invitation->status === 'accepted') {
-            throw new Exception('Cannot resend an accepted invitation');
+        // An expired invitation keeps the status pending
+        if ($invitation->status !== 'pending') {
+            throw new Exception('Only a pending or expired invitation can be resent');
         }
 
         $this->ensureInviterCanGrantRole($invitation, $sender);
@@ -176,7 +176,7 @@ class InvitationService
         }
 
         if (! $this->userRoles->canGrantRoleNamed($sender, $invitation->organization_id, $invitation->role)) {
-            throw ValidationException::withMessages(['role' => 'The person who sent this invitation can no longer grant its role, and neither can you.']);
+            throw ValidationException::withMessages(['role' => "Neither the person who sent this invitation nor you can grant the role \"{$invitation->role}\". Change the role first."]);
         }
 
         $invitation->update(['inviter_id' => $sender->id]);

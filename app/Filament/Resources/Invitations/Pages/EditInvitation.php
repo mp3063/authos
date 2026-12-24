@@ -43,8 +43,12 @@ class EditInvitation extends EditRecord
     {
         $invitation = $this->getRecord();
 
-        if ($invitation instanceof Invitation && $invitation->wasChanged('role') && $invitation->isPending()) {
-            app(InvitationService::class)->replaceLink($invitation->unsetRelation('inviter'));
+        if (! $invitation instanceof Invitation || ! $invitation->wasChanged('role')) {
+            return;
         }
+
+        $invitation->isPending()
+            ? app(InvitationService::class)->replaceLink($invitation->unsetRelation('inviter'))
+            : $invitation->generateNewToken();
     }
 }

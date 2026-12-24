@@ -249,8 +249,7 @@ class PendingInvitationsWidget extends BaseWidget
                 ->action(function (Collection $records) {
                     $count = 0;
                     foreach ($records as $record) {
-                        if ($record->isPending()) {
-                            $this->resendInvitation($record);
+                        if ($record->isPending() && $this->resendInvitation($record)) {
                             $count++;
                         }
                     }
@@ -312,7 +311,7 @@ class PendingInvitationsWidget extends BaseWidget
         ];
     }
 
-    protected function resendInvitation(Invitation $invitation): void
+    protected function resendInvitation(Invitation $invitation): bool
     {
         if (! $invitation->isPending()) {
             Notification::make()
@@ -321,18 +320,17 @@ class PendingInvitationsWidget extends BaseWidget
                 ->danger()
                 ->send();
 
-            return;
+            return false;
         }
 
         try {
-            // Update reminder count in metadata
-            $metadata = $invitation->metadata ?? [];
+            $resent = app(InvitationService::class)->resendInvitation($invitation->id, Filament::auth()->user());
+
+            $metadata = $resent->metadata ?? [];
             $metadata['reminder_count'] = ($metadata['reminder_count'] ?? 0) + 1;
             $metadata['last_reminder_at'] = now()->toISOString();
 
-            $invitation->update(['metadata' => $metadata]);
-
-            app(InvitationService::class)->resendInvitation($invitation->id, Filament::auth()->user());
+            $resent->update(['metadata' => $metadata]);
 
             Notification::make()
                 ->title('Invitation Resent')
@@ -340,12 +338,15 @@ class PendingInvitationsWidget extends BaseWidget
                 ->success()
                 ->send();
 
+            return true;
         } catch (\Exception $e) {
             Notification::make()
                 ->title('Failed to Resend')
                 ->body($e instanceof ValidationException ? $e->getMessage() : 'There was an error resending the invitation.')
                 ->danger()
                 ->send();
+
+            return false;
         }
     }
 
