@@ -28,7 +28,7 @@ class Organization extends Model
 
     public const array DEFAULT_SETTINGS = [
         'require_mfa' => false,
-        'allow_registration' => true,
+        'allow_registration' => false,
         'session_timeout' => 3600,
         'password_policy' => [
             'min_length' => 8,
@@ -88,7 +88,7 @@ class Organization extends Model
             return false;
         }
 
-        return filter_var($this->settings['allow_registration'] ?? true, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
+        return filter_var($this->settings['allow_registration'] ?? false, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? false;
     }
 
     public function applications(): HasMany

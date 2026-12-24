@@ -5,6 +5,7 @@ namespace Tests\Integration\EndToEnd;
 use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Auth\SocialSignUp;
 use Exception;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -194,7 +195,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('getRedirectUrl')
-            ->with($provider, null)
+            ->with($provider, Mockery::type(SocialSignUp::class))
             ->andReturn("https://accounts.$provider.com/oauth/authorize?test=true");
 
         // Create and persist a real user for testing (not just a mock)
@@ -213,7 +214,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with($provider, $this->defaultOrganization->slug)
+            ->with($provider)
             ->andReturn([
                 'user' => $createdUser,
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -254,7 +255,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
         $this->assertStringContainsString("accounts.$provider.com", $redirectData['redirect_url']);
 
         // Step 3: Handle OAuth callback after user authorization
-        $callbackResponse = $this->getJson("/api/v1/auth/social/$provider/callback?organization=".$this->defaultOrganization->slug);
+        $callbackResponse = $this->getJson("/api/v1/auth/social/$provider/callback");
         $callbackResponse->assertStatus(200);
         $callbackResponse->assertJsonStructure([
             'success',
@@ -345,7 +346,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', $this->defaultOrganization->slug)
+            ->with('google')
             ->andReturn([
                 'user' => $existingUser,
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -355,7 +356,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
             ]);
 
         // Perform social login
-        $callbackResponse = $this->getJson('/api/v1/auth/social/google/callback?organization='.$this->defaultOrganization->slug);
+        $callbackResponse = $this->getJson('/api/v1/auth/social/google/callback');
         $this->assertUnifiedApiResponse($callbackResponse);
 
         $callbackData = $callbackResponse->json('data');
@@ -402,7 +403,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', Mockery::any())
+            ->with('google')
             ->andReturn([
                 'user' => $existingUser, // Returns existing user (email should not change)
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -447,7 +448,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', Mockery::any())
+            ->with('google')
             ->andReturn([
                 'user' => $user,
                 'access_token' => 'jwt_token_google_'.uniqid(),
@@ -477,7 +478,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('github', Mockery::any())
+            ->with('github')
             ->andReturn([
                 'user' => $user,
                 'access_token' => 'jwt_token_github_'.uniqid(),
@@ -533,7 +534,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
         // Simulate the user already exists with same email - should link accounts
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', Mockery::any())
+            ->with('google')
             ->andReturn([
                 'user' => $existingUser->fresh(), // Return updated user with social data
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -598,7 +599,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('github', Mockery::any())
+            ->with('github')
             ->andReturn([
                 'user' => $updatedUser,
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -649,7 +650,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
         // Should return existing user2 (the one who owns the Google account)
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', Mockery::any())
+            ->with('google')
             ->andReturn([
                 'user' => $user2, // Returns the actual owner of the Google account
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -832,11 +833,11 @@ class SocialAuthFlowsTest extends EndToEndTestCase
         // Service should handle organization isolation
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', $orgB->slug)
+            ->with('google')
             ->andThrow(new Exception('User does not belong to the specified organization'));
 
         // Attempt social login to organization B
-        $callbackResponse = $this->getJson("/api/v1/auth/social/google/callback?organization=$orgB->slug");
+        $callbackResponse = $this->getJson('/api/v1/auth/social/google/callback');
         $callbackResponse->assertStatus(400);
 
         $this->assertFalse($callbackResponse->json('success'));
@@ -876,7 +877,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', $targetOrg->slug)
+            ->with('google')
             ->andReturn([
                 'user' => $newUser,
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -885,7 +886,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
                 'token_type' => 'Bearer',
             ]);
 
-        $callbackResponse = $this->getJson("/api/v1/auth/social/google/callback?organization=$targetOrg->slug");
+        $callbackResponse = $this->getJson('/api/v1/auth/social/google/callback');
         $this->assertUnifiedApiResponse($callbackResponse);
 
         $responseData = $callbackResponse->json('data');
@@ -923,7 +924,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('github', $this->defaultOrganization->slug)
+            ->with('github')
             ->andReturn([
                 'user' => $newUser,
                 'access_token' => 'jwt_token_'.uniqid(),
@@ -932,7 +933,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
                 'token_type' => 'Bearer',
             ]);
 
-        $callbackResponse = $this->getJson('/api/v1/auth/social/github/callback?organization='.$this->defaultOrganization->slug);
+        $callbackResponse = $this->getJson('/api/v1/auth/social/github/callback');
         $this->assertUnifiedApiResponse($callbackResponse);
 
         $responseData = $callbackResponse->json('data');
@@ -963,7 +964,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', Mockery::any())
+            ->with('google')
             ->andThrow(new Exception('Invalid state parameter'));
 
         $missingStateResponse = $this->getJson('/api/v1/auth/social/google/callback');
@@ -1054,7 +1055,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', Mockery::any())
+            ->with('google')
             ->andThrow(new Exception('Suspicious activity detected'));
 
         $suspiciousResponse = $this->getJson('/api/v1/auth/social/google/callback');
@@ -1081,7 +1082,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('google', Mockery::any())
+            ->with('google')
             ->andThrow(new Exception('Provider temporarily unavailable'));
 
         $errorResponse = $this->getJson('/api/v1/auth/social/google/callback');
@@ -1136,7 +1137,7 @@ class SocialAuthFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('handleCallback')
-            ->with('facebook', Mockery::any())
+            ->with('facebook')
             ->andThrow(new Exception('Invalid response from provider'));
 
         $invalidResponse = $this->getJson('/api/v1/auth/social/facebook/callback');

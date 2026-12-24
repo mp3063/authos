@@ -312,14 +312,14 @@ class SocialAccountsTest extends IntegrationTestCase
             ->with('google')
             ->andReturnSelf();
 
-        Socialite::shouldReceive('stateless')
+        Socialite::shouldReceive('stateless', 'redirectUrl')
             ->andReturnSelf();
 
         Socialite::shouldReceive('user')
             ->andReturn($mockSocialiteUser);
 
         // ACT: Social login callback
-        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google').'&code=google-oauth-code');
+        $response = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google', termsAccepted: true).'&code=google-oauth-code');
 
         // ASSERT: New user created and authenticated
         $response->assertOk();

@@ -526,7 +526,7 @@ class MfaFlowsTest extends EndToEndTestCase
     public function it_returns_a_setup_token_when_registering_into_an_organization_that_requires_mfa(): void
     {
         Mail::fake();
-        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true]]);
+        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true, 'allow_registration' => true]]);
 
         $response = $this->postJson('/api/v1/auth/register', $this->registrationPayload($organization->slug));
 
@@ -544,7 +544,7 @@ class MfaFlowsTest extends EndToEndTestCase
     public function it_still_issues_an_access_token_when_registering_into_an_organization_without_the_requirement(): void
     {
         Mail::fake();
-        $organization = Organization::factory()->create(['settings' => ['require_mfa' => false]]);
+        $organization = Organization::factory()->create(['settings' => ['require_mfa' => false, 'allow_registration' => true]]);
 
         $response = $this->postJson('/api/v1/auth/register', $this->registrationPayload($organization->slug));
 

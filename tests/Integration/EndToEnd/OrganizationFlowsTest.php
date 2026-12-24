@@ -691,7 +691,7 @@ class OrganizationFlowsTest extends EndToEndTestCase
         ]);
 
         // Assign API role with proper permissions
-        $orgAUserRole = Role::where('name', 'User')
+        $orgAUserRole = Role::where('name', 'Auditor')
             ->where('guard_name', 'api')
             ->where('organization_id', $this->defaultOrganization->id)
             ->first();
@@ -707,7 +707,7 @@ class OrganizationFlowsTest extends EndToEndTestCase
         ]);
 
         // Assign API role with proper permissions
-        $orgBUserRole = Role::where('name', 'User')
+        $orgBUserRole = Role::where('name', 'Auditor')
             ->where('guard_name', 'api')
             ->where('organization_id', $this->isolatedOrganization->id)
             ->first();

@@ -41,6 +41,7 @@ AuthOS is an authentication and authorization service that provides:
 - Password policy per organization (`password_policy`: minimum and maximum length) on top of a standard rule of 8 characters, upper and lower case, a number, a symbol and a breach check
 - Password reset through the admin panel's signed reset page, or a client's own page (`PASSWORD_RESET_URL`) for users without panel access; a completed reset revokes the user's tokens and ends their SSO sessions
 - Multi-factor authentication (TOTP); an organization's `require_mfa` is enforced on API, social, SSO and panel sign-in, and members without MFA can only enroll, using a setup-only token (scope `mfa.setup`, 15 minutes)
+- Sign-up by invitation, or by the sign-up link of an organization that switched `allow_registration` on (off by default); no page lists the organizations. The form and the social buttons on `/admin/register` create the account, and both ask for the terms of service
 - Social authentication (5 providers)
 - Single Sign-On (OIDC, SAML 2.0)
 - LDAP/Active Directory integration
@@ -265,6 +266,8 @@ GOOGLE_CLIENT_SECRET=
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 # ... other providers
+# Register both callbacks with each provider: /auth/social/{provider}/callback (pages)
+# and /api/v1/auth/social/{provider}/callback (API). *_REDIRECT_URI may name either one.
 
 # Security
 MFA_ISSUER="${APP_NAME}"

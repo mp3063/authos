@@ -13,6 +13,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Validation\ValidationException;
 
 class InvitationsTable
 {
@@ -106,7 +107,18 @@ class InvitationsTable
                     ->visible(fn ($record) => $record->isPending())
                     ->action(function ($record) {
                         $invitationService = app(InvitationService::class);
-                        $invitationService->resendInvitation($record->id, auth()->user());
+
+                        try {
+                            $invitationService->resendInvitation($record->id, auth()->user());
+                        } catch (ValidationException $exception) {
+                            Notification::make()
+                                ->title('Invitation not resent')
+                                ->body($exception->getMessage())
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
 
                         Notification::make()
                             ->title('Invitation Resent')

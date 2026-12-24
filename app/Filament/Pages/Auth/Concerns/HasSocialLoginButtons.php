@@ -2,15 +2,19 @@
 
 namespace App\Filament\Pages\Auth\Concerns;
 
+use App\Services\Auth\SocialIdentityResolver;
 use App\Services\SocialAuthService;
 
 trait HasSocialLoginButtons
 {
-    protected function renderSocialButtons(string $actionLabel = 'Sign in with'): string
+    /**
+     * @param  ?string  $clickAction  page method that gets the provider; without it the buttons are links
+     */
+    protected function renderSocialButtons(string $actionLabel = 'Sign in with', ?string $clickAction = null, bool $confirmedEmailOnly = false): string
     {
         $socialAuthService = app(SocialAuthService::class);
         $availableProviders = $socialAuthService->getAvailableProviders();
-        $enabledProviders = array_filter($availableProviders, fn ($provider) => $provider['enabled']);
+        $enabledProviders = array_filter($availableProviders, fn (array $provider, string $key): bool => $provider['enabled'] && (! $confirmedEmailOnly || SocialIdentityResolver::canVouchForEmail($key)), ARRAY_FILTER_USE_BOTH);
 
         if (empty($enabledProviders)) {
             return '';
@@ -19,16 +23,17 @@ trait HasSocialLoginButtons
         $socialButtons = '';
         foreach ($enabledProviders as $providerKey => $provider) {
             $socialButtons .= sprintf(
-                '<a href="/auth/social/%s" class="fi-btn fi-btn-outlined fi-btn-color-gray fi-size-md relative grid-flow-col items-center justify-center font-semibold outline-none transition duration-75 focus-visible:ring-2 rounded-lg fi-btn-inset py-2 px-3 text-sm inline-grid shadow-sm bg-white text-gray-950 hover:bg-gray-50 focus-visible:ring-primary-600 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:focus-visible:ring-primary-500 ring-1 ring-gray-950/10 dark:ring-white/20 gap-1.5 mb-3 w-full" style="text-decoration: none;">
+                '<%s class="fi-btn fi-btn-outlined fi-btn-color-gray fi-size-md relative grid-flow-col items-center justify-center font-semibold outline-none transition duration-75 focus-visible:ring-2 rounded-lg fi-btn-inset py-2 px-3 text-sm inline-grid shadow-sm bg-white text-gray-950 hover:bg-gray-50 focus-visible:ring-primary-600 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:focus-visible:ring-primary-500 ring-1 ring-gray-950/10 dark:ring-white/20 gap-1.5 mb-3 w-full" style="text-decoration: none;">
                     <svg class="fi-btn-icon transition duration-75 h-5 w-5 text-gray-400 dark:text-gray-500" viewBox="0 0 48 48">
                         %s
                     </svg>
                     <span class="fi-btn-label">%s %s</span>
-                </a>',
-                $providerKey,
+                </%s>',
+                $clickAction === null ? "a href=\"/auth/social/{$providerKey}\"" : "button type=\"button\" wire:click=\"{$clickAction}('{$providerKey}')\"",
                 $this->getProviderIcon($providerKey),
                 $actionLabel,
-                $provider['name']
+                $provider['name'],
+                $clickAction === null ? 'a' : 'button',
             );
         }
 

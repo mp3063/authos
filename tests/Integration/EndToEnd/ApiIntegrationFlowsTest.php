@@ -262,9 +262,7 @@ class ApiIntegrationFlowsTest extends EndToEndTestCase
         $regularUser = $this->actingAsTestUser('regular');
         Passport::actingAs($regularUser, ['read']);
 
-        // Regular user should be able to read users (basic access)
-        $regularReadResponse = $this->getJson('/api/v1/users');
-        $this->assertUnifiedApiResponse($regularReadResponse, 200);
+        $this->getJson('/api/v1/users')->assertForbidden();
 
         // Regular user should not be able to create users (lacks permissions)
         $regularWriteResponse = $this->postJson('/api/v1/users', [

@@ -199,7 +199,7 @@
                                 "exec": [
                                     "if (pm.response.code === 201) {",
                                     "    var jsonData = pm.response.json();",
-                                    "    pm.collectionVariables.set('accessToken', jsonData.access_token);",
+                                    "    pm.collectionVariables.set('accessToken', jsonData.token.access_token);",
                                     "    pm.collectionVariables.set('userId', jsonData.user.id);",
                                     "}"
                                 ],
@@ -233,7 +233,54 @@
                                 "register"
                             ]
                         },
-                        "description": "Register a new user account with organization"
+                        "description": "Register a new user account. With organization_slug it joins an organization that allows open sign-up"
+                    },
+                    "response": []
+                },
+                {
+                    "name": "Register with Invitation",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "if (pm.response.code === 201) {",
+                                    "    var jsonData = pm.response.json();",
+                                    "    pm.collectionVariables.set('accessToken', jsonData.token.access_token);",
+                                    "    pm.collectionVariables.set('userId', jsonData.user.id);",
+                                    "}"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"John Doe\",\n    \"email\": \"invited@example.com\",\n    \"password\": \"StrongP@ss123\",\n    \"password_confirmation\": \"StrongP@ss123\",\n    \"terms_accepted\": true,\n    \"invitation_token\": \"{{invitationToken}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{baseUrl}}/v1/auth/register",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "v1",
+                                "auth",
+                                "register"
+                            ]
+                        },
+                        "description": "Create the account of an invited person. The organization and the role come from the invitation; the email must be the invited one."
                     },
                     "response": []
                 },
@@ -376,6 +423,26 @@
                                 "auth",
                                 "social",
                                 "google"
+                            ],
+                            "query": [
+                                {
+                                    "key": "organization",
+                                    "value": "{{organizationSlug}}",
+                                    "description": "Organization a new person joins; it must allow open sign-up",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "invitation_token",
+                                    "value": "{{invitationToken}}",
+                                    "description": "Invitation of a new person, instead of organization",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "terms_accepted",
+                                    "value": "1",
+                                    "description": "Needed to create an account",
+                                    "disabled": true
+                                }
                             ]
                         },
                         "description": "Initiate Google OAuth authentication (returns redirect URL)"
@@ -400,6 +467,26 @@
                                 "auth",
                                 "social",
                                 "github"
+                            ],
+                            "query": [
+                                {
+                                    "key": "organization",
+                                    "value": "{{organizationSlug}}",
+                                    "description": "Organization a new person joins; it must allow open sign-up",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "invitation_token",
+                                    "value": "{{invitationToken}}",
+                                    "description": "Invitation of a new person, instead of organization",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "terms_accepted",
+                                    "value": "1",
+                                    "description": "Needed to create an account",
+                                    "disabled": true
+                                }
                             ]
                         },
                         "description": "Initiate GitHub OAuth authentication"
@@ -424,6 +511,26 @@
                                 "auth",
                                 "social",
                                 "facebook"
+                            ],
+                            "query": [
+                                {
+                                    "key": "organization",
+                                    "value": "{{organizationSlug}}",
+                                    "description": "Organization a new person joins; it must allow open sign-up",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "invitation_token",
+                                    "value": "{{invitationToken}}",
+                                    "description": "Invitation of a new person, instead of organization",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "terms_accepted",
+                                    "value": "1",
+                                    "description": "Needed to create an account",
+                                    "disabled": true
+                                }
                             ]
                         },
                         "description": "Initiate Facebook OAuth authentication"
@@ -448,6 +555,26 @@
                                 "auth",
                                 "social",
                                 "twitter"
+                            ],
+                            "query": [
+                                {
+                                    "key": "organization",
+                                    "value": "{{organizationSlug}}",
+                                    "description": "Organization a new person joins; it must allow open sign-up",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "invitation_token",
+                                    "value": "{{invitationToken}}",
+                                    "description": "Invitation of a new person, instead of organization",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "terms_accepted",
+                                    "value": "1",
+                                    "description": "Needed to create an account",
+                                    "disabled": true
+                                }
                             ]
                         },
                         "description": "Initiate Twitter OAuth authentication"
@@ -472,6 +599,26 @@
                                 "auth",
                                 "social",
                                 "linkedin"
+                            ],
+                            "query": [
+                                {
+                                    "key": "organization",
+                                    "value": "{{organizationSlug}}",
+                                    "description": "Organization a new person joins; it must allow open sign-up",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "invitation_token",
+                                    "value": "{{invitationToken}}",
+                                    "description": "Invitation of a new person, instead of organization",
+                                    "disabled": true
+                                },
+                                {
+                                    "key": "terms_accepted",
+                                    "value": "1",
+                                    "description": "Needed to create an account",
+                                    "disabled": true
+                                }
                             ]
                         },
                         "description": "Initiate LinkedIn OAuth authentication"

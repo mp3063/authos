@@ -10,14 +10,16 @@ class SocialLoginState
 {
     private const SESSION_KEY = 'social_login.state';
 
-    public function issue(string $provider, ?string $organizationSlug, ?string $returnTo, ?int $linkUserId = null, ?string $codeVerifier = null): string
+    public function issue(string $provider, ?SocialSignUp $signUp, ?string $returnTo, ?int $linkUserId = null, ?string $codeVerifier = null): string
     {
         $state = bin2hex(random_bytes(32));
         $returnTo = AuthorizeReturnTo::sanitize($returnTo);
 
         cache()->put("oauth_state:{$state}", [
             'provider' => $provider,
-            'organization_slug' => $organizationSlug,
+            'organization_slug' => $signUp?->organizationSlug,
+            'invitation_token' => $signUp?->invitationToken,
+            'terms_accepted' => $signUp !== null && $signUp->termsAccepted,
             'return_to' => $returnTo,
             'link_user_id' => $linkUserId,
             'code_verifier' => $codeVerifier,
@@ -57,6 +59,17 @@ class SocialLoginState
         }
 
         return is_int($stateData['link_user_id'] ?? null) ? $stateData['link_user_id'] : null;
+    }
+
+    public function signUp(string $state, string $provider): ?SocialSignUp
+    {
+        $stateData = cache()->get("oauth_state:{$state}");
+
+        if (! is_array($stateData) || ($stateData['provider'] ?? null) !== $provider || ! ($stateData['terms_accepted'] ?? false)) {
+            return null;
+        }
+
+        return SocialSignUp::fromState($stateData);
     }
 
     public function belongsToSession(Request $request, string $state): bool

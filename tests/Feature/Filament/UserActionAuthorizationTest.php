@@ -33,7 +33,7 @@ class UserActionAuthorizationTest extends IntegrationTestCase
         parent::setUp();
 
         $this->organization = $this->createOrganization();
-        $this->member = $this->createUser(['organization_id' => $this->organization->id], 'User');
+        $this->member = $this->createUser(['organization_id' => $this->organization->id], 'Auditor');
         $this->target = $this->createUser([
             'organization_id' => $this->organization->id,
             'mfa_methods' => ['totp'],

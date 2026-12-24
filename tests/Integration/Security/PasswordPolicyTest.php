@@ -175,7 +175,7 @@ class PasswordPolicyTest extends IntegrationTestCase
      */
     private function organization(array $policy): Organization
     {
-        return Organization::factory()->create(['settings' => ['password_policy' => $policy]]);
+        return Organization::factory()->create(['settings' => ['allow_registration' => true, 'password_policy' => $policy]]);
     }
 
     private function register(Organization $organization, string $password): bool

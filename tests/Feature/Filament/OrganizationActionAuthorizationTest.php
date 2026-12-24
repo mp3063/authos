@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\User;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
 use Tests\Integration\IntegrationTestCase;
 
@@ -35,23 +36,40 @@ class OrganizationActionAuthorizationTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_forbids_toggle_status_for_a_role_without_the_permission(): void
+    #[TestWith(['activate', false])]
+    #[TestWith(['deactivate', true])]
+    public function it_forbids_a_status_change_for_a_role_without_the_permission(string $action, bool $isActive): void
     {
-        $this->actingAsRole('Organization Member');
+        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Admin'));
+        $list = Livewire::test(ListOrganizations::class);
+        $this->organization->updateQuietly(['is_active' => $isActive]);
 
-        Livewire::test(ListOrganizations::class)
-            ->callTableBulkAction('toggle_status', [$this->organization]);
+        $list->callTableBulkAction($action, [$this->organization]);
 
-        $this->assertTrue($this->organization->fresh()->is_active);
+        $this->assertSame($isActive, $this->organization->fresh()->is_active);
     }
 
     #[Test]
-    public function an_owner_can_toggle_the_status_of_their_organization(): void
+    #[TestWith(['activate', true])]
+    #[TestWith(['deactivate', false])]
+    public function a_status_change_from_a_stale_list_does_what_it_says(string $action, bool $expected): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+        $changed = $this->createOrganization(['is_active' => $expected]);
+        $unchanged = $this->createOrganization(['is_active' => ! $expected]);
+
+        Livewire::test(ListOrganizations::class)->callTableBulkAction($action, [$changed, $unchanged])->assertHasNoErrors();
+
+        $this->assertSame($expected, $changed->fresh()->is_active);
+        $this->assertSame($expected, $unchanged->fresh()->is_active);
+    }
+
+    #[Test]
+    public function an_owner_can_deactivate_their_organization(): void
     {
         $this->actingAsRole('Organization Owner');
 
-        Livewire::test(ListOrganizations::class)
-            ->callTableBulkAction('toggle_status', [$this->organization]);
+        Livewire::test(ListOrganizations::class)->callTableBulkAction('deactivate', [$this->organization]);
 
         $this->assertFalse($this->organization->fresh()->is_active);
     }

@@ -254,6 +254,8 @@ Imported users get a random password that nobody sees. They set their own throug
 }
 ```
 
+A list of the same objects without `users` around it works too. `POST /api/v1/organizations/{id}/bulk/import-users` reads both forms as well.
+
 ### Excel Format
 
 Excel files (.xlsx) follow the same structure as CSV files, with headers in the first row.
@@ -304,13 +306,15 @@ row,email,name,errors
 12,user@test.com,,"Field 'name' is required"
 ```
 
+When the file has a `password` column, a row with an invalid email is reported without its email and name: the cells may have shifted, and the password may be in one of them.
+
 ### Common Errors
 
 - **Invalid email format**: Email doesn't match RFC standards
 - **Email already exists**: Duplicate email (when not updating)
 - **Missing required fields**: Required fields are empty
 - **Invalid role**: Role doesn't exist in system, or you may not grant it
-- **Not UTF-8 text**: Excel saves a plain CSV in another encoding; choose "CSV UTF-8"
+- **Not UTF-8 text**: Excel saves a plain CSV in another encoding; choose "CSV UTF-8". Only `email`, `name` and `role` have to be UTF-8; other columns are ignored
 - **More columns than the header**: Usually a comma in a value without quotes
 
 ## Performance Considerations

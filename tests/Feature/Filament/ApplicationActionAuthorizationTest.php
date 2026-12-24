@@ -138,7 +138,7 @@ class ApplicationActionAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function it_hides_social_account_bulk_delete_for_a_role_without_the_permission(): void
     {
-        $this->actingAsRole('Organization Member');
+        $this->actingAsRole('Auditor');
 
         Livewire::test(ListSocialAccounts::class)->assertTableBulkActionHidden('delete');
     }

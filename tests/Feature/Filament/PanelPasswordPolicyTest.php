@@ -44,7 +44,7 @@ class PanelPasswordPolicyTest extends IntegrationTestCase
     #[DataProvider('pages')]
     public function the_policy_of_the_organization_applies(string $page): void
     {
-        $organization = Organization::factory()->create(['settings' => ['password_policy' => ['min_length' => 14, 'max_length' => 20]]]);
+        $organization = Organization::factory()->create(['settings' => ['allow_registration' => true, 'password_policy' => ['min_length' => 14, 'max_length' => 20]]]);
 
         $this->{$page}($organization, self::TEN)->assertHasFormErrors(['password']);
         $this->{$page}($organization, str_repeat(self::TEN, 3))->assertHasFormErrors(['password']);
@@ -57,7 +57,7 @@ class PanelPasswordPolicyTest extends IntegrationTestCase
     #[DataProvider('pages')]
     public function no_policy_goes_below_the_rule_of_the_app(string $page): void
     {
-        $organization = Organization::factory()->create(['settings' => ['password_policy' => ['min_length' => 6, 'require_symbols' => false]]]);
+        $organization = Organization::factory()->create(['settings' => ['allow_registration' => true, 'password_policy' => ['min_length' => 6, 'require_symbols' => false]]]);
 
         $this->{$page}($organization, self::WEAK)->assertHasFormErrors(['password']);
         $this->assertFalse($this->isInUse($organization, self::WEAK));
@@ -88,8 +88,7 @@ class PanelPasswordPolicyTest extends IntegrationTestCase
         auth('web')->logout();
         Cache::flush();
 
-        return Livewire::test(Filament::getPanel('admin')->getRegistrationRouteAction())->fillForm([
-            'organization_id' => $organization->id,
+        return Livewire::withQueryParams(['organization' => $organization->slug])->test(Filament::getPanel('admin')->getRegistrationRouteAction())->fillForm([
             'name' => 'New Member',
             'email' => fake()->unique()->safeEmail(),
             'password' => $password,

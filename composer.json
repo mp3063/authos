@@ -103,10 +103,10 @@
             "./vendor/bin/phpstan analyse --generate-baseline=phpstan-baseline.neon --memory-limit=1G"
         ],
         "phpmd": [
-            "./vendor/bin/phpmd analyze --format=text --ruleset=phpmd.xml app config database routes"
+            "./vendor/bin/phpmd analyze --format=text --ruleset=phpmd.xml app/* config database routes"
         ],
         "phpmd:baseline": [
-            "./vendor/bin/phpmd analyze --format=text --ruleset=phpmd.xml --generate-baseline app config database routes"
+            "./vendor/bin/phpmd analyze --format=text --ruleset=phpmd.xml --generate-baseline app/* config database routes"
         ],
         "insights": [
             "@php artisan insights --no-interaction --min-quality=80 --min-complexity=80 --min-architecture=80 --min-style=80"

@@ -6,7 +6,9 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\SocialLoginState;
+use App\Services\Auth\SocialSignUp;
 use App\Services\AuthenticationLogService;
 use App\Services\SocialAuthService;
 use App\Services\UserRoleService;
@@ -83,7 +85,7 @@ class SocialAuthServiceTest extends TestCase
     public function test_get_redirect_url_returns_valid_url()
     {
         $mockDriver = Mockery::mock();
-        $mockDriver->shouldReceive('stateless')->andReturnSelf();
+        $mockDriver->shouldReceive('stateless', 'redirectUrl')->andReturnSelf();
         $mockDriver->shouldReceive('scopes')->with(['openid', 'profile', 'email'])->andReturnSelf();
         $mockDriver->shouldReceive('with')->with(Mockery::type('array'))->andReturnSelf();
         $mockDriver->shouldReceive('redirect')->andReturnSelf();
@@ -165,10 +167,10 @@ class SocialAuthServiceTest extends TestCase
         Role::firstOrCreate(['name' => 'user', 'guard_name' => 'api', 'organization_id' => $organization->id]);
 
         $this->setupMockSocialiteUser();
-        $this->setupMockSocialite();
+        $this->setupMockSocialite('test-org');
         $this->setupMockOAuthService();
 
-        $result = $this->socialAuthService->handleCallback('google', 'test-org');
+        $result = $this->socialAuthService->handleCallback('google');
 
         $user = $result['user'];
         $this->assertEquals($organization->id, $user->organization_id);
@@ -185,10 +187,10 @@ class SocialAuthServiceTest extends TestCase
         $role->givePermissionTo(Permission::firstOrCreate(['name' => 'users.read', 'guard_name' => 'api']));
 
         $this->setupMockSocialiteUser();
-        $this->setupMockSocialite();
+        $this->setupMockSocialite('role-org');
         $this->setupMockOAuthService();
 
-        $user = $this->socialAuthService->handleCallback('google', 'role-org')['user'];
+        $user = $this->socialAuthService->handleCallback('google')['user'];
 
         $this->assertSame(
             [$role->id],
@@ -209,12 +211,12 @@ class SocialAuthServiceTest extends TestCase
         ]);
 
         $this->setupMockSocialiteUser();
-        $this->setupMockSocialite();
+        $this->setupMockSocialite('restricted-org');
 
-        $this->expectException(\Exception::class);
-        $this->expectExceptionMessage('Organization does not allow registration');
+        $this->expectException(SignUpRefused::class);
+        $this->expectExceptionMessage('This organization does not allow new user registration.');
 
-        $this->socialAuthService->handleCallback('google', 'restricted-org');
+        $this->socialAuthService->handleCallback('google');
     }
 
     public function test_handle_callback_handles_socialite_exception()
@@ -242,11 +244,11 @@ class SocialAuthServiceTest extends TestCase
         $this->mockSocialiteUser->refreshToken = 'refresh_token_123';
     }
 
-    private function setupMockSocialite()
+    private function setupMockSocialite(?string $organizationSlug = null)
     {
-        $this->issueGoogleState();
+        $this->issueGoogleState($organizationSlug);
         $mockDriver = Mockery::mock();
-        $mockDriver->shouldReceive('stateless')->andReturnSelf();
+        $mockDriver->shouldReceive('stateless', 'redirectUrl')->andReturnSelf();
         $mockDriver->shouldReceive('user')->andReturn($this->mockSocialiteUser);
 
         Socialite::shouldReceive('driver')
@@ -254,9 +256,9 @@ class SocialAuthServiceTest extends TestCase
             ->andReturn($mockDriver);
     }
 
-    private function issueGoogleState(): void
+    private function issueGoogleState(?string $organizationSlug = null): void
     {
-        request()->query->set('state', app(SocialLoginState::class)->issue('google', null, null));
+        request()->query->set('state', app(SocialLoginState::class)->issue('google', new SocialSignUp($organizationSlug, termsAccepted: true), null));
     }
 
     private function setupMockOAuthService()

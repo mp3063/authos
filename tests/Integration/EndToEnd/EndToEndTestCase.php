@@ -543,7 +543,7 @@ abstract class EndToEndTestCase extends TestCase
                     'name' => "User {$j} - Org {$i}",
                     'email' => "user{$j}@testorg{$i}.com",
                     'organization_id' => $org->id,
-                ], 'User');
+                ], 'Auditor');
             }
 
             $app = Application::factory()->create([

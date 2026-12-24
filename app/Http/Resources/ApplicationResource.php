@@ -38,7 +38,7 @@ class ApplicationResource extends JsonResource
             // Computed attributes
             'users_count' => $this->relationLoaded('users')
                 ? $this->users->count()
-                : $this->users()->count(),
+                : $this->whenCounted('users', default: fn (): int => $this->users()->count()),
         ];
     }
 }

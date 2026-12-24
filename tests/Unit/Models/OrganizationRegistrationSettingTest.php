@@ -15,7 +15,7 @@ class OrganizationRegistrationSettingTest extends TestCase
     public static function settings(): array
     {
         return [
-            'missing' => [[], true],
+            'missing' => [[], false],
             'true' => [['allow_registration' => true], true],
             'string true' => [['allow_registration' => 'true'], true],
             'false' => [['allow_registration' => false], false],

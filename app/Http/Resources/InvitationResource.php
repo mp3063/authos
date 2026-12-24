@@ -34,16 +34,15 @@ class InvitationResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
 
-            // Include token for pending invitations
+            // The token opens the invited account, so only the inviter reads it
             'token' => $this->when(
-                $this->status === 'pending',
+                $this->status === 'pending' && $request->user()?->id === $this->inviter_id,
                 $this->token
             ),
 
-            // Include invitation URL for pending invitations
             'invitation_url' => $this->when(
-                $this->status === 'pending',
-                url("/api/v1/invitations/{$this->token}")
+                $this->status === 'pending' && $request->user()?->id === $this->inviter_id,
+                fn (): string => $this->resource->getInvitationUrl()
             ),
 
             // Relationships

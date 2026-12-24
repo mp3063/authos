@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AuthenticationLogService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Gate;
 use Laravel\Passport\Token;
 
 class ApplicationTokenController extends BaseController
@@ -33,20 +34,17 @@ class ApplicationTokenController extends BaseController
 
         $userIds = $tokens->pluck('user_id')->filter()->unique()->values();
         $users = User::whereIn('id', $userIds)->get()->keyBy('id');
+        $mayReadUsers = Gate::allows('viewAny', User::class);
 
         return response()->json([
-            'data' => $tokens->map(function ($token) use ($users) {
+            'data' => $tokens->map(function ($token) use ($users, $mayReadUsers) {
                 $user = $users->get($token->user_id);
 
                 return [
                     'id' => $token->id,
                     'name' => $token->name,
                     'scopes' => $token->scopes,
-                    'user' => $user ? [
-                        'id' => $user->id,
-                        'name' => $user->name,
-                        'email' => $user->email,
-                    ] : null,
+                    ...($mayReadUsers ? ['user' => $user?->only(['id', 'name', 'email'])] : []),
                     'created_at' => $token->created_at,
                     'expires_at' => $token->expires_at,
                 ];

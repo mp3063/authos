@@ -149,4 +149,24 @@ class SsoAllowedDomainsTest extends IntegrationTestCase
             'allowed_domains' => $domains,
         ]);
     }
+
+    #[Test]
+    public function the_list_shows_the_number_of_domains_once(): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+        SSOConfiguration::factory()->create(['allowed_domains' => ['one.example.com', 'two.example.com', 'three.example.com']]);
+
+        $html = Livewire::test(ListSSOConfigurations::class)->assertOk()->html();
+
+        $this->assertSame(1, substr_count($html, '3 domain(s)'));
+    }
+
+    #[Test]
+    public function the_list_explains_a_configuration_without_domains(): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+        SSOConfiguration::factory()->create(['allowed_domains' => []]);
+
+        Livewire::test(ListSSOConfigurations::class)->assertSee('Only the registered redirect URIs')->assertDontSee('0 domain(s)');
+    }
 }

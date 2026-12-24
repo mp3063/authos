@@ -25,7 +25,7 @@ class InvitationFactory extends Factory
             'inviter_id' => User::factory(),
             'email' => fake()->unique()->safeEmail(),
             'token' => Str::random(32),
-            'role' => fake()->randomElement(['user', 'organization admin', 'application admin']),
+            'role' => 'user',
             'expires_at' => now()->addDays(7),
             'status' => 'pending',
             'accepted_at' => null,

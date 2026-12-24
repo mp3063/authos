@@ -3,10 +3,13 @@
 namespace Tests\Feature\Filament;
 
 use App\Filament\Widgets\PendingInvitationsWidget;
+use App\Mail\OrganizationInvitation;
 use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\User;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
@@ -103,5 +106,42 @@ class PendingInvitationsWidgetAuthorizationTest extends IntegrationTestCase
         $component = Livewire::test(PendingInvitationsWidget::class);
         $component->assertTableActionHidden('copy_link', $this->own);
         $this->forceTableAction($component, 'copy_link', $this->own)->assertNotDispatched('copy-to-clipboard');
+    }
+
+    #[Test]
+    public function resending_mails_a_link_that_works(): void
+    {
+        Mail::fake();
+
+        Livewire::test(PendingInvitationsWidget::class)->callTableAction('resend', $this->own)->assertNotified('Invitation Resent');
+
+        Mail::assertQueued(OrganizationInvitation::class, fn (OrganizationInvitation $mail): bool => $mail->hasTo($this->own->email) && $mail->invitation->is($this->own));
+        $this->assertNotSame($this->own->token, $this->own->fresh()->token);
+    }
+
+    #[Test]
+    public function the_bulk_action_counts_only_what_was_resent(): void
+    {
+        Mail::fake();
+        $refused = Invitation::factory()->forOrganization($this->organization)->create(['role' => 'Organization Owner']);
+
+        Livewire::test(PendingInvitationsWidget::class)
+            ->callTableBulkAction('resend_selected', [$this->own, $refused])
+            ->assertNotified(Notification::make()->title('Invitations Resent')->body('Resent 1 invitation(s).')->success());
+
+        Mail::assertQueuedCount(1);
+        $this->assertSame($refused->metadata, $refused->fresh()->metadata);
+        $this->assertSame(1, $this->own->fresh()->metadata['reminder_count']);
+    }
+
+    #[Test]
+    public function only_the_inviter_copies_the_link(): void
+    {
+        $sent = Invitation::factory()->forOrganization($this->organization)->create(['inviter_id' => auth()->id()]);
+
+        Livewire::test(PendingInvitationsWidget::class)
+            ->assertTableActionHidden('copy_link', $this->own)
+            ->callTableAction('copy_link', $sent)
+            ->assertNotified(Notification::make()->title('Invitation link')->body($sent->getInvitationUrl())->success()->persistent());
     }
 }

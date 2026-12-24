@@ -45,6 +45,16 @@ class OrganizationFactory extends Factory
     }
 
     /**
+     * Indicate that anybody with the sign-up link may join.
+     */
+    public function openToSignUp(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'settings' => [...$attributes['settings'] ?? [], 'allow_registration' => true],
+        ]);
+    }
+
+    /**
      * Indicate that the organization requires MFA.
      */
     public function requiresMfa(): static

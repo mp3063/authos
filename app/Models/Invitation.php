@@ -35,6 +35,10 @@ class Invitation extends Model
         'cancelled_at',
     ];
 
+    protected $hidden = [
+        'token',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -99,6 +103,11 @@ class Invitation extends Model
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function hasActiveInviter(): bool
+    {
+        return $this->inviter instanceof User && ! $this->inviter->isDeactivated();
     }
 
     /**

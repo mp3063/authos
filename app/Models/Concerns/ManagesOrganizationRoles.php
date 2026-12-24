@@ -84,7 +84,6 @@ trait ManagesOrganizationRoles
                 'admin.access',
             ],
             'Organization Member' => [
-                'users.read',
                 'applications.read',
                 'organizations.read',
             ],
@@ -104,7 +103,6 @@ trait ManagesOrganizationRoles
                 'auth_logs.read', 'auth_logs.export',
             ],
             'User' => [
-                'users.read',
                 'applications.read',
                 'organizations.read',
             ],

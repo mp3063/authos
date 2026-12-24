@@ -1100,6 +1100,7 @@ paths:
                                   nullable: true
                                 login_count:
                                   type: integer
+                            description: 'Only for callers with the `users.read` permission.'
                           created_at:
                             type: string
                             format: date-time
@@ -1365,7 +1366,10 @@ paths:
       tags:
         - Applications
       summary: 'Get application active tokens'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
+      description: |-
+        Active tokens of the application. `user` is only there for callers who may read users (`users.read`).
+
+        Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: applicationTokenTokens
       security:
         -
@@ -1503,7 +1507,10 @@ paths:
       tags:
         - Applications
       summary: 'Get application users'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
+      description: |-
+        Needs the `users.read` permission in addition to `applications.read`.
+
+        Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: applicationUserUsers
       security:
         -
@@ -2015,7 +2022,9 @@ paths:
         - Authentication
       summary: 'User registration'
       description: |-
-        Register a new user account with optional organization association
+        Register a new user account. A person joins an organization with `invitation_token` from the link in an invitation mail, or with `organization_slug` when the organization has switched `allow_registration` on.
+
+        With an invitation the organization and the role come from the invitation, `organization_slug` is ignored, the email must be the invited one and counts as confirmed.
 
         Rate limit: 10 requests per minute per IP.
 
@@ -2034,13 +2043,16 @@ paths:
                   format: email
                   description: 'Must be unique in users'
                   example: john@example.com
+                invitation_token:
+                  type: string
+                  description: 'Token of a pending invitation. Refused with 422 when it is unknown, used or expired, or when the inviter can no longer grant the role.'
                 name:
                   type: string
                   maxLength: 255
                   example: 'John Doe'
                 organization_slug:
                   type: string
-                  description: 'Must exist in organizations'
+                  description: 'Must exist in organizations. An organization that has not switched allow_registration on answers 403 `registration_disabled`.'
                   example: techcorp
                 password:
                   type: string
@@ -2237,7 +2249,7 @@ paths:
         - 'Social Authentication'
       summary: 'Initiate social authentication'
       description: |-
-        Get redirect URL for social authentication provider
+        Get redirect URL for social authentication provider. The answer is remembered with the state for five minutes: what a new person may join and whether they accepted the terms can only be given here, not in the callback. For somebody who already has an account the three sign-up parameters change nothing.
 
         Rate limit: 10 requests per minute per IP.
       operationId: socialAuthRedirect
@@ -2254,6 +2266,19 @@ paths:
           in: query
           schema:
             type: string
+          description: 'Slug of the organization a new person joins. It must have switched `allow_registration` on.'
+        -
+          name: invitation_token
+          in: query
+          description: 'Token of a pending invitation; it replaces `organization`. The provider must confirm the invited email address (Google, LinkedIn, GitHub).'
+          schema:
+            type: string
+        -
+          name: terms_accepted
+          in: query
+          description: 'Whether the person accepted the terms of service. Without it the callback creates no account.'
+          schema:
+            type: boolean
       responses:
         200:
           description: 'Social authentication redirect URL generated'
@@ -2304,11 +2329,6 @@ paths:
           name: provider
           in: path
           required: true
-          schema:
-            type: string
-        -
-          name: organization
-          in: query
           schema:
             type: string
       responses:
@@ -2394,6 +2414,12 @@ paths:
           $ref: '#/components/responses/MfaSetupRequired'
         409:
           description: 'The email address belongs to another account'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthError'
+        422:
+          description: 'No account was created: `terms_required`, `registration_disabled`, `invitation_invalid`, `invitation_email_mismatch`, `invitation_email_unconfirmed` or `invitation_role_refused` in `error`'
           content:
             application/json:
               schema:
@@ -4160,7 +4186,7 @@ paths:
       tags:
         - Invitations
       summary: 'Accept invitation'
-      description: 'Accept an invitation and complete user registration'
+      description: 'Accept an invitation with an account that already belongs to the organization. Somebody without an account signs up with `invitation_token` at `POST /api/v1/auth/register`, or on the page the invitation mail links to.'
       operationId: invitationAccept
       security:
         -
@@ -5958,6 +5984,7 @@ paths:
                   properties:
                     allow_registration:
                       type: boolean
+                      description: 'Off unless switched on. While it is on, anybody with the sign-up link `/admin/register?organization={slug}` or the slug can create an account in the organization; otherwise only invited people can.'
                     allowed_domains:
                       type: array
                       items:
@@ -6754,7 +6781,7 @@ paths:
         - Organizations
       summary: 'Import organization users'
       description: |-
-        Import multiple users from file upload. A password in a row must satisfy the password policy of the organization; it is used for new users only.
+        Import multiple users from file upload. A JSON file holds a list of objects, or that list under `users`; one that cannot be read answers 422. A password in a row must satisfy the password policy of the organization; it is used for new users only.
 
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: bulkDataImportUsers
@@ -8873,6 +8900,7 @@ paths:
               properties:
                 allow_registration:
                   type: boolean
+                  description: 'Off unless switched on. While it is on, anybody with the sign-up link `/admin/register?organization={slug}` or the slug can create an account in the organization; otherwise only invited people can.'
                 allowed_domains:
                   type: array
                   items: {}
@@ -8981,6 +9009,7 @@ paths:
                   properties:
                     allow_registration:
                       type: boolean
+                      description: 'Off unless switched on. While it is on, anybody with the sign-up link `/admin/register?organization={slug}` or the slug can create an account in the organization; otherwise only invited people can.'
                     allowed_domains:
                       type: array
                       items: {}
@@ -13927,6 +13956,7 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ApplicationAccess'
+              description: 'Only for callers with the `users.read` permission.'
     ApplicationAccess:
       type: object
       properties:
@@ -14092,6 +14122,7 @@ components:
         token:
           type: string
           example: abc123def456
+          description: 'Only for the person who sent the invitation, while it is pending.'
         invited_by:
           type: integer
           description: 'ID of the user who invited'
@@ -14116,6 +14147,7 @@ components:
           additionalProperties: true
         invitation_url:
           type: string
+          description: 'The link for the invited person. Only for the person who sent the invitation, while it is pending.'
         inviter:
           type: object
           properties:

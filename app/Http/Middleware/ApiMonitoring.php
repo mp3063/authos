@@ -31,8 +31,8 @@ class ApiMonitoring
         Log::channel('api')->info('API Request Started', [
             'request_id' => $requestId,
             'method' => $request->method(),
-            'url' => $request->fullUrl(),
-            'path' => $request->path(),
+            'url' => $this->safeUrl($request),
+            'path' => $this->safePath($request),
             'user_id' => $userId,
             'user_email' => $userEmail,
             'ip_address' => $request->ip(),
@@ -70,7 +70,7 @@ class ApiMonitoring
                 'request_id' => $requestId,
                 'status_code' => $response->getStatusCode(),
                 'method' => $request->method(),
-                'path' => $request->path(),
+                'path' => $this->safePath($request),
                 'user_id' => $userId,
                 'ip_address' => $request->ip(),
                 'response_body' => $this->getSafeResponseBody($response),
@@ -83,6 +83,29 @@ class ApiMonitoring
         $response->headers->set('X-Memory-Usage', $this->formatBytes($memoryUsage));
 
         return $response;
+    }
+
+    /**
+     * The path without the token of an invitation: whoever has it can sign up with it.
+     */
+    private function safePath(Request $request): string
+    {
+        $segments = explode('/', $request->path());
+
+        foreach (explode('/', (string) $request->route()?->uri()) as $position => $name) {
+            if ($name === '{token}') {
+                $segments[$position] = '[REDACTED]';
+            }
+        }
+
+        return implode('/', $segments);
+    }
+
+    private function safeUrl(Request $request): string
+    {
+        $query = preg_replace('/(^|&)invitation_token=[^&]*/', '$1invitation_token=[REDACTED]', (string) $request->getQueryString());
+
+        return $request->root().'/'.ltrim($this->safePath($request), '/').($query === '' ? '' : '?'.$query);
     }
 
     /**
@@ -172,7 +195,7 @@ class ApiMonitoring
             $metrics['status_codes'][$statusCode] = ($metrics['status_codes'][$statusCode] ?? 0) + 1;
 
             // Track endpoints
-            $endpoint = $request->method().' '.$request->path();
+            $endpoint = $request->method().' '.$this->safePath($request);
             $metrics['endpoints'][$endpoint] = ($metrics['endpoints'][$endpoint] ?? 0) + 1;
 
             // Track unique users (limit to preserve memory)

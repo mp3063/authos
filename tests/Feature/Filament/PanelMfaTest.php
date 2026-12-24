@@ -251,12 +251,11 @@ class PanelMfaTest extends IntegrationTestCase
     #[Test]
     public function it_keeps_a_registrant_of_an_mfa_required_organization_out_of_the_panel_until_mfa_is_set_up(): void
     {
-        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true]]);
+        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true, 'allow_registration' => true]]);
         $setUpUrl = route('filament.admin.auth.multi-factor-authentication.set-up-required');
 
-        Livewire::test(Register::class)
+        Livewire::withQueryParams(['organization' => $organization->slug])->test(Register::class)
             ->fillForm([
-                'organization_id' => $organization->id,
                 'name' => 'New Member',
                 'email' => 'new-member@example.com',
                 'password' => 'Str0ng!Passw0rd#2026',

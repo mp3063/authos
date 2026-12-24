@@ -3,38 +3,71 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
-use App\Models\Organization;
 use App\Models\User;
-use App\Models\UserConsent;
 use App\Rules\MemberPassword;
-use App\Services\Compliance\ConsentTrackingService;
-use App\Services\DefaultRoleAssigner;
+use App\Services\Auth\MemberSignUp;
+use App\Services\Auth\SignUpOffer;
+use App\Services\Auth\SignUpRefused;
+use App\Services\Auth\SocialSignUp;
+use App\Services\SocialAuthService;
+use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\RenderHook;
-use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Exposed;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use SensitiveParameter;
 
 class Register extends BaseRegister
 {
     use HasSocialLoginButtons;
 
+    private const string TERMS_MESSAGE = 'Accept the terms of service to create an account.';
+
     protected ?bool $hasDatabaseTransactions = true;
+
+    #[Locked]
+    public ?string $organization = null;
+
+    #[Locked]
+    public ?string $invitation = null;
+
+    public function mount(): void
+    {
+        [$slug, $token] = [request()->query('organization'), request()->query('invitation')];
+        $this->organization = is_string($slug) ? $slug : null;
+        $this->invitation = is_string($token) ? $token : null;
+
+        parent::mount();
+    }
+
+    private function offer(): ?SignUpOffer
+    {
+        return once(fn (): ?SignUpOffer => SignUpOffer::fromLink($this->organization, $this->invitation));
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        $offer = $this->offer();
+
+        return $offer === null ? 'You need an invitation to join' : "Join {$offer->organization->name}";
+    }
 
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                $this->getOrganizationFormComponent(),
                 $this->getNameFormComponent(),
                 $this->getEmailFormComponent(),
                 $this->getPasswordFormComponent(),
@@ -43,39 +76,34 @@ class Register extends BaseRegister
             ]);
     }
 
-    /**
-     * @throws \Throwable
-     */
-    protected function getOrganizationFormComponent(): Select
-    {
-        return Select::make('organization_id')
-            ->label('Organization')
-            ->options(
-                Organization::where('is_active', true)
-                    ->get()
-                    ->filter(fn (Organization $organization): bool => $organization->allowsRegistration())
-                    ->pluck('name', 'id')
-                    ->toArray()
-            )
-            ->searchable()
-            ->placeholder('Select an organization')
-            ->required()
-            ->helperText('Choose the organization you want to join.');
-    }
-
     protected function getTermsFormComponent(): Checkbox
     {
         return Checkbox::make('terms_accepted')
             ->label('I accept the terms of service')
             ->accepted()
-            ->validationMessages(['accepted' => 'Accept the terms of service to create an account.'])
+            ->validationMessages(['accepted' => self::TERMS_MESSAGE])
             ->dehydrated(false);
     }
 
     #[Exposed]
     public function register(): ?RegistrationResponse
     {
-        $response = parent::register();
+        $offer = $this->offer();
+
+        if ($offer === null) {
+            return null;
+        }
+
+        if ($offer->invitation !== null) {
+            $this->data['email'] = $offer->invitation->email;
+        }
+
+        try {
+            $response = parent::register();
+        } catch (SignUpRefused $refusal) {
+            throw ValidationException::withMessages(['data.email' => $refusal->getMessage()]);
+        }
+
         $user = Filament::auth()->user();
 
         if ($response === null || ! $user instanceof User || $user->canAccessPanel(Filament::getCurrentOrDefaultPanel())) {
@@ -86,16 +114,50 @@ class Register extends BaseRegister
         session()->invalidate();
         session()->regenerateToken();
 
+        self::notifyMemberWithoutPanelAccess();
+
+        $this->redirect(Filament::getLoginUrl());
+
+        return null;
+    }
+
+    #[Exposed]
+    public function signUpWith(string $provider): void
+    {
+        $socialAuth = app(SocialAuthService::class);
+
+        if ($this->offer() === null || ! $socialAuth->isProviderEnabled($provider)) {
+            return;
+        }
+
+        if (! ($this->data['terms_accepted'] ?? false)) {
+            throw ValidationException::withMessages(['data.terms_accepted' => self::TERMS_MESSAGE]);
+        }
+
+        $this->redirect($socialAuth->getRedirectUrl($provider, new SocialSignUp($this->organization, $this->invitation, true)));
+    }
+
+    public static function notifyMemberWithoutPanelAccess(): void
+    {
         Notification::make()
             ->title('Your account has been created')
             ->body('You can sign in to the applications of your organization. An administrator has to give you access to this panel.')
             ->success()
             ->persistent()
             ->send();
+    }
 
-        $this->redirect(Filament::getLoginUrl());
-
-        return null;
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeRegister(#[SensitiveParameter] array $data): array
+    {
+        return [
+            ...$data,
+            'organization_id' => $this->offer()?->organization->id,
+            'email_verified_at' => $this->offer()?->invitation === null ? null : now(),
+        ];
     }
 
     protected function afterRegister(): void
@@ -103,9 +165,17 @@ class Register extends BaseRegister
         $user = $this->form->getRecord();
 
         if ($user instanceof User) {
-            app(ConsentTrackingService::class)->recordConsent($user, UserConsent::TYPE_TERMS, (string) config('compliance.terms_version', 'v1.0'));
-            app(DefaultRoleAssigner::class)->assign($user);
+            app(MemberSignUp::class)->complete($user, $this->offer());
         }
+    }
+
+    protected function getEmailFormComponent(): Component
+    {
+        /** @var TextInput $email */
+        $email = parent::getEmailFormComponent();
+        $invitation = $this->offer()?->invitation;
+
+        return $email->default($invitation?->email)->readOnly($invitation !== null);
     }
 
     protected function getPasswordFormComponent(): Component
@@ -113,17 +183,36 @@ class Register extends BaseRegister
         /** @var TextInput $password */
         $password = parent::getPasswordFormComponent();
 
-        return $password->rules(fn (Get $get): array => MemberPassword::lengthRules(Organization::find((int) $get('organization_id'))));
+        return $password->rules(fn (): array => MemberPassword::lengthRules($this->offer()?->organization));
     }
 
     public function content(Schema $schema): Schema
     {
+        $offer = $this->offer();
+
+        if ($offer === null) {
+            return $schema->components([
+                Text::make('Ask the organization you want to join for an invitation or for its sign-up link.'),
+            ]);
+        }
+
+        $account = $offer->invitedAccount();
+
+        if ($account !== null) {
+            return $schema->components($offer->isFor($account) ? [
+                Text::make('You already have an account. Sign in to accept the invitation.'),
+                Action::make('signIn')->label('Sign in and accept')->url($offer->invitation?->getInvitationUrl()),
+            ] : [
+                Text::make("The account with the invited email address cannot join {$offer->organization->name}. Ask for an invitation to a different address."),
+            ]);
+        }
+
         return $schema
             ->components([
                 RenderHook::make(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE),
                 $this->getFormContentComponent(),
                 RenderHook::make(PanelsRenderHook::AUTH_REGISTER_FORM_AFTER),
-                Html::make($this->renderSocialButtons('Sign up with')),
+                Html::make($this->renderSocialButtons('Sign up with', 'signUpWith', $offer->invitation !== null)),
             ]);
     }
 }

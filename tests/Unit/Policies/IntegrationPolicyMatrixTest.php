@@ -166,7 +166,7 @@ class IntegrationPolicyMatrixTest extends TestCase
         return self::matrix([
             'Organization Owner' => 'TTFFTTTF',
             'Organization Admin' => 'TTFFTTTF',
-            'User' => 'TTFFFFFF',
+            'User' => 'FFFFFFFF',
         ], ['custom:users.update' => ['delete', true], 'no organization' => ['viewAny', false]]);
     }
 

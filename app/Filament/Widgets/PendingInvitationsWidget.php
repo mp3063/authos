@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\InvitationService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Facades\Filament;
@@ -14,6 +15,8 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Js;
+use Illuminate\Validation\ValidationException;
 
 class PendingInvitationsWidget extends BaseWidget
 {
@@ -199,21 +202,19 @@ class PendingInvitationsWidget extends BaseWidget
 
             Action::make('copy_link')
                 ->authorize('update')
+                ->visible(fn (Invitation $record): bool => $record->inviter_id === Filament::auth()->id())
                 ->icon('heroicon-o-link')
                 ->color('gray')
                 ->tooltip('Copy Invitation Link')
                 ->action(function ($record) {
-                    // In a real implementation, you'd generate the actual invitation URL
-                    $invitationUrl = url("/accept-invitation/{$record->token}");
-
                     Notification::make()
-                        ->title('Link Copied')
-                        ->body('Invitation link has been copied to clipboard.')
+                        ->title('Invitation link')
+                        ->body($record->getInvitationUrl())
                         ->success()
+                        ->persistent()
                         ->send();
 
-                    // This would typically use JavaScript to copy to clipboard
-                    $this->dispatch('copy-to-clipboard', text: $invitationUrl);
+                    $this->js('window.navigator.clipboard?.writeText('.Js::from($record->getInvitationUrl()).')');
                 }),
 
             Action::make('cancel')
@@ -248,8 +249,7 @@ class PendingInvitationsWidget extends BaseWidget
                 ->action(function (Collection $records) {
                     $count = 0;
                     foreach ($records as $record) {
-                        if ($record->isPending()) {
-                            $this->resendInvitation($record);
+                        if ($record->isPending() && $this->resendInvitation($record)) {
                             $count++;
                         }
                     }
@@ -311,7 +311,7 @@ class PendingInvitationsWidget extends BaseWidget
         ];
     }
 
-    protected function resendInvitation(Invitation $invitation): void
+    protected function resendInvitation(Invitation $invitation): bool
     {
         if (! $invitation->isPending()) {
             Notification::make()
@@ -320,19 +320,17 @@ class PendingInvitationsWidget extends BaseWidget
                 ->danger()
                 ->send();
 
-            return;
+            return false;
         }
 
         try {
-            // Update reminder count in metadata
-            $metadata = $invitation->metadata ?? [];
+            $resent = app(InvitationService::class)->resendInvitation($invitation->id, Filament::auth()->user());
+
+            $metadata = $resent->metadata ?? [];
             $metadata['reminder_count'] = ($metadata['reminder_count'] ?? 0) + 1;
             $metadata['last_reminder_at'] = now()->toISOString();
 
-            $invitation->update(['metadata' => $metadata]);
-
-            // In a real implementation, you'd send the actual invitation email here
-            // Mail::to($invitation->email)->send(new InvitationMail($invitation));
+            $resent->update(['metadata' => $metadata]);
 
             Notification::make()
                 ->title('Invitation Resent')
@@ -340,12 +338,15 @@ class PendingInvitationsWidget extends BaseWidget
                 ->success()
                 ->send();
 
+            return true;
         } catch (\Exception $e) {
             Notification::make()
                 ->title('Failed to Resend')
-                ->body('There was an error resending the invitation.')
+                ->body($e instanceof ValidationException ? $e->getMessage() : 'There was an error resending the invitation.')
                 ->danger()
                 ->send();
+
+            return false;
         }
     }
 

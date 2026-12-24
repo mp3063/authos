@@ -68,16 +68,47 @@ class BulkImportSecondAttemptTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_second_attempt_still_reports_an_email_that_is_twice_in_the_file(): void
+    #[TestWith(['1'])]
+    #[TestWith(['0'])]
+    public function a_second_attempt_still_reports_an_email_that_is_twice_in_the_file(string $skipInvalid): void
     {
         $this->killTheAttemptAt('third@example.com');
-        $this->startImport(['first', 'first', 'third'], [], 500);
+        $this->startImport(['first', 'first', 'third'], ['skip_invalid' => $skipInvalid], 500);
 
         $this->postJson('/api/v1/bulk/imports/'.BulkImportJob::sole()->id.'/retry')->assertOk();
 
         $job = BulkImportJob::sole();
         $this->assertSame([2, 1, 3], [$job->successful_records, $job->failed_records, $job->processed_records]);
         $this->assertSame([[3, ['A user with this email already exists.']]], array_map(fn (array $error): array => [$error['row'], $error['errors']], $job->errors));
+    }
+
+    #[Test]
+    public function a_user_whose_email_changed_between_two_attempts_is_not_created_again(): void
+    {
+        $this->killTheAttemptAt('third@example.com');
+        $this->startImport(['first', 'second', 'third'], ['default_role' => 'User'], 500);
+        User::where('email', 'first@example.com')->sole()->update(['email' => 'renamed@example.com']);
+        User::where('email', 'second@example.com')->sole()->delete();
+
+        $this->postJson('/api/v1/bulk/imports/'.BulkImportJob::sole()->id.'/retry')->assertOk();
+
+        $job = BulkImportJob::sole();
+        $this->assertSame([], $job->errors ?? []);
+        $this->assertSame([3, 0, 3], [$job->successful_records, $job->failed_records, $job->processed_records]);
+        $this->assertDatabaseMissing('users', ['email' => 'first@example.com']);
+        $this->assertSoftDeleted('users', ['email' => 'second@example.com']);
+    }
+
+    #[Test]
+    public function an_attempt_from_before_the_row_numbers_is_recognized_by_email(): void
+    {
+        $this->killTheAttemptAt('third@example.com');
+        $this->startImport(['first', 'second', 'third'], ['default_role' => 'User'], 500);
+        User::whereNotNull('bulk_import_job_id')->toBase()->update(['bulk_import_row' => null]);
+
+        $this->postJson('/api/v1/bulk/imports/'.BulkImportJob::sole()->id.'/retry')->assertOk();
+
+        $this->assertEveryUserOnce(['first', 'second', 'third']);
     }
 
     #[Test]
@@ -118,7 +149,9 @@ class BulkImportSecondAttemptTest extends IntegrationTestCase
         $this->startImport(['first']);
         $user = User::where('email', 'first@example.com')->sole();
         $this->assertSame(BulkImportJob::sole()->id, $user->bulk_import_job_id);
+        $this->assertSame(2, $user->bulk_import_row);
         $this->assertArrayNotHasKey('bulk_import_job_id', $user->toArray());
+        $this->assertArrayNotHasKey('bulk_import_row', $user->toArray());
 
         $this->deleteJson('/api/v1/bulk/imports/'.BulkImportJob::sole()->id)->assertOk();
 

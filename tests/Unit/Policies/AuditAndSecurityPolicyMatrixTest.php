@@ -148,7 +148,7 @@ class AuditAndSecurityPolicyMatrixTest extends TestCase
         return self::matrix([
             'Organization Owner' => 'TTTTTTTF',
             'Organization Admin' => 'TTTTFFFF',
-            'User' => 'TTFFFFFF',
+            'User' => 'FFFFFFFF',
         ], ['custom:users.create' => ['update', true], 'custom:users.delete' => ['delete', true]]);
     }
 

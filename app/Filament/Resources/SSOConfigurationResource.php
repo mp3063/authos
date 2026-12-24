@@ -327,7 +327,7 @@ class SSOConfigurationResource extends Resource
 
             TextColumn::make('allowed_domains')
                 ->label('Domains')
-                ->formatStateUsing(fn ($state, SSOConfiguration $record): string => count($record->allowed_domains ?? []).' domain(s)')
+                ->state(fn (SSOConfiguration $record): ?string => empty($record->allowed_domains) ? null : count((array) $record->allowed_domains).' domain(s)')
                 ->tooltip(fn (SSOConfiguration $record): ?string => ! empty($record->allowed_domains) ? implode(', ', $record->allowed_domains) : null)
                 ->placeholder('Only the registered redirect URIs')
                 ->badge()

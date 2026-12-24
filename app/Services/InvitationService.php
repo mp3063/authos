@@ -26,7 +26,8 @@ class InvitationService
         $inviter, // Can be User instance or int
         string $role = 'user',
         array $metadata = [],
-        bool $preventDuplicates = false
+        bool $preventDuplicates = false,
+        ?string $expiresAt = null,
     ): Invitation {
         $organization = Organization::findOrFail($organizationId);
 
@@ -79,6 +80,7 @@ class InvitationService
             'role' => $role,
             'inviter_id' => $inviterId,
             'metadata' => $metadata,
+            'expires_at' => $expiresAt,
         ]);
 
         // Send invitation email
@@ -130,16 +132,26 @@ class InvitationService
             'User does not have permission to resend this invitation'
         );
 
-        // Only allow resending if invitation is pending or expired (but not accepted)
-        if ($invitation->status === 'accepted') {
-            throw new Exception('Cannot resend an accepted invitation');
+        // An expired invitation keeps the status pending
+        if ($invitation->status !== 'pending') {
+            throw new Exception('Only a pending or expired invitation can be resent');
         }
 
-        // Extend expiry and generate new token
+        $this->ensureInviterCanGrantRole($invitation, $sender);
+
         $invitation->extend();
+        $this->replaceLink($invitation);
+
+        return $invitation;
+    }
+
+    /**
+     * Take the old link away and mail a new one.
+     */
+    public function replaceLink(Invitation $invitation): void
+    {
         $invitation->generateNewToken();
 
-        // Send invitation email
         try {
             Mail::to($invitation->email)->send(new OrganizationInvitation($invitation));
         } catch (Exception $e) {
@@ -148,8 +160,27 @@ class InvitationService
                 'error' => $e->getMessage(),
             ]);
         }
+    }
 
-        return $invitation;
+    /**
+     * The invited role comes from the inviter, so the sender takes over from one who can no longer grant it.
+     *
+     * @throws ValidationException
+     */
+    private function ensureInviterCanGrantRole(Invitation $invitation, User $sender): void
+    {
+        $inviter = $invitation->inviter;
+
+        if ($inviter instanceof User && $invitation->hasActiveInviter() && $this->userRoles->canGrantRoleNamed($inviter, $invitation->organization_id, $invitation->role)) {
+            return;
+        }
+
+        if (! $this->userRoles->canGrantRoleNamed($sender, $invitation->organization_id, $invitation->role)) {
+            throw ValidationException::withMessages(['role' => "Neither the person who sent this invitation nor you can grant the role \"{$invitation->role}\". Change the role first."]);
+        }
+
+        $invitation->update(['inviter_id' => $sender->id]);
+        $invitation->setRelation('inviter', $sender);
     }
 
     public function bulkInvite(

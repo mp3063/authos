@@ -46,7 +46,7 @@ trait HasInvitationToken
      */
     public function getInvitationUrl(): string
     {
-        return url("/invitations/accept/$this->token");
+        return route('invitations.accept', $this->token);
     }
 
     /**

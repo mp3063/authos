@@ -31,6 +31,7 @@ class InvitationForm
                         TextInput::make('email')
                             ->label('Email Address')
                             ->email()
+                            ->disabledOn('edit')
                             ->required()
                             ->maxLength(255),
 
