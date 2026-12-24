@@ -18,7 +18,7 @@ class EarlierAttempt
         private readonly array $emails,
     ) {}
 
-    public static function of(BulkImportJob $job): self
+    public static function fromJob(BulkImportJob $job): self
     {
         $users = User::withTrashed()->where('bulk_import_job_id', $job->id)->toBase()->get(['email', 'bulk_import_row']);
         [$numbered, $unnumbered] = $users->partition(fn (object $user): bool => $user->bulk_import_row !== null);

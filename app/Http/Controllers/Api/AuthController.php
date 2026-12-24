@@ -17,7 +17,6 @@ use App\Services\Auth\SignUpOffer;
 use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\WebSignIn;
 use App\Services\AuthenticationLogService;
-use Closure;
 use Exception;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -53,10 +52,14 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users,email',
             'password' => ['required', 'string', 'confirmed', MemberPassword::for($organization)],
             'terms_accepted' => 'required|accepted',
-            'invitation_token' => ['sometimes', 'string', fn (string $attribute, mixed $value, Closure $fail) => $offer === null ? $fail('This invitation is not valid or has expired.') : null],
+            'invitation_token' => 'sometimes|string',
             'organization_slug' => ['sometimes', 'string', Rule::exists('organizations', 'slug')->withoutTrashed()],
             'profile' => 'sometimes|array',
         ]);
+
+        if (isset($validated['invitation_token']) && $offer === null) {
+            throw ValidationException::withMessages(['invitation_token' => 'This invitation is not valid or has expired.']);
+        }
 
         if ($offer?->invitation !== null && User::normalizeEmail($validated['email']) !== $offer->invitation->email) {
             throw ValidationException::withMessages(['email' => 'The invitation is for a different email address.']);

@@ -162,14 +162,24 @@ class OrganizationResource extends Resource
                     ->action(fn ($records) => $records->each->delete())
                     ->successNotificationTitle('Organizations deleted'),
 
-                BulkAction::make('toggle_status')
+                BulkAction::make('activate')
                     ->authorizeIndividualRecords('update')
-                    ->label('Toggle Status')
-                    ->icon('heroicon-o-arrow-path')
-                    ->action(fn ($records) => $records->each(fn ($record) => $record->update(['is_active' => ! $record->is_active])))
+                    ->label('Activate')
+                    ->icon('heroicon-o-check-circle')
+                    ->action(fn ($records) => $records->each->update(['is_active' => true]))
                     ->requiresConfirmation()
-                    ->modalDescription('This will toggle the active status for selected organizations.')
-                    ->successNotificationTitle('Organization status updated'),
+                    ->modalDescription('The members of the selected organizations can sign in again.')
+                    ->successNotificationTitle('Organizations activated'),
+
+                BulkAction::make('deactivate')
+                    ->authorizeIndividualRecords('update')
+                    ->label('Deactivate')
+                    ->icon('heroicon-o-no-symbol')
+                    ->color('danger')
+                    ->action(fn ($records) => $records->each->update(['is_active' => false]))
+                    ->requiresConfirmation()
+                    ->modalDescription('The members of the selected organizations are signed out and cannot sign in until the organization is activated again.')
+                    ->successNotificationTitle('Organizations deactivated'),
             ]),
         ])->defaultSort('created_at', 'desc');
     }

@@ -89,7 +89,7 @@ class ProcessBulkImportJob implements ShouldQueue
                 Log::info("Validating records for import job {$this->importJob->id}");
                 $records = $parser->parse($filePath);
                 $roles = $this->importRoles();
-                $validator = new ImportValidator($options, $roles, EarlierAttempt::of($this->importJob));
+                $validator = new ImportValidator($options, $roles, EarlierAttempt::fromJob($this->importJob));
                 $validationResult = $validator->validate($records);
 
                 // Store validation report
@@ -233,7 +233,7 @@ class ProcessBulkImportJob implements ShouldQueue
         // Skip already processed records (for resume functionality)
         $recordsToProcess = array_slice($records, $validRecordsProcessed);
 
-        $earlier = EarlierAttempt::of($this->importJob);
+        $earlier = EarlierAttempt::fromJob($this->importJob);
 
         // One hash for all: bcrypt per row would run a large file into the job timeout. Nobody knows the password.
         $password = Hash::make(Str::random(64));
