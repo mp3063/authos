@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Http\Controllers\Api\Traits\FindsOrgScopedApplications;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
+use App\Models\User;
 use App\Rules\AllowedOrigin;
 use App\Rules\RedirectUri;
 use App\Services\AuthenticationLogService;
@@ -13,6 +14,7 @@ use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Laravel\Passport\Token;
 
@@ -176,7 +178,7 @@ class ApplicationController extends BaseController
      */
     public function show(string $id): JsonResponse
     {
-        $application = $this->findApplicationWithOrgScope($id)->load(['organization', 'users']);
+        $application = $this->findApplicationWithOrgScope($id)->load(Gate::allows('viewAny', User::class) ? ['organization', 'users'] : ['organization']);
 
         return $this->successResponse($this->formatApplicationResponse($application, true));
     }

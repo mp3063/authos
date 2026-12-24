@@ -14,6 +14,7 @@ use App\Services\UserManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\Gate;
 
 class OrganizationUsersController extends BaseController
 {
@@ -115,7 +116,8 @@ class OrganizationUsersController extends BaseController
         ]);
 
         $query = Application::where('organization_id', $organization->id)
-            ->with(['organization', 'users']);
+            ->with(Gate::allows('viewAny', User::class) ? ['organization', 'users'] : ['organization'])
+            ->withCount('users');
 
         if ($request->has('search')) {
             $search = $request->get('search');

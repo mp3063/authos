@@ -25,7 +25,7 @@ class RolePermissionTemplateTest extends IntegrationTestCase
             ->get('data.permissions');
 
         $this->assertEqualsCanonicalizing(
-            $this->globalWebPermissionIds(['users.read', 'applications.read', 'organizations.read']),
+            $this->globalWebPermissionIds(['applications.read', 'organizations.read']),
             $state,
         );
     }
@@ -51,7 +51,7 @@ class RolePermissionTemplateTest extends IntegrationTestCase
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $this->assertDatabaseHas('role_has_permissions', ['permission_id' => $this->globalWebPermissionIds(['users.read'])[0]]);
+        $this->assertDatabaseHas('role_has_permissions', ['permission_id' => $this->globalWebPermissionIds(['applications.read'])[0]]);
     }
 
     /**

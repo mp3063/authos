@@ -67,7 +67,7 @@ class CompleteUserJourneyTest extends EndToEndTestCase
             Role::whereKey(app(UserRoleService::class)->assignedRoleIds($user))
                 ->get()->map(fn ($role) => [$role->name, $role->guard_name, $role->organization_id])->all()
         );
-        $this->assertTrue($user->hasOrganizationPermission('users.read'));
+        $this->assertFalse($user->hasOrganizationPermission('users.read'));
 
         // Verify authentication log was created
         $this->assertAuditLogExists($user, 'user_registered');

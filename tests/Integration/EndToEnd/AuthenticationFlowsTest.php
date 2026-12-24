@@ -83,7 +83,7 @@ class AuthenticationFlowsTest extends EndToEndTestCase
             Role::whereKey(app(UserRoleService::class)->assignedRoleIds($user))
                 ->get()->map(fn ($role) => [$role->name, $role->guard_name, $role->organization_id])->all()
         );
-        $this->assertTrue($user->hasOrganizationPermission('users.read'));
+        $this->assertFalse($user->hasOrganizationPermission('users.read'));
         $this->assertEquals('Full-stack developer with a passion for authentication systems', $user->profile['bio']);
         $this->assertNull($user->email_verified_at); // Not verified yet
 

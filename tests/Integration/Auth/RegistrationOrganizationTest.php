@@ -70,7 +70,8 @@ class RegistrationOrganizationTest extends IntegrationTestCase
 
         $member = User::where('email', self::EMAIL)->sole();
         $this->assertCount(1, $this->assignedRolesNamed($member, 'User'));
-        $this->assertTrue($member->hasOrganizationPermission('users.read'));
+        $this->assertTrue($member->hasOrganizationPermission('applications.read'));
+        $this->assertFalse($member->hasOrganizationPermission('users.read'));
         $this->assertFalse($member->hasOrganizationPermission('admin.access'));
         $this->assertGuest();
     }

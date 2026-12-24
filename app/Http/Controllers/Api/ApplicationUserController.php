@@ -27,6 +27,7 @@ class ApplicationUserController extends BaseController
     public function users(string $id): JsonResponse
     {
         $application = $this->findApplicationWithOrgScope($id);
+        $this->authorize('viewAny', User::class);
         $users = $application->users()->withPivot(['granted_at', 'last_login_at', 'login_count'])->get();
 
         return response()->json([

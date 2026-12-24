@@ -345,7 +345,7 @@ class UserCrudTest extends TestCase
             'email' => 'other@test.com',
         ]);
 
-        Passport::actingAs($this->regularUser, ['users.read']);
+        Passport::actingAs($this->createUser(['organization_id' => $this->organization->id], 'Auditor', 'api'), ['users.read']);
 
         // ACT - Try to access user from different organization
         $response = $this->getJson("/api/v1/users/{$otherUser->id}");

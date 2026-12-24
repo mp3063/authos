@@ -1100,6 +1100,7 @@ paths:
                                   nullable: true
                                 login_count:
                                   type: integer
+                            description: 'Only for callers with the `users.read` permission.'
                           created_at:
                             type: string
                             format: date-time
@@ -1503,7 +1504,10 @@ paths:
       tags:
         - Applications
       summary: 'Get application users'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
+      description: |-
+        Needs the `users.read` permission in addition to `applications.read`.
+
+        Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: applicationUserUsers
       security:
         -
@@ -13949,6 +13953,7 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ApplicationAccess'
+              description: 'Only for callers with the `users.read` permission.'
     ApplicationAccess:
       type: object
       properties:
