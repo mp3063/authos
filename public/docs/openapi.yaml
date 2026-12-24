@@ -2040,7 +2040,7 @@ paths:
                   example: 'John Doe'
                 organization_slug:
                   type: string
-                  description: 'Must exist in organizations'
+                  description: 'Must exist in organizations. An organization that has not switched allow_registration on answers 403 `registration_disabled`.'
                   example: techcorp
                 password:
                   type: string
@@ -5958,6 +5958,7 @@ paths:
                   properties:
                     allow_registration:
                       type: boolean
+                      description: 'Off unless switched on. While it is on, anybody with the sign-up link `/admin/register?organization={slug}` or the slug can create an account in the organization; otherwise only invited people can.'
                     allowed_domains:
                       type: array
                       items:
@@ -8873,6 +8874,7 @@ paths:
               properties:
                 allow_registration:
                   type: boolean
+                  description: 'Off unless switched on. While it is on, anybody with the sign-up link `/admin/register?organization={slug}` or the slug can create an account in the organization; otherwise only invited people can.'
                 allowed_domains:
                   type: array
                   items: {}
@@ -8981,6 +8983,7 @@ paths:
                   properties:
                     allow_registration:
                       type: boolean
+                      description: 'Off unless switched on. While it is on, anybody with the sign-up link `/admin/register?organization={slug}` or the slug can create an account in the organization; otherwise only invited people can.'
                     allowed_domains:
                       type: array
                       items: {}

@@ -65,8 +65,7 @@ class PanelAccessTest extends IntegrationTestCase
     {
         $organization = Organization::factory()->create(['settings' => ['allow_registration' => $setting]]);
 
-        $page = Livewire::test(Register::class)->fillForm([
-            'organization_id' => $organization->id,
+        $page = Livewire::withQueryParams(['organization' => $organization->slug])->test(Register::class)->set('data', [
             'name' => 'New Member',
             'email' => 'new-member@example.com',
             'password' => 'Str0ng!Passw0rd#2026',
@@ -74,7 +73,7 @@ class PanelAccessTest extends IntegrationTestCase
             'terms_accepted' => true,
         ])->call('register');
 
-        $allowed ? $page->assertHasNoFormErrors() : $page->assertHasFormErrors(['organization_id']);
+        $allowed ? $page->assertHasNoErrors() : $page->assertSee('You need an invitation to join');
         $this->assertSame($allowed, User::where('email', 'new-member@example.com')->exists());
     }
 

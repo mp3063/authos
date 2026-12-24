@@ -3,26 +3,28 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
-use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserConsent;
 use App\Rules\MemberPassword;
+use App\Services\Auth\SignUpOffer;
 use App\Services\Compliance\ConsentTrackingService;
 use App\Services\DefaultRoleAssigner;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Checkbox;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\Html;
 use Filament\Schemas\Components\RenderHook;
-use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
 use Filament\Support\Components\Attributes\Exposed;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Contracts\Support\Htmlable;
+use Livewire\Attributes\Locked;
+use SensitiveParameter;
 
 class Register extends BaseRegister
 {
@@ -30,37 +32,39 @@ class Register extends BaseRegister
 
     protected ?bool $hasDatabaseTransactions = true;
 
+    #[Locked]
+    public ?string $organization = null;
+
+    public function mount(): void
+    {
+        $slug = request()->query('organization');
+        $this->organization = is_string($slug) ? $slug : null;
+
+        parent::mount();
+    }
+
+    private function offer(): ?SignUpOffer
+    {
+        return once(fn (): ?SignUpOffer => SignUpOffer::fromSlug($this->organization));
+    }
+
+    public function getHeading(): string|Htmlable|null
+    {
+        $offer = $this->offer();
+
+        return $offer === null ? 'You need an invitation to join' : "Join {$offer->organization->name}";
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                $this->getOrganizationFormComponent(),
                 $this->getNameFormComponent(),
                 $this->getEmailFormComponent(),
                 $this->getPasswordFormComponent(),
                 $this->getPasswordConfirmationFormComponent(),
                 $this->getTermsFormComponent(),
             ]);
-    }
-
-    /**
-     * @throws \Throwable
-     */
-    protected function getOrganizationFormComponent(): Select
-    {
-        return Select::make('organization_id')
-            ->label('Organization')
-            ->options(
-                Organization::where('is_active', true)
-                    ->get()
-                    ->filter(fn (Organization $organization): bool => $organization->allowsRegistration())
-                    ->pluck('name', 'id')
-                    ->toArray()
-            )
-            ->searchable()
-            ->placeholder('Select an organization')
-            ->required()
-            ->helperText('Choose the organization you want to join.');
     }
 
     protected function getTermsFormComponent(): Checkbox
@@ -75,6 +79,10 @@ class Register extends BaseRegister
     #[Exposed]
     public function register(): ?RegistrationResponse
     {
+        if ($this->offer() === null) {
+            return null;
+        }
+
         $response = parent::register();
         $user = Filament::auth()->user();
 
@@ -98,6 +106,15 @@ class Register extends BaseRegister
         return null;
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeRegister(#[SensitiveParameter] array $data): array
+    {
+        return [...$data, 'organization_id' => $this->offer()?->organization->id];
+    }
+
     protected function afterRegister(): void
     {
         $user = $this->form->getRecord();
@@ -113,11 +130,17 @@ class Register extends BaseRegister
         /** @var TextInput $password */
         $password = parent::getPasswordFormComponent();
 
-        return $password->rules(fn (Get $get): array => MemberPassword::lengthRules(Organization::find((int) $get('organization_id'))));
+        return $password->rules(fn (): array => MemberPassword::lengthRules($this->offer()?->organization));
     }
 
     public function content(Schema $schema): Schema
     {
+        if ($this->offer() === null) {
+            return $schema->components([
+                Text::make('Ask the organization you want to join for an invitation or for its sign-up link.'),
+            ]);
+        }
+
         return $schema
             ->components([
                 RenderHook::make(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE),

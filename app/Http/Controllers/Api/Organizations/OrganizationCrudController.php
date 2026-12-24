@@ -221,7 +221,7 @@ class OrganizationCrudController extends BaseController
         $organization->changeSettings(fn (array $stored): array => [
             ...Arr::except($stored, [...self::TOP_LEVEL_SETTINGS, 'session_timeout', 'password_policy', ...self::NESTED_SETTINGS]),
             ...Organization::DEFAULT_SETTINGS,
-            'allow_registration' => $stored['allow_registration'] ?? true,
+            'allow_registration' => $stored['allow_registration'] ?? false,
         ]);
 
         return response()->json([

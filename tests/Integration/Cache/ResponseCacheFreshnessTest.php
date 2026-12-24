@@ -185,6 +185,7 @@ class ResponseCacheFreshnessTest extends IntegrationTestCase
     #[DataProvider('userCreators')]
     public function an_answer_built_between_the_new_user_and_the_role_is_not_kept(string $url, array $data, int $status): void
     {
+        $this->owner->organization->update(['settings' => ['allow_registration' => true]]);
         $during = null;
         Event::listen('eloquent.created: '.User::class, function () use (&$during): void {
             $during = app(CacheInvalidationService::class)->versionFor($this->owner);

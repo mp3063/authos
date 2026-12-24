@@ -21,6 +21,7 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\StateCasts\KeyValueStateCast;
@@ -74,13 +75,20 @@ class OrganizationResource extends Resource
                             ->helperText('Used for API identification and URLs'),
 
                         Toggle::make('is_active')->default(true)->helperText('Inactive organizations cannot authenticate users'),
+
+                        TextEntry::make('sign_up_link')
+                            ->label('Sign-up link')
+                            ->state(fn (Organization $record): string => route('filament.admin.auth.register', ['organization' => $record->slug]))
+                            ->copyable()
+                            ->helperText('Anybody with this link can create an account in the organization.')
+                            ->visible(fn (?Organization $record): bool => $record?->allowsRegistration() ?? false),
                     ])->columns(2),
 
                     Section::make('Security Settings')->schema([
                         KeyValue::make('settings')->keyLabel('Setting')->valueLabel('Value')->default(Organization::DEFAULT_SETTINGS)
                             ->rule(fn (): Closure => self::validateSessionTimeout(...))
                             ->rule(fn (): Closure => self::validatePasswordPolicy(...))
-                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds; remove its row to switch it off. The password policy can only be stricter than the standard rule: 8 characters, upper and lower case, a number and a symbol.'),
+                            ->helperText('Organization-specific security policies and configurations. The session timeout is the idle time in seconds; remove its row to switch it off. The password policy can only be stricter than the standard rule: 8 characters, upper and lower case, a number and a symbol. With allow_registration set to true, anybody with the sign-up link can join; with false, or without the row, only invited people can.'),
                     ]),
                 ]),
             ])->columnSpanFull(),

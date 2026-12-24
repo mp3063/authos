@@ -385,7 +385,7 @@ class OrganizationSettingsTest extends IntegrationTestCase
     #[TestWith([['allow_registration' => false], false])]
     #[TestWith([['allow_registration' => '0'], '0'])]
     #[TestWith([['allow_registration' => true], true])]
-    #[TestWith([[], true])]
+    #[TestWith([[], false])]
     public function a_reset_keeps_the_registration_setting(array $settings, mixed $kept): void
     {
         $this->organization->update(['settings' => ['require_mfa' => true, 'session_timeout' => 900, ...$settings]]);
