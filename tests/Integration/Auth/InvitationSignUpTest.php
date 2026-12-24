@@ -97,6 +97,8 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[TestWith(['cancelled'])]
     #[TestWith(['unknown'])]
     #[TestWith(['inactive organization'])]
+    #[TestWith(['deactivated inviter'])]
+    #[TestWith(['deleted inviter'])]
     #[TestWith(['deleted organization'])]
     public function an_invitation_that_is_over_takes_nobody(string $case): void
     {
@@ -106,6 +108,8 @@ class InvitationSignUpTest extends IntegrationTestCase
         match ($case) {
             'expired' => $invitation->update(['expires_at' => now()->subMinute()]),
             'declined', 'accepted', 'cancelled' => $invitation->update(['status' => $case]),
+            'deactivated inviter' => $this->admin->update(['is_active' => false]),
+            'deleted inviter' => $this->admin->delete(),
             'inactive organization' => $this->organization->update(['is_active' => false]),
             'deleted organization' => $this->organization->delete(),
             default => null,
@@ -269,6 +273,32 @@ class InvitationSignUpTest extends IntegrationTestCase
 
         $this->assertSame([self::EMAIL, 'User Manager'], [$invitation->fresh()->email, $invitation->fresh()->role]);
         $this->assertSame($this->admin->id, $invitation->fresh()->inviter_id);
+    }
+
+    #[Test]
+    public function a_member_gets_no_role_from_an_inviter_who_was_deactivated(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL], 'User', 'api');
+        $invitation = $this->invite('User Manager');
+        $this->admin->update(['is_active' => false]);
+
+        $this->actingAsApiUserWithToken($member)->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertStatus(400);
+
+        $this->assertSame('pending', $invitation->fresh()->status);
+        $this->assertFalse($member->fresh()->hasOrganizationPermission('users.create'));
+    }
+
+    #[Test]
+    #[TestWith(['edit'])]
+    #[TestWith(['view'])]
+    public function the_panel_does_not_send_the_token_to_the_browser(string $page): void
+    {
+        $invitation = $this->invite('User Manager', $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api'));
+
+        $this->actingAs($this->admin)->get("/admin/invitations/{$invitation->id}".($page === 'edit' ? '/edit' : ''))
+            ->assertOk()
+            ->assertSee(self::EMAIL)
+            ->assertDontSee($invitation->token);
     }
 
     #[Test]

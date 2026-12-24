@@ -65,6 +65,11 @@ class SocialIdentityResolver
             ?? User::findBySocialProvider($provider, $providerId);
     }
 
+    public static function canVouchForEmail(string $provider): bool
+    {
+        return in_array($provider, ['google', 'linkedin', 'github'], true);
+    }
+
     public function providerVouchesForEmail(string $provider, SocialiteUser $socialUser): bool
     {
         if (blank($socialUser->getEmail())) {

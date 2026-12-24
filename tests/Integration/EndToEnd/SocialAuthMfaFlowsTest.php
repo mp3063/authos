@@ -4,12 +4,14 @@ namespace Tests\Integration\EndToEnd;
 
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\Auth\SocialSignUp;
 use Filament\Notifications\Notification as FilamentNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Contracts\Factory as SocialiteFactory;
 use Laravel\Socialite\Facades\Socialite;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use PragmaRX\Google2FA\Google2FA;
 use Spatie\Permission\PermissionRegistrar;
@@ -40,7 +42,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
     {
         $this->signInThroughFakedSocialiteAs('google', 'google_123456789', 'john.doe@gmail.com');
 
-        $callback = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'));
+        $callback = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google', termsAccepted: true));
 
         $this->assertUnifiedApiResponse($callback, 200);
         $callback->assertJsonPath('data.user.email', 'john.doe@gmail.com')
@@ -242,7 +244,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
         ]);
         $this->signInThroughFakedSocialiteAs('github', 'github_987654321', 'social.mfa@example.com');
 
-        $callback = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github').'&organization='.$organization->slug);
+        $callback = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github', $organization->slug, true));
 
         $callback->assertForbidden()
             ->assertJsonPath('error', 'mfa_setup_required')
@@ -263,7 +265,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
         $this->flushHeaders();
         $this->app['auth']->forgetGuards();
 
-        $nextCallback = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github').'&organization='.$organization->slug);
+        $nextCallback = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github', $organization->slug, true));
 
         $nextCallback->assertStatus(202)->assertJsonPath('mfa_required', true);
     }
@@ -464,7 +466,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
 
         $this->mockSocialAuthService
             ->shouldReceive('getRedirectUrl')
-            ->with('google', $restrictedOrg->slug)
+            ->with('google', Mockery::on(fn (SocialSignUp $signUp): bool => $signUp->organizationSlug === $restrictedOrg->slug))
             ->andReturn('https://accounts.google.com/oauth/authorize?test=true');
 
         $googleResponse = $this->getJson('/api/v1/auth/social/google?organization='.$restrictedOrg->slug);

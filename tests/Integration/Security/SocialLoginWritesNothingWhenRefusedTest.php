@@ -162,7 +162,7 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         Organization::factory()->create(['is_active' => true]);
         $this->signInThroughFakedSocialiteAs('github', 'github-newcomer', 'newcomer@example.com');
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github'));
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github', termsAccepted: true));
 
         $response->assertOk()->assertJsonPath('data.user.organization', null);
         $this->assertNull(User::where('email', 'newcomer@example.com')->sole()->organization_id);
@@ -175,9 +175,9 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
         $usersBefore = User::count();
         $this->signInThroughFakedSocialiteAs('github', 'github-closed', 'closed@example.com');
 
-        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github').'&organization='.$organization->slug);
+        $response = $this->getJson('/api/v1/auth/social/github/callback?state='.$this->issueSocialState('github', $organization->slug, true));
 
-        $response->assertStatus(400)->assertJsonPath('success', false)->assertJsonMissingPath('data.access_token');
+        $response->assertUnprocessable()->assertJsonPath('success', false)->assertJsonMissingPath('data.access_token');
         $this->assertSame($usersBefore, User::count());
         $this->assertDatabaseMissing('social_accounts', ['provider_id' => 'github-closed']);
     }

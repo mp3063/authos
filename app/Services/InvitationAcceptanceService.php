@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Mail;
 
 class InvitationAcceptanceService
 {
+    private const string ROLE_REFUSED_MESSAGE = 'The person who invited you can no longer grant this role. Ask for a new invitation.';
+
     public function __construct(protected UserRoleService $userRoles) {}
 
     /**
@@ -81,7 +83,13 @@ class InvitationAcceptanceService
      */
     private function assignInvitedRole(User $user, Invitation $invitation, string $guard): bool
     {
+
         $inviter = $invitation->inviter;
+
+        if ($inviter instanceof User && $inviter->isDeactivated()) {
+            throw new SignUpRefused(SignUpRefused::INVITATION_ROLE_REFUSED, self::ROLE_REFUSED_MESSAGE);
+        }
+
         $role = $inviter
             ? $this->userRoles->findAssignableRole($inviter, $invitation->organization_id, $invitation->role, $guard)
             : null;
@@ -96,7 +104,7 @@ class InvitationAcceptanceService
         }
 
         if ($this->userRoles->roleChangeDenial($inviter, $user, new EloquentCollection([$role]))) {
-            throw new SignUpRefused(SignUpRefused::INVITATION_ROLE_REFUSED, 'The person who invited you can no longer grant this role. Ask for a new invitation.');
+            throw new SignUpRefused(SignUpRefused::INVITATION_ROLE_REFUSED, self::ROLE_REFUSED_MESSAGE);
         }
 
         $this->userRoles->assignRole($user, (string) $role->id);

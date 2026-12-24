@@ -2242,7 +2242,7 @@ paths:
         - 'Social Authentication'
       summary: 'Initiate social authentication'
       description: |-
-        Get redirect URL for social authentication provider
+        Get redirect URL for social authentication provider. The answer is remembered with the state for five minutes: what a new person may join and whether they accepted the terms can only be given here, not in the callback. For somebody who already has an account the three sign-up parameters change nothing.
 
         Rate limit: 10 requests per minute per IP.
       operationId: socialAuthRedirect
@@ -2259,6 +2259,19 @@ paths:
           in: query
           schema:
             type: string
+          description: 'Slug of the organization a new person joins. It must have switched `allow_registration` on.'
+        -
+          name: invitation_token
+          in: query
+          description: 'Token of a pending invitation; it replaces `organization`. The provider must confirm the invited email address (Google, LinkedIn, GitHub).'
+          schema:
+            type: string
+        -
+          name: terms_accepted
+          in: query
+          description: 'Whether the person accepted the terms of service. Without it the callback creates no account.'
+          schema:
+            type: boolean
       responses:
         200:
           description: 'Social authentication redirect URL generated'
@@ -2309,11 +2322,6 @@ paths:
           name: provider
           in: path
           required: true
-          schema:
-            type: string
-        -
-          name: organization
-          in: query
           schema:
             type: string
       responses:
@@ -2399,6 +2407,12 @@ paths:
           $ref: '#/components/responses/MfaSetupRequired'
         409:
           description: 'The email address belongs to another account'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OAuthError'
+        422:
+          description: 'No account was created: `terms_required`, `registration_disabled`, `invitation_invalid`, `invitation_email_mismatch`, `invitation_email_unconfirmed` or `invitation_role_refused` in `error`'
           content:
             application/json:
               schema:

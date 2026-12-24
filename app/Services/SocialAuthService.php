@@ -3,16 +3,19 @@
 namespace App\Services;
 
 use App\Models\AuthenticationLog;
-use App\Models\Organization;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Notifications\SocialAccountLinkedNotification;
 use App\Services\Auth\LoginGate;
+use App\Services\Auth\MemberSignUp;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\SignUpOffer;
+use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
 use App\Services\Auth\SocialResolution;
+use App\Services\Auth\SocialSignUp;
 use App\Services\Auth\WebSignIn;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -39,12 +42,12 @@ class SocialAuthService
     /**
      * Get the redirect URL for the given provider with state parameter
      */
-    public function getRedirectUrl(string $provider, ?string $organizationSlug = null, ?string $returnTo = null, ?int $linkUserId = null): string
+    public function getRedirectUrl(string $provider, ?SocialSignUp $signUp = null, ?string $returnTo = null, ?int $linkUserId = null): string
     {
         $driver = Socialite::driver($provider)->stateless();
         $driver = $this->addProviderScopes($driver, $provider);
         $codeVerifier = in_array($provider, self::PKCE_PROVIDERS, true) ? Str::random(64) : null;
-        $state = $this->states->issue($provider, $organizationSlug, $returnTo, $linkUserId, $codeVerifier);
+        $state = $this->states->issue($provider, $signUp, $returnTo, $linkUserId, $codeVerifier);
         $parameters = ['state' => $state];
 
         if ($codeVerifier !== null) {
@@ -80,10 +83,12 @@ class SocialAuthService
 
     /**
      * Handle the OAuth callback and authenticate the user
+     *
+     * @throws SignUpRefused
      */
-    public function handleCallback(string $provider, ?string $organizationSlug = null): array
+    public function handleCallback(string $provider): array
     {
-        [$user, $linked, $blockedResponse] = $this->resolveUser($provider, $organizationSlug);
+        [$user, $linked, $blockedResponse] = $this->resolveUser($provider);
 
         if ($blockedResponse !== null) {
             return ['blocked' => $blockedResponse];
@@ -152,10 +157,10 @@ class SocialAuthService
     /**
      * @return array{?User, bool, ?JsonResponse}
      */
-    public function resolveUser(string $provider, ?string $organizationSlug = null): array
+    public function resolveUser(string $provider): array
     {
         try {
-            [$socialUser, $stateOrganizationSlug] = $this->receiveProviderUser($provider);
+            [$socialUser, $signUp] = $this->receiveProviderUser($provider);
 
             $resolution = $this->identities->resolve($provider, $socialUser);
             $email = $resolution->user->email ?? (string) $socialUser->getEmail();
@@ -170,7 +175,7 @@ class SocialAuthService
             }
 
             try {
-                return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $resolution, $organizationSlug ?? $stateOrganizationSlug)), null];
+                return [...DB::transaction(fn (): array => $this->findOrCreateUser($provider, $socialUser, $resolution, $signUp)), null];
             } catch (Exception $e) {
                 if ($resolution->user !== null) {
                     $this->logAuthentication($resolution->user, $provider, false);
@@ -178,7 +183,7 @@ class SocialAuthService
 
                 throw $e;
             }
-        } catch (InvalidStateException $e) {
+        } catch (InvalidStateException|SignUpRefused $e) {
             throw $e;
         } catch (Exception $e) {
             Log::error('Social authentication failed', [
@@ -224,7 +229,7 @@ class SocialAuthService
     }
 
     /**
-     * @return array{SocialiteUser, ?string}
+     * @return array{SocialiteUser, SocialSignUp}
      */
     private function receiveProviderUser(string $provider): array
     {
@@ -241,20 +246,20 @@ class SocialAuthService
             $driver->with(['code_verifier' => $stateData['code_verifier']]);
         }
 
-        return [$driver->user(), $stateData['organization_slug'] ?? null];
+        return [$driver->user(), SocialSignUp::fromState($stateData)];
     }
 
     /**
      * @return array{?User, bool}
      */
-    private function findOrCreateUser(string $provider, SocialiteUser $socialUser, SocialResolution $resolution, ?string $organizationSlug): array
+    private function findOrCreateUser(string $provider, SocialiteUser $socialUser, SocialResolution $resolution, SocialSignUp $signUp): array
     {
         if ($resolution->refusesEmailMatch()) {
             return [null, false];
         }
 
         if ($resolution->user === null) {
-            return [$this->createUserFromSocial($provider, $socialUser, $organizationSlug), true];
+            return [$this->createUserFromSocial($provider, $socialUser, $signUp), true];
         }
 
         if (! $resolution->linked && $resolution->user->requiresMfa()) {
@@ -270,28 +275,28 @@ class SocialAuthService
     }
 
     /**
-     * Create a new user from social provider data
+     * @throws SignUpRefused
      */
-    private function createUserFromSocial(string $provider, SocialiteUser $socialUser, ?string $organizationSlug = null): User
+    public function signUp(string $provider, SocialiteUser $socialUser, SocialSignUp $signUp): User
     {
-        // Determine organization
-        $organization = null;
-        if ($organizationSlug) {
-            $organization = Organization::where('slug', $organizationSlug)->first();
-            if (! $organization) {
-                throw new Exception('Organization not found');
-            }
+        return DB::transaction(fn (): User => $this->createUserFromSocial($provider, $socialUser, $signUp));
+    }
 
-            if (! $organization->allowsRegistration()) {
-                throw new Exception('Organization does not allow registration');
-            }
-        }
+    /**
+     * Create a new user from social provider data
+     *
+     * @throws SignUpRefused
+     */
+    private function createUserFromSocial(string $provider, SocialiteUser $socialUser, SocialSignUp $signUp): User
+    {
+        $offer = $signUp->offer();
+        $this->ensureInvitedEmail($offer, $provider, $socialUser);
 
         $userData = [
             'name' => $socialUser->getName(),
             'email' => $socialUser->getEmail(),
             'avatar' => $socialUser->getAvatar(),
-            'organization_id' => $organization?->id,
+            'organization_id' => $offer?->organization->id,
             'provider' => $provider,
             'provider_id' => $socialUser->getId(),
             'provider_token' => $socialUser->token,
@@ -326,10 +331,27 @@ class SocialAuthService
             ],
         ]);
 
-        // Assign default role
-        $this->assignDefaultRole($user, $organization);
+        app(MemberSignUp::class)->complete($user, $offer);
 
         return $user;
+    }
+
+    /**
+     * @throws SignUpRefused
+     */
+    private function ensureInvitedEmail(?SignUpOffer $offer, string $provider, SocialiteUser $socialUser): void
+    {
+        if ($offer?->invitation === null) {
+            return;
+        }
+
+        if (User::normalizeEmail((string) $socialUser->getEmail()) !== $offer->invitation->email) {
+            throw new SignUpRefused(SignUpRefused::INVITATION_EMAIL_MISMATCH, 'The invitation is for a different email address.');
+        }
+
+        if (! $this->identities->providerVouchesForEmail($provider, $socialUser)) {
+            throw new SignUpRefused(SignUpRefused::INVITATION_EMAIL_UNCONFIRMED, 'The provider has not confirmed your email address. Sign up with the form instead.');
+        }
     }
 
     /**
@@ -434,22 +456,6 @@ class SocialAuthService
         $user->notify(new SocialAccountLinkedNotification($provider));
 
         return $user;
-    }
-
-    /**
-     * Assign default role to new social user
-     */
-    private function assignDefaultRole(User $user, ?Organization $organization): void
-    {
-        try {
-            app(DefaultRoleAssigner::class)->assign($user);
-        } catch (Exception $e) {
-            Log::warning('Failed to assign default role to social user', [
-                'user_id' => $user->id,
-                'organization_id' => $organization?->id,
-                'error' => $e->getMessage(),
-            ]);
-        }
     }
 
     /**

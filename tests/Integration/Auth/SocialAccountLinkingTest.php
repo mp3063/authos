@@ -132,7 +132,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     {
         $this->signInThroughFakedSocialiteAs('facebook', 'facebook-newcomer', 'newcomer@example.com');
 
-        $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook'))->assertOk();
+        $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook', termsAccepted: true))->assertOk();
 
         $this->assertNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
     }
@@ -142,7 +142,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     {
         $this->signInThroughFakedSocialiteAs('google', 'google-newcomer', 'newcomer@example.com', ['email_verified' => true]);
 
-        $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertOk();
+        $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google', termsAccepted: true))->assertOk();
 
         $this->assertNotNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
     }

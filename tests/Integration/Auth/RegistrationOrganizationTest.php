@@ -51,7 +51,7 @@ class RegistrationOrganizationTest extends IntegrationTestCase
         config(['services.google' => ['client_id' => 'id', 'client_secret' => 'secret', 'redirect' => url('/callback')]]);
         $organization = Organization::factory()->openToSignUp()->create(['is_active' => $active]);
         $this->signInThroughFakedSocialiteAs('google', 'google-1', self::EMAIL, ['email_verified' => true]);
-        $state = $this->issueSocialState('google', $organization->slug);
+        $state = $this->issueSocialState('google', $organization->slug, true);
 
         $this->getJson("/api/v1/auth/social/google/callback?state={$state}");
 

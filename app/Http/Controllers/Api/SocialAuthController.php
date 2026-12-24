@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Filament\Pages\Auth\Register;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
 use App\Services\Auth\LoginGate;
+use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\SocialAccountUnlinker;
 use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
+use App\Services\Auth\SocialSignUp;
 use App\Services\Auth\WebSignIn;
 use App\Services\SocialAuthService;
 use App\Services\UserRoleService;
@@ -20,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Laravel\Socialite\Contracts\User as SocialiteUser;
 use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthController extends BaseController
@@ -87,11 +91,10 @@ class SocialAuthController extends BaseController
                 ], 400);
             }
 
-            // Get organization slug from query parameter (optional)
-            $organizationSlug = $request->query('organization');
+            [$organizationSlug, $invitationToken] = array_map(fn (mixed $value): ?string => is_string($value) ? $value : null, [$request->query('organization'), $request->query('invitation_token')]);
 
             // Get redirect URL with state parameter
-            $redirectUrl = $this->socialAuthService->getRedirectUrl($provider, $organizationSlug);
+            $redirectUrl = $this->socialAuthService->getRedirectUrl($provider, new SocialSignUp($organizationSlug, $invitationToken, $request->boolean('terms_accepted')));
 
             return response()->json([
                 'success' => true,
@@ -138,11 +141,8 @@ class SocialAuthController extends BaseController
                 ], 400);
             }
 
-            // Get organization slug from query parameter (optional)
-            $organizationSlug = $request->query('organization');
-
             // Handle the callback
-            $result = $this->socialAuthService->handleCallback($provider, $organizationSlug);
+            $result = $this->socialAuthService->handleCallback($provider);
 
             if (isset($result['blocked'])) {
                 return $result['blocked'];
@@ -221,6 +221,12 @@ class SocialAuthController extends BaseController
                 'message' => 'Authentication successful',
                 'data' => $responseData,
             ]);
+        } catch (SignUpRefused $refusal) {
+            return response()->json([
+                'success' => false,
+                'error' => $refusal->error,
+                'message' => $refusal->getMessage(),
+            ], 422);
         } catch (InvalidStateException) {
             Log::warning('Social auth callback refused an invalid state', ['provider' => $provider]);
 
@@ -232,7 +238,6 @@ class SocialAuthController extends BaseController
         } catch (\Exception $e) {
             Log::error('Social auth callback failed', [
                 'provider' => $provider,
-                'organization_slug' => $request->query('organization'),
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
@@ -300,6 +305,8 @@ class SocialAuthController extends BaseController
             return $this->refusePanelLogin(self::HOSTED_FAILURE);
         }
 
+        $signUp = is_string($state) ? $this->socialLoginState->signUp($state, $provider) : null;
+
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
@@ -324,6 +331,10 @@ class SocialAuthController extends BaseController
             }
 
             $user = $resolution->user;
+
+            if ($user === null && $signUp !== null) {
+                return $this->signUpInPanel($request, $provider, $socialUser, $signUp);
+            }
 
             if ($user !== null && ($user->requiresMfa() || ! $user->canAccessPanel(Filament::getPanel('admin')))) {
                 $this->socialAuthService->logAuthentication($user, $provider, false);
@@ -367,6 +378,29 @@ class SocialAuthController extends BaseController
 
             return redirect('/admin/login?error=authentication_failed');
         }
+    }
+
+    private function signUpInPanel(Request $request, string $provider, SocialiteUser $socialUser, SocialSignUp $signUp): RedirectResponse
+    {
+        try {
+            $user = $this->socialAuthService->signUp($provider, $socialUser, $signUp);
+        } catch (SignUpRefused $refusal) {
+            $this->refusePanelLogin($refusal->getMessage());
+
+            return redirect()->route('filament.admin.auth.register', array_filter(['organization' => $signUp->organizationSlug, 'invitation' => $signUp->invitationToken]));
+        }
+
+        if (! $user->canAccessPanel(Filament::getPanel('admin'))) {
+            Register::notifyMemberWithoutPanelAccess();
+
+            return redirect('/admin/login');
+        }
+
+        auth()->login($user);
+        $request->session()->regenerate();
+        $this->socialAuthService->logAuthentication($user, $provider, true);
+
+        return redirect('/admin');
     }
 
     private function hostedCallback(Request $request, string $provider, string $state, string $returnTo): RedirectResponse

@@ -45,7 +45,7 @@ class SocialLoginGateTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_an_api_social_callback_with_a_reused_state(): void
     {
-        $state = $this->issueSocialState('github');
+        $state = $this->issueSocialState('github', termsAccepted: true);
         $this->signInThroughFakedSocialiteAs('github', 'github-newcomer', 'newcomer@example.com');
         $this->getJson('/api/v1/auth/social/github/callback?state='.$state)->assertOk();
         $usersBefore = User::count();

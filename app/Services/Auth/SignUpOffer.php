@@ -29,7 +29,7 @@ final readonly class SignUpOffer
     {
         $invitation = Invitation::findByToken($token);
 
-        $organization = $invitation?->isPending() ? $invitation->organization : null;
+        $organization = $invitation?->isPending() && $invitation->hasActiveInviter() ? $invitation->organization : null;
 
         return $organization instanceof Organization && $organization->is_active ? new self($organization, $invitation) : null;
     }

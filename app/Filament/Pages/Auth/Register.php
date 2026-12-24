@@ -8,6 +8,8 @@ use App\Rules\MemberPassword;
 use App\Services\Auth\MemberSignUp;
 use App\Services\Auth\SignUpOffer;
 use App\Services\Auth\SignUpRefused;
+use App\Services\Auth\SocialSignUp;
+use App\Services\SocialAuthService;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
@@ -30,6 +32,8 @@ use SensitiveParameter;
 class Register extends BaseRegister
 {
     use HasSocialLoginButtons;
+
+    private const string TERMS_MESSAGE = 'Accept the terms of service to create an account.';
 
     protected ?bool $hasDatabaseTransactions = true;
 
@@ -77,7 +81,7 @@ class Register extends BaseRegister
         return Checkbox::make('terms_accepted')
             ->label('I accept the terms of service')
             ->accepted()
-            ->validationMessages(['accepted' => 'Accept the terms of service to create an account.'])
+            ->validationMessages(['accepted' => self::TERMS_MESSAGE])
             ->dehydrated(false);
     }
 
@@ -110,16 +114,37 @@ class Register extends BaseRegister
         session()->invalidate();
         session()->regenerateToken();
 
+        self::notifyMemberWithoutPanelAccess();
+
+        $this->redirect(Filament::getLoginUrl());
+
+        return null;
+    }
+
+    #[Exposed]
+    public function signUpWith(string $provider): void
+    {
+        $socialAuth = app(SocialAuthService::class);
+
+        if ($this->offer() === null || ! $socialAuth->isProviderEnabled($provider)) {
+            return;
+        }
+
+        if (! ($this->data['terms_accepted'] ?? false)) {
+            throw ValidationException::withMessages(['data.terms_accepted' => self::TERMS_MESSAGE]);
+        }
+
+        $this->redirect($socialAuth->getRedirectUrl($provider, new SocialSignUp($this->organization, $this->invitation, true)));
+    }
+
+    public static function notifyMemberWithoutPanelAccess(): void
+    {
         Notification::make()
             ->title('Your account has been created')
             ->body('You can sign in to the applications of your organization. An administrator has to give you access to this panel.')
             ->success()
             ->persistent()
             ->send();
-
-        $this->redirect(Filament::getLoginUrl());
-
-        return null;
     }
 
     /**
@@ -187,7 +212,7 @@ class Register extends BaseRegister
                 RenderHook::make(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE),
                 $this->getFormContentComponent(),
                 RenderHook::make(PanelsRenderHook::AUTH_REGISTER_FORM_AFTER),
-                Html::make($this->renderSocialButtons('Sign up with')),
+                Html::make($this->renderSocialButtons('Sign up with', 'signUpWith', $offer->invitation !== null)),
             ]);
     }
 }
