@@ -312,7 +312,7 @@ class SocialAccountsTest extends IntegrationTestCase
             ->with('google')
             ->andReturnSelf();
 
-        Socialite::shouldReceive('stateless')
+        Socialite::shouldReceive('stateless', 'redirectUrl')
             ->andReturnSelf();
 
         Socialite::shouldReceive('user')

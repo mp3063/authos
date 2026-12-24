@@ -1366,7 +1366,10 @@ paths:
       tags:
         - Applications
       summary: 'Get application active tokens'
-      description: 'Rate limit: 60 requests per minute per user (per IP when unauthenticated).'
+      description: |-
+        Active tokens of the application. `user` is only there for callers who may read users (`users.read`).
+
+        Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: applicationTokenTokens
       security:
         -
@@ -14144,7 +14147,7 @@ components:
           additionalProperties: true
         invitation_url:
           type: string
-          description: 'Only for the person who sent the invitation, while it is pending.'
+          description: 'The link for the invited person. Only for the person who sent the invitation, while it is pending.'
         inviter:
           type: object
           properties:

@@ -16,6 +16,7 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Js;
+use Illuminate\Validation\ValidationException;
 
 class PendingInvitationsWidget extends BaseWidget
 {
@@ -342,7 +343,7 @@ class PendingInvitationsWidget extends BaseWidget
         } catch (\Exception $e) {
             Notification::make()
                 ->title('Failed to Resend')
-                ->body('There was an error resending the invitation.')
+                ->body($e instanceof ValidationException ? $e->getMessage() : 'There was an error resending the invitation.')
                 ->danger()
                 ->send();
         }

@@ -102,7 +102,7 @@ class UsersImport implements ToCollection, WithHeadingRow
         $email = strtolower(trim($rowData['email']));
         $name = trim($rowData['name']);
         $password = $rowData['password'] ?? null;
-        $role = $rowData['role'] ?? $this->defaultRole;
+        $role = ($rowData['role'] ?? null) ?: $this->defaultRole;
         $customRole = $rowData['custom_role'] ?? null;
 
         // Validate role exists for the organization

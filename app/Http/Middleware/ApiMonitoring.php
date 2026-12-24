@@ -31,8 +31,8 @@ class ApiMonitoring
         Log::channel('api')->info('API Request Started', [
             'request_id' => $requestId,
             'method' => $request->method(),
-            'url' => $request->fullUrl(),
-            'path' => $request->path(),
+            'url' => $this->withoutInvitationToken($request, $request->fullUrl()),
+            'path' => $this->withoutInvitationToken($request, $request->path()),
             'user_id' => $userId,
             'user_email' => $userEmail,
             'ip_address' => $request->ip(),
@@ -70,7 +70,7 @@ class ApiMonitoring
                 'request_id' => $requestId,
                 'status_code' => $response->getStatusCode(),
                 'method' => $request->method(),
-                'path' => $request->path(),
+                'path' => $this->withoutInvitationToken($request, $request->path()),
                 'user_id' => $userId,
                 'ip_address' => $request->ip(),
                 'response_body' => $this->getSafeResponseBody($response),
@@ -83,6 +83,16 @@ class ApiMonitoring
         $response->headers->set('X-Memory-Usage', $this->formatBytes($memoryUsage));
 
         return $response;
+    }
+
+    /**
+     * Whoever has the token of an invitation can sign up with it.
+     */
+    private function withoutInvitationToken(Request $request, string $text): string
+    {
+        $tokens = array_filter([$request->route('token'), $request->query('invitation_token')], fn (mixed $token): bool => is_string($token) && $token !== '');
+
+        return str_replace($tokens, '[REDACTED]', $text);
     }
 
     /**
@@ -172,7 +182,7 @@ class ApiMonitoring
             $metrics['status_codes'][$statusCode] = ($metrics['status_codes'][$statusCode] ?? 0) + 1;
 
             // Track endpoints
-            $endpoint = $request->method().' '.$request->path();
+            $endpoint = $request->method().' '.$this->withoutInvitationToken($request, $request->path());
             $metrics['endpoints'][$endpoint] = ($metrics['endpoints'][$endpoint] ?? 0) + 1;
 
             // Track unique users (limit to preserve memory)

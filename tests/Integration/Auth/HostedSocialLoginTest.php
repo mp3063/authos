@@ -257,7 +257,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
     {
         $state = $this->startSocialSignIn($this->authorizeUrl());
         $driver = Mockery::mock();
-        $driver->shouldReceive('stateless')->andReturnSelf();
+        $driver->shouldReceive('stateless', 'redirectUrl')->andReturnSelf();
         $driver->shouldReceive('user')->andThrow(new Exception('provider-secret-detail'));
         Socialite::shouldReceive('driver')->with('google')->andReturn($driver);
 

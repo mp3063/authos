@@ -132,6 +132,15 @@ class OrganizationImportFormTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function an_empty_role_in_a_json_file_means_the_default_role(): void
+    {
+        $this->import('[{"email": "ann@example.org", "name": "Ann", "password": "Password123!", "role": ""}]', ['default_role' => 'Auditor'], 'application/json', 'users.json')
+            ->assertCreated();
+
+        $this->assertCount(1, $this->assignedRolesNamed(User::where('email', 'ann@example.org')->sole(), 'Auditor'));
+    }
+
+    #[Test]
     #[TestWith(['Support'])]
     #[TestWith(['support'])]
     public function a_role_that_differs_only_in_case_from_another_is_the_one_that_was_named(string $named): void

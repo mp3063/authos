@@ -42,7 +42,7 @@ class InvitationResource extends JsonResource
 
             'invitation_url' => $this->when(
                 $this->status === 'pending' && $request->user()?->id === $this->inviter_id,
-                url("/api/v1/invitations/{$this->token}")
+                fn (): string => $this->resource->getInvitationUrl()
             ),
 
             // Relationships

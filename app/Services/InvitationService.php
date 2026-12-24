@@ -137,11 +137,21 @@ class InvitationService
             throw new Exception('Cannot resend an accepted invitation');
         }
 
-        // Extend expiry and generate new token
+        $this->ensureInviterCanGrantRole($invitation, $sender);
+
         $invitation->extend();
+        $this->replaceLink($invitation);
+
+        return $invitation;
+    }
+
+    /**
+     * Take the old link away and mail a new one.
+     */
+    public function replaceLink(Invitation $invitation): void
+    {
         $invitation->generateNewToken();
 
-        // Send invitation email
         try {
             Mail::to($invitation->email)->send(new OrganizationInvitation($invitation));
         } catch (Exception $e) {
@@ -150,8 +160,27 @@ class InvitationService
                 'error' => $e->getMessage(),
             ]);
         }
+    }
 
-        return $invitation;
+    /**
+     * The invited role comes from the inviter, so the sender takes over from one who can no longer grant it.
+     *
+     * @throws ValidationException
+     */
+    private function ensureInviterCanGrantRole(Invitation $invitation, User $sender): void
+    {
+        $inviter = $invitation->inviter;
+
+        if ($inviter instanceof User && $invitation->hasActiveInviter() && $this->userRoles->canGrantRoleNamed($inviter, $invitation->organization_id, $invitation->role)) {
+            return;
+        }
+
+        if (! $this->userRoles->canGrantRoleNamed($sender, $invitation->organization_id, $invitation->role)) {
+            throw ValidationException::withMessages(['role' => 'The person who sent this invitation can no longer grant its role, and neither can you.']);
+        }
+
+        $invitation->update(['inviter_id' => $sender->id]);
+        $invitation->setRelation('inviter', $sender);
     }
 
     public function bulkInvite(

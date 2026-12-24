@@ -250,7 +250,7 @@ class InvitationController extends BaseController
                 'invitation' => (new InvitationResource($invitation->load(['organization', 'inviter'])))->resolve(),
             ]);
 
-        } catch (AuthorizationException $e) {
+        } catch (AuthorizationException|ValidationException $e) {
             throw $e;
         } catch (Exception $e) {
             return response()->json([

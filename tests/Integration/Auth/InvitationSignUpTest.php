@@ -5,6 +5,7 @@ namespace Tests\Integration\Auth;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Resources\Invitations\Pages\CreateInvitation;
 use App\Filament\Resources\Invitations\Pages\EditInvitation;
+use App\Filament\Resources\Invitations\Pages\ListInvitations;
 use App\Mail\InvitationAccepted;
 use App\Mail\OrganizationInvitation;
 use App\Models\Invitation;
@@ -12,6 +13,9 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserConsent;
 use App\Services\UserRoleService;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportTesting\Testable;
@@ -313,7 +317,101 @@ class InvitationSignUpTest extends IntegrationTestCase
             ->assertDontSee($invitation->token);
         $this->postJson("{$url}/{$invitation->id}/resend")->assertOk()->assertDontSee($invitation->fresh()->token);
 
-        $this->actingAsApiUserWithToken($owner)->getJson($url)->assertOk()->assertJsonPath('data.0.token', $invitation->fresh()->token);
+        $this->actingAsApiUserWithToken($owner)->getJson($url)->assertOk()
+            ->assertJsonPath('data.0.token', $invitation->fresh()->token)
+            ->assertJsonPath('data.0.invitation_url', $invitation->fresh()->getInvitationUrl());
+    }
+
+    #[Test]
+    public function a_new_role_takes_the_old_link_away(): void
+    {
+        $manager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api');
+        $invitation = $this->invite('User', $manager);
+        $oldToken = $invitation->token;
+        $this->actingAs($this->admin);
+
+        Livewire::test(EditInvitation::class, ['record' => $invitation->id])
+            ->set('data.role', 'Organization Admin')
+            ->call('save')
+            ->assertHasNoFormErrors();
+        $this->app['auth']->forgetGuards();
+
+        $this->registerThroughTheApi($oldToken)->assertUnprocessable()->assertJsonValidationErrors('invitation_token');
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+        $this->assertSame($invitation->fresh()->getInvitationUrl(), $this->linkInTheMail());
+        $this->registerThroughTheApi($invitation->fresh()->token)->assertCreated();
+        $this->assertSame(['Organization Admin'], $this->roleNames(User::where('email', self::EMAIL)->sole()));
+    }
+
+    #[Test]
+    #[TestWith(['deactivated'])]
+    #[TestWith(['demoted'])]
+    #[TestWith(['deleted'])]
+    public function who_resends_vouches_for_an_inviter_who_no_longer_can(string $case): void
+    {
+        $former = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'api');
+        $invitation = $this->invite('User Manager', $former);
+        $this->endInviter($former, $case);
+
+        $this->actingAsApiUserWithToken($this->admin)
+            ->postJson("/api/v1/organizations/{$this->organization->id}/invitations/{$invitation->id}/resend")
+            ->assertOk();
+        $this->app['auth']->forgetGuards();
+
+        $this->assertSame($invitation->fresh()->getInvitationUrl(), $this->linkInTheMail());
+        $this->registerThroughTheApi($invitation->fresh()->token)->assertCreated();
+        $this->assertSame(['User Manager'], $this->roleNames(User::where('email', self::EMAIL)->sole()));
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function an_invitation_that_nobody_vouches_for_is_not_resent(bool $inThePanel): void
+    {
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $invitation = $this->invite('Organization Owner', $owner);
+        $this->endInviter($owner, 'deactivated');
+
+        if ($inThePanel) {
+            $this->actingAs($this->admin);
+            Livewire::test(ListInvitations::class)->callTableAction('resend', $invitation)->assertNotified('Invitation not resent');
+        } else {
+            $this->actingAsApiUserWithToken($this->admin)
+                ->postJson("/api/v1/organizations/{$this->organization->id}/invitations/{$invitation->id}/resend")
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('role');
+        }
+
+        $this->assertSame([$owner->id, $invitation->token], [$invitation->fresh()->inviter_id, $invitation->fresh()->token]);
+        Mail::assertNothingOutgoing();
+    }
+
+    #[Test]
+    public function monitoring_does_not_keep_the_token(): void
+    {
+        config(['services.google' => ['client_id' => 'id', 'client_secret' => 'secret', 'redirect' => '/callback']]);
+        $invitation = $this->invite('User');
+        $logged = '';
+        Event::listen(function (MessageLogged $event) use (&$logged): void {
+            $logged .= json_encode([$event->message, $event->context]);
+        });
+
+        $this->getJson("/api/v1/invitations/{$invitation->token}")->assertOk();
+        $this->getJson("/api/v1/auth/social/google?invitation_token={$invitation->token}")->assertOk();
+
+        $metrics = json_encode(Cache::get('api_metrics:'.now()->format('Y-m-d').':daily'));
+        $this->assertStringContainsString('API Request Started', $logged);
+        $this->assertStringContainsString('invitations', $metrics);
+        $this->assertStringNotContainsString($invitation->token, $logged.$metrics);
+    }
+
+    private function endInviter(User $inviter, string $how): void
+    {
+        match ($how) {
+            'deactivated' => $inviter->update(['is_active' => false]),
+            'demoted' => $this->giveOnlyTheRole($inviter, 'User'),
+            'deleted' => $inviter->delete(),
+        };
     }
 
     private function invite(string $role, ?User $inviter = null): Invitation

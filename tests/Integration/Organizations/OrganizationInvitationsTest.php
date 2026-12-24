@@ -457,6 +457,8 @@ class OrganizationInvitationsTest extends IntegrationTestCase
         // ARRANGE: Create invitation expiring soon
         $invitation = Invitation::factory()->create([
             'organization_id' => $this->organization->id,
+            'inviter_id' => $this->admin->id,
+            'role' => 'User',
             'email' => 'expiring@example.com',
             'status' => 'pending',
             'expires_at' => now()->addHours(2), // Expires in 2 hours

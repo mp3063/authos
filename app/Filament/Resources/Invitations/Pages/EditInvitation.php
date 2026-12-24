@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Invitations\Pages;
 use App\Filament\Resources\Invitations\InvitationResource;
 use App\Models\Invitation;
 use App\Models\User;
+use App\Services\InvitationService;
 use App\Services\UserRoleService;
 use Filament\Actions\DeleteAction;
 use Filament\Facades\Filament;
@@ -36,5 +37,14 @@ class EditInvitation extends EditRecord
         }
 
         return [...$data, 'inviter_id' => $editor->id];
+    }
+
+    protected function afterSave(): void
+    {
+        $invitation = $this->getRecord();
+
+        if ($invitation instanceof Invitation && $invitation->wasChanged('role') && $invitation->isPending()) {
+            app(InvitationService::class)->replaceLink($invitation->unsetRelation('inviter'));
+        }
     }
 }

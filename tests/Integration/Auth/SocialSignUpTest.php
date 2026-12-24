@@ -61,6 +61,47 @@ class SocialSignUpTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith(['/api/v1/auth/social/google/callback', '/auth/social/google/callback', true])]
+    #[TestWith(['/api/v1/auth/social/google/callback', '/api/v1/auth/social/google/callback', false])]
+    #[TestWith(['/auth/social/google/callback', '/auth/social/google/callback', true])]
+    #[TestWith(['/auth/social/google/callback', '/api/v1/auth/social/google/callback', false])]
+    public function the_page_and_the_api_come_back_to_their_own_address(string $configured, string $callback, bool $onThePage): void
+    {
+        config(['services.google.redirect' => "https://id.example.com{$configured}"]);
+
+        $onThePage
+            ? $this->returnToThePanel($this->clickSignUp(['organization' => 'alaska']))->assertRedirect('/admin/login')
+            : $this->returnToTheApi($this->startAtTheApi(['organization' => 'alaska', 'terms_accepted' => '1']))->assertOk();
+
+        $this->assertMember('User');
+        $this->assertSame(array_fill(0, 2, "https://id.example.com{$callback}"), $this->socialiteRedirectUrls);
+    }
+
+    #[Test]
+    public function an_address_of_another_application_stays_as_configured(): void
+    {
+        config(['services.google.redirect' => 'https://spa.example.com/signed-in']);
+
+        $this->startAtTheApi(['organization' => 'alaska']);
+
+        $this->assertSame(['https://spa.example.com/signed-in'], $this->socialiteRedirectUrls);
+    }
+
+    #[Test]
+    #[TestWith(['octocat', 'octocat'])]
+    #[TestWith([null, 'newcomer'])]
+    public function a_provider_that_sends_no_name_still_creates_the_account(?string $login, string $name): void
+    {
+        $this->signInThroughFakedSocialiteAs('google', 'google-1', self::EMAIL, ['email_verified' => true, 'name' => null, 'login' => $login]);
+
+        $this->returnToThePanel($this->clickSignUp(['organization' => 'alaska']))->assertRedirect('/admin/login');
+        $this->assertSame($name, $this->assertMember('User')->name);
+
+        User::where('email', self::EMAIL)->update(['name' => 'Own Name']);
+        $this->returnToTheApi($this->startAtTheApi([]))->assertOk()->assertJsonPath('data.user.name', 'Own Name');
+    }
+
+    #[Test]
     #[TestWith([true])]
     #[TestWith([false])]
     public function the_api_creates_the_account(bool $invited): void

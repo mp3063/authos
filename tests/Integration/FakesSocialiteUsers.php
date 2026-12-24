@@ -18,6 +18,11 @@ trait FakesSocialiteUsers
     private array $socialiteUsers = [];
 
     /**
+     * @var list<string>
+     */
+    private array $socialiteRedirectUrls = [];
+
+    /**
      * @param  array<string, mixed>  $raw
      */
     protected function signInThroughFakedSocialiteAs(string $provider, string $providerId, string $email, array $raw = []): void
@@ -26,7 +31,7 @@ trait FakesSocialiteUsers
 
         $socialUser = (new SocialiteTwoUser)
             ->setRaw(['id' => $providerId, ...$raw])
-            ->map(['id' => $providerId, 'name' => 'Social User', 'email' => $email, 'nickname' => null, 'avatar' => null])
+            ->map(['id' => $providerId, 'name' => array_key_exists('name', $raw) ? $raw['name'] : 'Social User', 'email' => $email, 'nickname' => $raw['login'] ?? null, 'avatar' => null])
             ->setToken('provider-token');
 
         $alreadyFaked = isset($this->socialiteUsers[$provider]);
@@ -41,6 +46,11 @@ trait FakesSocialiteUsers
         $sent = [];
         $driver->shouldReceive('with')->andReturnUsing(function (array $parameters) use ($driver, &$sent) {
             $sent = $parameters;
+
+            return $driver;
+        });
+        $driver->shouldReceive('redirectUrl')->andReturnUsing(function (string $url) use ($driver) {
+            $this->socialiteRedirectUrls[] = $url;
 
             return $driver;
         });

@@ -44,7 +44,7 @@ class SocialAuthService
      */
     public function getRedirectUrl(string $provider, ?SocialSignUp $signUp = null, ?string $returnTo = null, ?int $linkUserId = null): string
     {
-        $driver = Socialite::driver($provider)->stateless();
+        $driver = $this->driver($provider);
         $driver = $this->addProviderScopes($driver, $provider);
         $codeVerifier = in_array($provider, self::PKCE_PROVIDERS, true) ? Str::random(64) : null;
         $state = $this->states->issue($provider, $signUp, $returnTo, $linkUserId, $codeVerifier);
@@ -59,6 +59,28 @@ class SocialAuthService
             ->with($parameters)
             ->redirect()
             ->getTargetUrl();
+    }
+
+    private function driver(string $provider)
+    {
+        return Socialite::driver($provider)->stateless()->redirectUrl($this->callbackUrl($provider));
+    }
+
+    /**
+     * Pages and the API have their own callback; the configured address of either gives both.
+     */
+    private function callbackUrl(string $provider): string
+    {
+        $configured = url((string) config("services.{$provider}.redirect"));
+        $callback = "/auth/social/{$provider}/callback";
+
+        if (! str_ends_with($configured, $callback)) {
+            return $configured;
+        }
+
+        $base = Str::chopEnd(Str::chopEnd($configured, $callback), '/api/v1');
+
+        return $base.(request()->hasSession() ? '' : '/api/v1').$callback;
     }
 
     /**
@@ -240,7 +262,7 @@ class SocialAuthService
             throw new InvalidStateException('Missing OAuth state or state issued for another provider');
         }
 
-        $driver = Socialite::driver($provider)->stateless();
+        $driver = $this->driver($provider);
 
         if (is_string($stateData['code_verifier'] ?? null)) {
             $driver->with(['code_verifier' => $stateData['code_verifier']]);
@@ -293,7 +315,7 @@ class SocialAuthService
         $this->ensureInvitedEmail($offer, $provider, $socialUser);
 
         $userData = [
-            'name' => $socialUser->getName(),
+            'name' => $socialUser->getName() ?: $socialUser->getNickname() ?: Str::before((string) $socialUser->getEmail(), '@'),
             'email' => $socialUser->getEmail(),
             'avatar' => $socialUser->getAvatar(),
             'organization_id' => $offer?->organization->id,
@@ -360,7 +382,7 @@ class SocialAuthService
     private function updateUserFromSocial(User $user, string $provider, SocialiteUser $socialUser): User
     {
         $user->update([
-            'name' => $socialUser->getName(),
+            'name' => $socialUser->getName() ?: $user->name,
             'avatar' => $socialUser->getAvatar(),
             'provider_token' => $socialUser->token,
             'provider_refresh_token' => $socialUser->refreshToken,

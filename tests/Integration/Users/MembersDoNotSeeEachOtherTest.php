@@ -36,6 +36,7 @@ class MembersDoNotSeeEachOtherTest extends IntegrationTestCase
         $this->colleague = $this->createUser(['organization_id' => $this->organization->id, 'name' => 'Colleague Zzyzx', 'email' => 'colleague-zzyzx@example.com'], 'User', 'api');
         $this->application->users()->attach($this->colleague, ['granted_at' => now()]);
         AuthenticationLog::factory()->create(['user_id' => $this->colleague->id]);
+        $this->createAccessToken($this->colleague, ['openid'], $this->application->passport_client_id);
         SSOSession::factory()->create(['user_id' => $this->colleague->id, 'application_id' => $this->application->id]);
         CustomRole::factory()->forOrganization($this->organization)->create(['created_by' => $this->colleague->id])->assignToUser($this->colleague);
         Webhook::factory()->create(['organization_id' => $this->organization->id]);

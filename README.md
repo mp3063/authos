@@ -266,6 +266,8 @@ GOOGLE_CLIENT_SECRET=
 GITHUB_CLIENT_ID=
 GITHUB_CLIENT_SECRET=
 # ... other providers
+# Register both callbacks with each provider: /auth/social/{provider}/callback (pages)
+# and /api/v1/auth/social/{provider}/callback (API). *_REDIRECT_URI may name either one.
 
 # Security
 MFA_ISSUER="${APP_NAME}"
