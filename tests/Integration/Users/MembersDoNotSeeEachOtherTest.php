@@ -11,6 +11,7 @@ use App\Models\SSOSession;
 use App\Models\User;
 use App\Models\Webhook;
 use Illuminate\Routing\Route as RegisteredRoute;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,6 +32,7 @@ class MembersDoNotSeeEachOtherTest extends IntegrationTestCase
         parent::setUp();
 
         Mail::fake();
+        Http::fake();
         $this->organization = Organization::factory()->openToSignUp()->create(['slug' => 'alaska']);
         $this->application = Application::factory()->create(['organization_id' => $this->organization->id]);
         $this->colleague = $this->createUser(['organization_id' => $this->organization->id, 'name' => 'Colleague Zzyzx', 'email' => 'colleague-zzyzx@example.com'], 'User', 'api');
