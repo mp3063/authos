@@ -7,6 +7,7 @@ use App\Models\BulkImportJob;
 use App\Models\User;
 use App\Services\BulkImport\BulkImportService;
 use App\Services\BulkImport\DTOs\ImportOptions;
+use App\Services\BulkImport\EarlierAttempt;
 use App\Services\BulkImport\ImportRoles;
 use App\Services\BulkImport\ImportValidator;
 use App\Services\UserRoleService;
@@ -88,7 +89,7 @@ class ProcessBulkImportJob implements ShouldQueue
                 Log::info("Validating records for import job {$this->importJob->id}");
                 $records = $parser->parse($filePath);
                 $roles = $this->importRoles();
-                $validator = new ImportValidator($options, $roles, $this->importedEmails());
+                $validator = new ImportValidator($options, $roles, EarlierAttempt::of($this->importJob));
                 $validationResult = $validator->validate($records);
 
                 // Store validation report
@@ -232,7 +233,7 @@ class ProcessBulkImportJob implements ShouldQueue
         // Skip already processed records (for resume functionality)
         $recordsToProcess = array_slice($records, $validRecordsProcessed);
 
-        $importedEarlier = $this->importedEmails();
+        $earlier = EarlierAttempt::of($this->importJob);
 
         // One hash for all: bcrypt per row would run a large file into the job timeout. Nobody knows the password.
         $password = Hash::make(Str::random(64));
@@ -249,10 +250,7 @@ class ProcessBulkImportJob implements ShouldQueue
             foreach ($batch as $record) {
                 $data = $record['data'] ?? $record;
 
-                $email = User::normalizeEmail($data['email']);
-
-                if (isset($importedEarlier[$email])) {
-                    unset($importedEarlier[$email]);
+                if ($earlier->claim($record['row'] ?? 0, $data['email'])) {
                     $successfulCount++;
 
                     continue;
@@ -290,9 +288,10 @@ class ProcessBulkImportJob implements ShouldQueue
                         'email_verified_at' => now(),
                     ];
 
-                    DB::transaction(function () use ($userData, $role): void {
+                    DB::transaction(function () use ($userData, $role, $record): void {
                         $user = new User($userData);
                         $user->bulk_import_job_id = $this->importJob->id;
+                        $user->bulk_import_row = $record['row'] ?? null;
                         $user->save();
 
                         if ($role !== null) {
@@ -359,16 +358,6 @@ class ProcessBulkImportJob implements ShouldQueue
         $creator = $this->importJob->createdBy;
 
         return new ImportRoles($creator instanceof User ? $creator : null, $this->importJob->organization_id, app(UserRoleService::class));
-    }
-
-    /**
-     * Users that an earlier attempt of this job created.
-     *
-     * @return array<string, int>
-     */
-    private function importedEmails(): array
-    {
-        return User::where('bulk_import_job_id', $this->importJob->id)->pluck('id', 'email')->all();
     }
 
     /**

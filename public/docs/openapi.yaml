@@ -6778,7 +6778,7 @@ paths:
         - Organizations
       summary: 'Import organization users'
       description: |-
-        Import multiple users from file upload. A password in a row must satisfy the password policy of the organization; it is used for new users only.
+        Import multiple users from file upload. A JSON file holds a list of objects, or that list under `users`; one that cannot be read answers 422. A password in a row must satisfy the password policy of the organization; it is used for new users only.
 
         Rate limit: 60 requests per minute per user (per IP when unauthenticated).
       operationId: bulkDataImportUsers

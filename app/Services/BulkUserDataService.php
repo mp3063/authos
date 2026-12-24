@@ -9,13 +9,16 @@ use App\Imports\UsersImport;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\BulkImport\Parsers\JsonParser;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use League\Csv\Writer;
 use Maatwebsite\Excel\Facades\Excel;
+use RuntimeException;
 use SplTempFileObject;
 
 class BulkUserDataService
@@ -141,7 +144,9 @@ class BulkUserDataService
     }
 
     /**
-     * Import users from CSV or Excel file (extended method)
+     * Import users from a CSV, Excel or JSON file
+     *
+     * @throws ValidationException
      */
     public function importUsersExtended(
         UploadedFile $file,
@@ -163,9 +168,27 @@ class BulkUserDataService
             $this->userRoleService
         );
 
-        Excel::import($import, $file);
+        if (strtolower($file->getClientOriginalExtension()) === 'json') {
+            $import->collection($this->jsonRows($file));
+        } else {
+            Excel::import($import, $file);
+        }
 
         return $import->getResults();
+    }
+
+    /**
+     * @return Collection<int, Collection<array-key, mixed>>
+     *
+     * @throws ValidationException
+     */
+    private function jsonRows(UploadedFile $file): Collection
+    {
+        try {
+            return collect(iterator_to_array((new JsonParser)->parse($file), false))->map(fn (array $record): Collection => collect($record));
+        } catch (RuntimeException $exception) {
+            throw ValidationException::withMessages(['file' => "The file cannot be read: {$exception->getMessage()}."]);
+        }
     }
 
     /**

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
 
 class BulkImportFailureReasonsTest extends IntegrationTestCase
@@ -120,8 +121,38 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
         (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
 
         $job->refresh();
-        $this->assertSame([['email' => 'ann@example.com', 'name' => 'Doe'], ['email' => 'not-an-email', 'name' => 'Doe']], array_column($job->errors, 'data'));
+        $this->assertSame([['email' => 'ann@example.com', 'name' => 'Doe'], []], array_column($job->errors, 'data'));
         $this->assertStringNotContainsString('Shifted-Secret', (string) json_encode($job->getAttributes()));
+    }
+
+    #[Test]
+    public function a_password_that_slipped_under_email_is_not_kept(): void
+    {
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', implode("\n", [
+            'name,password,email,role',
+            'Doe, Ann,Shifted-Secret,ann@example.com',
+            'Doe, Jane,Shifted-Secret',
+        ]));
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $job->refresh();
+        $this->assertSame([[], []], array_column($job->errors, 'data'));
+        $this->assertStringNotContainsString('Shifted-Secret', (string) json_encode($job->getAttributes()));
+        $this->assertStringNotContainsString('Shifted-Secret', (string) Storage::get($job->error_file_path));
+    }
+
+    #[Test]
+    public function a_role_of_the_api_guard_alone_does_not_exist_for_the_import(): void
+    {
+        $this->organization->roles()->create(['name' => 'Api Only', 'guard_name' => 'api']);
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', "email,name,role\nann@example.com,Ann,Api Only\n");
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $this->assertSame([['The role does not exist']], array_column($job->fresh()->errors, 'errors'));
     }
 
     #[Test]
@@ -152,10 +183,24 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_header_that_is_not_utf8_refuses_every_row_with_a_reason(): void
+    #[TestWith(["email,name,stra\xDFe\nfirst@example.com,First,x\n"])]
+    #[TestWith(["email,name,note\nfirst@example.com,First,Stra\xDFe\n"])]
+    public function another_encoding_in_a_column_that_is_ignored_does_not_matter(string $csv): void
     {
         $job = $this->import([], run: false);
-        Storage::put('imports/users.csv', "email,name,stra\xDFe\nfirst@example.com,First,x\n");
+        Storage::put('imports/users.csv', $csv);
+
+        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
+
+        $this->assertSame(BulkImportJob::STATUS_COMPLETED, $job->fresh()->status);
+        $this->assertDatabaseHas('users', ['email' => 'first@example.com', 'name' => 'First']);
+    }
+
+    #[Test]
+    public function a_required_column_whose_header_is_in_another_encoding_is_explained(): void
+    {
+        $job = $this->import([], run: false);
+        Storage::put('imports/users.csv', "email,n\xE4me\nfirst@example.com,First\n");
 
         (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
 

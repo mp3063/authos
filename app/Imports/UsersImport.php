@@ -322,16 +322,7 @@ class UsersImport implements ToCollection, WithHeadingRow
 
     protected function findRole(string $role): ?Role
     {
-        return Role::whereRaw('LOWER(name) = LOWER(?)', [$role])
-            ->where('guard_name', 'api')
-            ->where(function ($query) {
-                $query->where('organization_id', $this->organization->id);
-
-                if ($this->currentUser->isSuperAdmin()) {
-                    $query->orWhereNull('organization_id');
-                }
-            })
-            ->first();
+        return $this->userRoleService->findAssignableRole($this->currentUser, $this->organization->id, $role, 'api');
     }
 
     protected function findCustomRole(string $customRole): ?CustomRole
