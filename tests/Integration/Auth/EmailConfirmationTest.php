@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Mail\WelcomeEmail;
 use App\Models\Application;
 use App\Models\Invitation;
 use App\Models\LdapConfiguration;
@@ -359,6 +360,30 @@ class EmailConfirmationTest extends IntegrationTestCase
 
         $delivery = WebhookDelivery::where('webhook_id', $webhook->id)->sole();
         $this->assertSame(['authentication.email_verified', $member->id, self::EMAIL], [$delivery->event_type, $delivery->payload['data']['user_id'], $delivery->payload['data']['email']]);
+    }
+
+    #[Test]
+    public function a_mail_to_an_unconfirmed_address_repeats_nothing_the_stranger_wrote(): void
+    {
+        $this->registerInTheApi(['name' => 'Prize https://evil.example/x'])->assertCreated();
+        $this->postJson('/api/v1/auth/password/email', ['email' => self::EMAIL])->assertOk();
+        $member = $this->member();
+
+        foreach ([EmailConfirmationNotification::class, PasswordResetNotification::class] as $notification) {
+            $mail = Notification::sent($member, $notification)->sole()->toMail($member)->render();
+            $this->assertStringNotContainsString('evil.example', (string) $mail);
+        }
+    }
+
+    #[Test]
+    public function a_name_is_never_rendered_as_a_link(): void
+    {
+        $member = User::factory()->create(['name' => 'Prize [Claim it](https://evil.example/x)']);
+
+        foreach ([(new PasswordResetNotification('token'))->toMail($member)->render(), (new WelcomeEmail($member))->render()] as $mail) {
+            $this->assertStringContainsString('[Claim it]', (string) $mail);
+            $this->assertStringNotContainsString('href="https://evil.example/x"', (string) $mail);
+        }
     }
 
     /**

@@ -25,7 +25,7 @@ class EmailConfirmationNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('Confirm your email address')
-            ->greeting('Hello '.$notifiable->name.',')
+            ->greeting('Hello,')
             ->line('An account was created with this email address. Confirm the address to be able to sign in.')
             ->action('Confirm your email', EmailConfirmation::link($notifiable))
             ->line('The link is valid for '.EmailConfirmation::LINK_HOURS.' hours. The page asks for the password chosen at sign-up.')

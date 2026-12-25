@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -137,6 +138,8 @@ class AppServiceProvider extends ServiceProvider
         Queue::before($resetPermissionTeam);
         Queue::after($resetPermissionTeam);
         Queue::failing($resetPermissionTeam);
+
+        Markdown::withSecuredEncoding();
 
         // Configure rate limiting
         RateLimiter::for('api', function (Request $request) {
