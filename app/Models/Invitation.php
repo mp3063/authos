@@ -105,6 +105,11 @@ class Invitation extends Model
         return $this->belongsTo(User::class, 'cancelled_by');
     }
 
+    public function inviterName(): string
+    {
+        return (string) ($this->inviter ?? $this->organization)?->getAttribute('name');
+    }
+
     public function hasActiveInviter(): bool
     {
         return $this->inviter instanceof User && ! $this->inviter->isDeactivated();

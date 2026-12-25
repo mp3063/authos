@@ -266,7 +266,7 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
             ->fillForm([
                 'organization_id' => $this->otherOrganization->id,
                 'email' => 'forged@example.com',
-                'role' => 'user',
+                'role' => 'User',
             ])
             ->call('create');
 

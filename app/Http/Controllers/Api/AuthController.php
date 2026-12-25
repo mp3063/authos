@@ -6,7 +6,6 @@ use App\Enums\LoginResult;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Mail\WelcomeEmail;
-use App\Models\Organization;
 use App\Models\User;
 use App\Rules\MemberPassword;
 use App\Services\Auth\EmailConfirmation;
@@ -26,7 +25,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passport\Token;
 
@@ -46,16 +44,23 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         [$slug, $token] = [$request->input('organization_slug'), $request->input('invitation_token')];
-        $offer = is_string($token) ? SignUpOffer::fromInvitation($token) : null;
-        $organization = $offer->organization ?? (is_string($slug) ? Organization::where('slug', $slug)->first() : null);
+        $offer = is_string($token) ? SignUpOffer::fromInvitation($token) : SignUpOffer::fromSlug(is_string($slug) ? $slug : null);
+
+        if ($offer === null && $token === null && is_string($slug)) {
+            return response()->json([
+                'message' => 'Registration is not allowed for this organization',
+                'error' => 'registration_disabled',
+                'error_description' => 'This organization does not allow new user registration.',
+            ], 403);
+        }
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
-            'password' => ['required', 'string', 'confirmed', MemberPassword::for($organization)],
+            'password' => ['required', 'string', 'confirmed', MemberPassword::for($offer?->organization)],
             'terms_accepted' => 'required|accepted',
             'invitation_token' => 'sometimes|string',
-            'organization_slug' => ['sometimes', 'string', Rule::exists('organizations', 'slug')->withoutTrashed()],
+            'organization_slug' => 'sometimes|string',
             'profile' => 'sometimes|array',
         ]);
 
@@ -67,27 +72,15 @@ class AuthController extends Controller
             throw ValidationException::withMessages(['email' => 'The invitation is for a different email address.']);
         }
 
-        $organizationId = $offer?->organization->id;
-        if ($offer === null && isset($validated['organization_slug'])) {
-            $organizationId = $organization?->id;
-
-            // Check organization registration settings
-            if ($organization && ! $organization->allowsRegistration()) {
-                return response()->json([
-                    'message' => 'Registration is not allowed for this organization',
-                    'error' => 'registration_disabled',
-                    'error_description' => 'This organization does not allow new user registration.',
-                ], 403);
-            }
-        }
-
         try {
-            $user = DB::transaction(function () use ($validated, $organizationId, $offer): User {
+            $user = DB::transaction(function () use ($validated, $offer): User {
+                app(MemberSignUp::class)->begin($offer);
+
                 $user = User::create([
                     'name' => $validated['name'],
                     'email' => $validated['email'],
                     'password' => Hash::make($validated['password']),
-                    'organization_id' => $organizationId,
+                    'organization_id' => $offer?->organization->id,
                     'profile' => $validated['profile'] ?? [],
                     'email_verified_at' => $offer?->invitation === null ? null : now(),
                 ]);

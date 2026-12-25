@@ -160,6 +160,14 @@ class Register extends BaseRegister
     }
 
     /**
+     * @throws SignUpRefused
+     */
+    protected function beforeValidate(): void
+    {
+        app(MemberSignUp::class)->begin($this->offer());
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      */

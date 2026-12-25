@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\Auth\SocialResolution;
 use App\Services\SocialAuthService;
+use Filament\Notifications\Notification;
 use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Livewire\Livewire;
 use Mockery;
@@ -99,7 +100,8 @@ class PanelAccessTest extends IntegrationTestCase
         $this->assertAuthenticatedAs($owner);
 
         auth()->logout();
-        $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertRedirect('/admin/login?error=insufficient_privileges');
+        $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertRedirect('/admin/login');
+        Notification::assertNotified('You have no access to this panel.');
         $this->assertGuest();
     }
 

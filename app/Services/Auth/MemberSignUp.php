@@ -17,6 +17,18 @@ class MemberSignUp
     ) {}
 
     /**
+     * Make a second submission of the same invitation wait and then refuse it. Call it first in the transaction that creates the user.
+     *
+     * @throws SignUpRefused
+     */
+    public function begin(?SignUpOffer $offer): void
+    {
+        if ($offer?->invitation !== null) {
+            $this->invitations->claim($offer->invitation);
+        }
+    }
+
+    /**
      * Record the consent, give the role and note who has to confirm the email. Call it in the transaction that creates the user.
      *
      * @throws SignUpRefused

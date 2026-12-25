@@ -29,6 +29,8 @@ use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthController extends BaseController
 {
+    private const string PROVIDER_UNAVAILABLE = 'This sign-in provider is not available.';
+
     private const HOSTED_FAILURE = 'We could not sign you in with that provider. Please try again.';
 
     public function __construct(
@@ -269,11 +271,11 @@ class SocialAuthController extends BaseController
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
-                return $this->failWebLogin($returnTo, 'unsupported_provider');
+                return $this->failWebLogin($returnTo, self::PROVIDER_UNAVAILABLE);
             }
 
             if (! $this->socialAuthService->isProviderEnabled($provider)) {
-                return $this->failWebLogin($returnTo, 'provider_not_configured');
+                return $this->failWebLogin($returnTo, self::PROVIDER_UNAVAILABLE);
             }
 
             // Get redirect URL and redirect user
@@ -286,7 +288,7 @@ class SocialAuthController extends BaseController
                 'error' => $e->getMessage(),
             ]);
 
-            return $this->failWebLogin($returnTo, 'social_login_failed');
+            return $this->failWebLogin($returnTo, self::HOSTED_FAILURE);
         }
     }
 
@@ -316,11 +318,11 @@ class SocialAuthController extends BaseController
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
-                return redirect('/admin/login?error=unsupported_provider');
+                return $this->refusePanelLogin(self::PROVIDER_UNAVAILABLE);
             }
 
             if (! $this->socialAuthService->isProviderEnabled($provider)) {
-                return redirect('/admin/login?error=provider_not_configured');
+                return $this->refusePanelLogin(self::PROVIDER_UNAVAILABLE);
             }
 
             [$resolution, $socialUser] = $this->socialAuthService->findPanelUser($provider);
@@ -363,7 +365,7 @@ class SocialAuthController extends BaseController
 
             // Check if user has admin access
             if (! $user?->canAccessPanel(Filament::getPanel('admin'))) {
-                return redirect('/admin/login?error=insufficient_privileges');
+                return $this->refusePanelLogin('You have no access to this panel.', 'Ask an administrator of your organization for access.');
             }
 
             try {
@@ -386,7 +388,7 @@ class SocialAuthController extends BaseController
                 'error' => $e->getMessage(),
             ]);
 
-            return redirect('/admin/login?error=authentication_failed');
+            return $this->refusePanelLogin(self::HOSTED_FAILURE);
         }
     }
 
@@ -523,9 +525,9 @@ class SocialAuthController extends BaseController
         return "Sign in with your password, then connect {$this->providerName($provider)} under Connected accounts at ".route('account.connections').'.';
     }
 
-    private function failWebLogin(?string $returnTo, string $error): RedirectResponse
+    private function failWebLogin(?string $returnTo, string $message): RedirectResponse
     {
-        return $returnTo === null ? redirect('/admin/login?error='.$error) : $this->refuseHostedLogin(self::HOSTED_FAILURE);
+        return $returnTo === null ? $this->refusePanelLogin($message) : $this->refuseHostedLogin(self::HOSTED_FAILURE);
     }
 
     private function refusePanelLogin(string $title, ?string $body = null): RedirectResponse

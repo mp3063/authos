@@ -317,6 +317,7 @@ class SocialAuthService
     private function createUserFromSocial(string $provider, SocialiteUser $socialUser, SocialSignUp $signUp): User
     {
         $offer = $signUp->offer();
+        app(MemberSignUp::class)->begin($offer);
         $this->ensureUsableEmail($offer?->invitation, $provider, $socialUser);
 
         $userData = [

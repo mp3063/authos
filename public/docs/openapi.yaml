@@ -2051,14 +2051,14 @@ paths:
                   example: john@example.com
                 invitation_token:
                   type: string
-                  description: 'Token of a pending invitation. Refused with 422 when it is unknown, used or expired, or when the inviter can no longer grant the role.'
+                  description: 'Token of a pending invitation. Refused with 422 when it is unknown, used or expired, or when the inviter can no longer grant the role or the custom role.'
                 name:
                   type: string
                   maxLength: 255
                   example: 'John Doe'
                 organization_slug:
                   type: string
-                  description: 'Must exist in organizations. An organization that has not switched allow_registration on answers 403 `registration_disabled`.'
+                  description: 'Slug of an organization that has switched allow_registration on. Any other value, also one that does not exist, answers 403 `registration_disabled` before the other fields are checked.'
                   example: techcorp
                 password:
                   type: string
@@ -2093,7 +2093,15 @@ paths:
                   -
                     $ref: '#/components/schemas/RegisterPendingResponse'
         403:
-          $ref: '#/components/responses/MfaSetupRequired'
+          description: '`registration_disabled`: the organization takes no sign-ups or does not exist. `mfa_setup_required`: the account was created and the organization requires MFA.'
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/Error'
+                  -
+                    $ref: '#/components/schemas/MfaSetupRequired'
         422:
           $ref: '#/components/responses/ValidationFailed'
         429:
@@ -4182,6 +4190,7 @@ paths:
                             type: string
                       inviter_name:
                         type: string
+                        description: 'Name of the organization when the inviter no longer exists'
                       expires_at:
                         type: string
                         format: date-time
@@ -4190,7 +4199,18 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: 'This invitation has been cancelled'
+                  status:
+                    type: string
+                    enum:
+                      - accepted
+                      - declined
+                      - cancelled
+                      - expired
         404:
           $ref: '#/components/responses/NotFound'
   '/api/v1/invitations/{token}/accept':
@@ -6961,6 +6981,7 @@ paths:
                       custom_role_id:
                         type: integer
                         nullable: true
+                        description: 'Active custom role of the organization, given in addition to the role when the invitation is accepted'
                       email:
                         type: string
                         format: email

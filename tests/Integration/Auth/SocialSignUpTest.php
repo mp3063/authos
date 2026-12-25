@@ -188,7 +188,8 @@ class SocialSignUpTest extends IntegrationTestCase
     {
         $target = (string) $this->get("/auth/social/google{$query}")->assertRedirect()->headers->get('Location');
 
-        $this->returnToThePanel($target)->assertRedirect('/admin/login?error=insufficient_privileges');
+        $this->returnToThePanel($target)->assertRedirect('/admin/login');
+        Notification::assertNotified('You have no access to this panel.');
 
         $this->assertNobodyJoined();
     }
@@ -223,7 +224,8 @@ class SocialSignUpTest extends IntegrationTestCase
         $invitation = $this->invite('User');
         $model::creating(fn () => throw new RuntimeException('database gone'));
 
-        $this->returnToThePanel($this->clickSignUp(['invitation' => $invitation->token]))->assertRedirect('/admin/login?error=authentication_failed');
+        $this->returnToThePanel($this->clickSignUp(['invitation' => $invitation->token]))->assertRedirect('/admin/login');
+        Notification::assertNotified('We could not sign you in with that provider. Please try again.');
         $this->returnToTheApi($this->startAtTheApi(['invitation_token' => $invitation->token, 'terms_accepted' => '1']))->assertStatus(400);
 
         $this->assertNobodyJoined();

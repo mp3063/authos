@@ -28,8 +28,12 @@ class EditInvitation extends EditRecord
         $invitation = $this->getRecord();
         $editor = Filament::auth()->user();
 
-        if (! $invitation instanceof Invitation || ! $editor instanceof User || ($data['role'] ?? $invitation->role) === $invitation->role) {
+        if (! $invitation instanceof Invitation || ! $editor instanceof User) {
             return $data;
+        }
+
+        if (strcasecmp($data['role'] ?? $invitation->role, $invitation->role) === 0) {
+            return [...$data, 'role' => $invitation->role];
         }
 
         if (! app(UserRoleService::class)->canGrantRoleNamed($editor, $invitation->organization_id, $data['role'])) {

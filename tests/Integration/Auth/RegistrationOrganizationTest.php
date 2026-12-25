@@ -25,23 +25,21 @@ class RegistrationOrganizationTest extends IntegrationTestCase
     private const string EMAIL = 'new-member@example.com';
 
     #[Test]
-    public function an_inactive_organization_takes_no_registration_through_the_api(): void
+    public function every_organization_that_takes_nobody_gives_the_api_the_same_answer(): void
     {
-        $organization = Organization::factory()->openToSignUp()->create(['is_active' => false]);
+        $strict = ['password_policy' => ['min_length' => 20]];
+        $deleted = Organization::factory()->openToSignUp()->create(['slug' => 'deleted']);
+        $deleted->delete();
+        Organization::factory()->openToSignUp()->create(['slug' => 'inactive', 'is_active' => false]);
+        Organization::factory()->create(['slug' => 'closed', 'settings' => $strict]);
 
-        $this->registerThroughTheApi($organization)->assertForbidden()->assertJsonPath('error', 'registration_disabled');
+        $answers = collect(['deleted', 'inactive', 'closed', 'unknown'])->flatMap(fn (string $slug): array => [
+            $this->postJson('/api/v1/auth/register', [...$this->apiPayload(), 'organization_slug' => $slug])->assertForbidden()->json(),
+            $this->postJson('/api/v1/auth/register', ['organization_slug' => $slug, 'password' => 'short'])->assertForbidden()->json(),
+        ]);
 
-        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
-    }
-
-    #[Test]
-    public function a_deleted_organization_is_unknown_to_registration(): void
-    {
-        $organization = Organization::factory()->openToSignUp()->create();
-        $organization->delete();
-
-        $this->registerThroughTheApi($organization)->assertUnprocessable()->assertJsonValidationErrors('organization_slug');
-
+        $this->assertCount(1, $answers->unique());
+        $this->assertSame('registration_disabled', $answers->first()['error']);
         $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
     }
 
@@ -279,14 +277,21 @@ class RegistrationOrganizationTest extends IntegrationTestCase
 
     private function registerThroughTheApi(Organization $organization): TestResponse
     {
-        return $this->postJson('/api/v1/auth/register', [
+        return $this->postJson('/api/v1/auth/register', [...$this->apiPayload(), 'organization_slug' => $organization->slug]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function apiPayload(): array
+    {
+        return [
             'name' => 'New Member',
             'email' => self::EMAIL,
             'password' => 'Str0ng!Passw0rd#2026',
             'password_confirmation' => 'Str0ng!Passw0rd#2026',
-            'organization_slug' => $organization->slug,
             'terms_accepted' => true,
-        ]);
+        ];
     }
 
     /**
