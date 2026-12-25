@@ -1923,6 +1923,8 @@ paths:
         - Authentication
       summary: 'Reset password using token'
       description: |-
+        The token came by mail, so a successful reset also confirms the email of the account. A deactivated account gets 403 `account_inactive` and no token.
+
         Rate limit: 5 requests per 60 minutes.
 
         A user who requires MFA gets 202 `mfa_required` with a `challenge_token` (complete it at `POST /api/v1/auth/mfa/verify`); a member of an organization that requires MFA who has none set up gets 403 `mfa_setup_required` with a setup-only `setup_token`.
@@ -2413,7 +2415,7 @@ paths:
         403:
           $ref: '#/components/responses/MfaSetupRequired'
         409:
-          description: 'The email address belongs to another account'
+          description: '`email_taken`: the email address belongs to another account. A provider that confirms the email is connected to that account only when the email of the account is confirmed as well; a password reset confirms it.'
           content:
             application/json:
               schema:

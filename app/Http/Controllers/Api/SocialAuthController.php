@@ -327,7 +327,7 @@ class SocialAuthController extends BaseController
             }
 
             if ($resolution->refusesEmailMatch()) {
-                return $this->refusePanelLogin('An account with this email already exists.', 'Sign in with your password.');
+                return $this->refusePanelLogin(SocialIdentityResolver::EMAIL_TAKEN_TITLE, SocialIdentityResolver::EMAIL_TAKEN_HINT);
             }
 
             $user = $resolution->user;

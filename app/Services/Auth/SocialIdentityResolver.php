@@ -9,7 +9,11 @@ use Laravel\Socialite\Contracts\User as SocialiteUser;
 
 class SocialIdentityResolver
 {
-    public const EMAIL_TAKEN_MESSAGE = 'An account with this email already exists. Sign in with your password.';
+    public const string EMAIL_TAKEN_TITLE = 'An account with this email already exists.';
+
+    public const string EMAIL_TAKEN_HINT = 'Sign in with your password and connect the provider there. If you do not know the password, reset it first.';
+
+    public const string EMAIL_TAKEN_MESSAGE = self::EMAIL_TAKEN_TITLE.' '.self::EMAIL_TAKEN_HINT;
 
     public function resolve(string $provider, SocialiteUser $socialUser): SocialResolution
     {
@@ -28,7 +32,7 @@ class SocialIdentityResolver
             return new SocialResolution($deletedOwner, false, $mayLinkByEmail, $deletedOwner !== null);
         }
 
-        $mayLinkToOwner = $mayLinkByEmail && $emailOwners->count() === 1;
+        $mayLinkToOwner = $mayLinkByEmail && $emailOwners->count() === 1 && $emailOwners->first()->email_verified_at !== null;
 
         return new SocialResolution($mayLinkToOwner ? $emailOwners->first() : null, false, $mayLinkToOwner, true);
     }

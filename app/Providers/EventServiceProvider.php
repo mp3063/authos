@@ -26,6 +26,7 @@ use App\Events\WebhookDeletedEvent;
 use App\Events\WebhookUpdatedEvent;
 use App\Listeners\Auth\CheckAccountLockout;
 use App\Listeners\Auth\CheckIpBlocklist;
+use App\Listeners\Auth\ConfirmEmailOnPasswordReset;
 use App\Listeners\Auth\EndSessionsOnPasswordReset;
 use App\Listeners\Auth\RecordFailedLoginAttempt;
 use App\Listeners\Auth\RegenerateSession;
@@ -66,6 +67,7 @@ class EventServiceProvider extends ServiceProvider
 
         PasswordReset::class => [
             EndSessionsOnPasswordReset::class,
+            ConfirmEmailOnPasswordReset::class,
         ],
 
         // Webhook Events
