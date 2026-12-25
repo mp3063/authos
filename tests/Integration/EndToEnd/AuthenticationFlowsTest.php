@@ -4,6 +4,7 @@ namespace Tests\Integration\EndToEnd;
 
 use App\Models\AuthenticationLog;
 use App\Models\User;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\UserRoleService;
 use Carbon\Carbon;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -64,13 +65,9 @@ class AuthenticationFlowsTest extends EndToEndTestCase
                 'mfa_enabled',
                 'created_at',
             ],
-            'token' => [
-                'access_token',
-                'token_type',
-                'expires_at',
-            ],
-            'scopes',
+            'message',
         ]);
+        $response->assertJsonPath('email_confirmation_required', true)->assertJsonMissingPath('token');
 
         // Verify user was created in database with correct data
         $user = User::where('email', 'alice.johnson@example.com')->first();
@@ -90,10 +87,11 @@ class AuthenticationFlowsTest extends EndToEndTestCase
         // Verify authentication log was created
         $this->assertAuditLogExists($user, 'user_registered');
 
-        // Step 2: Verify response token is valid
-        $responseData = $response->json();
-        $this->assertNotEmpty($responseData['token']['access_token']);
-        $this->assertEquals('Bearer', $responseData['token']['token_type']);
+        // Step 2: User confirms the email and signs in
+        $this->post(EmailConfirmation::link($user), ['password' => 'SecurePassword123!'])->assertRedirect(route('login'));
+        $this->postJson('/api/v1/auth/login', ['email' => 'alice.johnson@example.com', 'password' => 'SecurePassword123!'])
+            ->assertOk()
+            ->assertJsonPath('token_type', 'Bearer');
 
         // Step 3: User can access protected endpoints using Passport actingAs
         $this->actingAsApiUser($user);

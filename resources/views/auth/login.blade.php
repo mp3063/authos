@@ -8,6 +8,10 @@
     <form method="post" action="{{ route('login.store') }}" class="mt-6 space-y-4">
         @csrf
 
+        @if (session('status'))
+            <p class="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700" role="status">{{ session('status') }}</p>
+        @endif
+
         @error('email')
             <p class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{{ $message }}</p>
         @enderror

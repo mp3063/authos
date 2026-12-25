@@ -3,14 +3,15 @@
 namespace App\Services;
 
 use App\Models\AuthenticationLog;
+use App\Models\Invitation;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Notifications\SocialAccountLinkedNotification;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\MemberSignUp;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
-use App\Services\Auth\SignUpOffer;
 use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialLoginState;
@@ -126,6 +127,10 @@ class SocialAuthService
             $this->logAuthentication($user, $provider, false);
 
             return ['inactive' => true];
+        }
+
+        if (app(EmailConfirmation::class)->refuses($user)) {
+            return ['email_confirmation_required' => true];
         }
 
         if (! $linked && $user->mustSetUpMfa()) {
@@ -312,7 +317,7 @@ class SocialAuthService
     private function createUserFromSocial(string $provider, SocialiteUser $socialUser, SocialSignUp $signUp): User
     {
         $offer = $signUp->offer();
-        $this->ensureInvitedEmail($offer, $provider, $socialUser);
+        $this->ensureUsableEmail($offer?->invitation, $provider, $socialUser);
 
         $userData = [
             'name' => $socialUser->getName() ?: $socialUser->getNickname() ?: Str::before((string) $socialUser->getEmail(), '@'),
@@ -330,7 +335,7 @@ class SocialAuthService
                 'nickname' => $socialUser->getNickname(),
                 'raw' => $socialUser->getRaw(),
             ],
-            'email_verified_at' => $this->identities->providerVouchesForEmail($provider, $socialUser) ? now() : null,
+            'email_verified_at' => now(),
             'is_active' => true,
         ];
 
@@ -361,18 +366,14 @@ class SocialAuthService
     /**
      * @throws SignUpRefused
      */
-    private function ensureInvitedEmail(?SignUpOffer $offer, string $provider, SocialiteUser $socialUser): void
+    private function ensureUsableEmail(?Invitation $invitation, string $provider, SocialiteUser $socialUser): void
     {
-        if ($offer?->invitation === null) {
-            return;
-        }
-
-        if (User::normalizeEmail((string) $socialUser->getEmail()) !== $offer->invitation->email) {
+        if ($invitation !== null && User::normalizeEmail((string) $socialUser->getEmail()) !== $invitation->email) {
             throw new SignUpRefused(SignUpRefused::INVITATION_EMAIL_MISMATCH, 'The invitation is for a different email address.');
         }
 
         if (! $this->identities->providerVouchesForEmail($provider, $socialUser)) {
-            throw new SignUpRefused(SignUpRefused::INVITATION_EMAIL_UNCONFIRMED, 'The provider has not confirmed your email address. Sign up with the form instead.');
+            throw new SignUpRefused($invitation === null ? SignUpRefused::EMAIL_UNCONFIRMED : SignUpRefused::INVITATION_EMAIL_UNCONFIRMED, 'The provider has not confirmed your email address. Sign up with the form instead.');
         }
     }
 

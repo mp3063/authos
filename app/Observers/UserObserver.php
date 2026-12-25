@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Events\EmailVerifiedEvent;
 use App\Events\UserCreatedEvent;
 use App\Events\UserDeletedEvent;
 use App\Events\UserUpdatedEvent;
@@ -33,6 +34,10 @@ class UserObserver
 
         if ($user->exists && $this->changesEmail($user) && ! $user->isDirty('email_verified_at')) {
             $user->email_verified_at = null;
+        }
+
+        if ($user->must_confirm_email && $user->email_verified_at !== null) {
+            $user->must_confirm_email = false;
         }
     }
 
@@ -79,6 +84,10 @@ class UserObserver
         }
 
         UserUpdatedEvent::dispatch($user);
+
+        if ($user->wasChanged('email_verified_at') && $user->email_verified_at !== null && $user->getOriginal('email_verified_at') === null) {
+            EmailVerifiedEvent::dispatch($user);
+        }
     }
 
     private function withdrawConfirmationMadeMeanwhile(User $user): void

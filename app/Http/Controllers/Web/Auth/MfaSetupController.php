@@ -90,8 +90,10 @@ class MfaSetupController extends Controller
         $remember = (bool) $request->session()->get('login.remember', false);
         $this->forgetSetup($request);
 
-        if (! $this->webSignIn->signIn($request, $user, $remember, ['mfa_verified' => true, 'method' => 'totp'])) {
-            return redirect()->route('login')->withErrors(['email' => WebSignIn::DEACTIVATED_MESSAGE]);
+        $refusal = $this->webSignIn->signIn($request, $user, $remember, ['mfa_verified' => true, 'method' => 'totp']);
+
+        if ($refusal !== null) {
+            return redirect()->route('login')->withErrors(['email' => $refusal]);
         }
 
         return $this->render([

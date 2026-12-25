@@ -7,6 +7,7 @@ use App\Events\AuthLoginEvent;
 use App\Http\Controllers\Controller;
 use App\Models\SSOConfiguration;
 use App\Models\User;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\LoginFailureRecorder;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\MfaChallengeStore;
@@ -29,6 +30,7 @@ class MfaVerificationController extends Controller
         protected SsoSessionIssuer $ssoSessions,
         protected LoginGate $loginGate,
         protected LoginFailureRecorder $failures,
+        protected EmailConfirmation $emailConfirmation,
     ) {}
 
     /**
@@ -138,6 +140,10 @@ class MfaVerificationController extends Controller
             $this->failures->record($request, $user->email, $user, $request->client_id ?? null, 'account_inactive', 'login_blocked');
 
             return WebSignIn::inactiveResponse();
+        }
+
+        if ($this->emailConfirmation->refuses($user)) {
+            return EmailConfirmation::response();
         }
 
         if (($challengeData['context']['kind'] ?? null) === 'sso') {

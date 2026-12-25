@@ -302,7 +302,7 @@ class SocialAccountsTest extends IntegrationTestCase
         $mockSocialiteUser->shouldReceive('getName')->andReturn('New Google User');
         $mockSocialiteUser->shouldReceive('getAvatar')->andReturn('https://avatar.google.com/new.jpg');
         $mockSocialiteUser->shouldReceive('getNickname')->andReturn('newgoogleuser');
-        $mockSocialiteUser->shouldReceive('getRaw')->andReturn(['sub' => 'google-new-user']);
+        $mockSocialiteUser->shouldReceive('getRaw')->andReturn(['sub' => 'google-new-user', 'email_verified' => true]);
         $mockSocialiteUser->token = 'google-token';
         $mockSocialiteUser->refreshToken = 'google-refresh';
         $mockSocialiteUser->expiresIn = 3600;

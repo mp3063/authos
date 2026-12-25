@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\SocialAccountUnlinker;
 use Illuminate\Auth\Events\PasswordReset;
+use Illuminate\Support\Facades\DB;
 
 class ConfirmEmailOnPasswordReset
 {
@@ -15,7 +16,14 @@ class ConfirmEmailOnPasswordReset
     {
         $user = $event->user;
 
-        if (! $user instanceof User || $user->email_verified_at !== null || ! $this->confirmation->confirm($user)) {
+        if ($user instanceof User && $user->email_verified_at === null) {
+            DB::transaction(fn () => $this->confirm($user));
+        }
+    }
+
+    private function confirm(User $user): void
+    {
+        if (! $this->confirmation->confirm($user)) {
             return;
         }
 

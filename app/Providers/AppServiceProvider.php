@@ -157,6 +157,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('confirm-password-ip:'.$request->ip())->response($this->hostedTooManyAttempts('password')),
         ]);
 
+        RateLimiter::for('confirm-email', fn (Request $request) => [
+            Limit::perMinute(5)->by('confirm-email:'.$request->route('user'))->response($this->hostedTooManyAttempts('password')),
+            Limit::perMinute(20)->by('confirm-email-ip:'.$request->ip())->response($this->hostedTooManyAttempts('password')),
+        ]);
+
         RateLimiter::for('hosted-mfa', fn (Request $request) => Limit::perMinute(10)
             ->by('hosted-mfa:'.($request->session()->get('login.mfa_challenge') ?? $request->ip()))
             ->response($this->hostedTooManyAttempts('code')));

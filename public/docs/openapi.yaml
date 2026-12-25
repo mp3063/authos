@@ -1656,6 +1656,8 @@ paths:
 
         Rate limit: 10 requests per minute per IP.
 
+        A member who registered without an invitation and has not confirmed the email gets 403 `email_confirmation_required`; the confirmation link is sent again, at most once in five minutes.
+
         A user who requires MFA gets 202 `mfa_required` with a `challenge_token` (complete it at `POST /api/v1/auth/mfa/verify`); a member of an organization that requires MFA who has none set up gets 403 `mfa_setup_required` with a setup-only `setup_token`.
       operationId: authLogin
       security: []
@@ -1739,7 +1741,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/OAuthError'
         403:
-          $ref: '#/components/responses/MfaSetupRequired'
+          $ref: '#/components/responses/SignInRefused'
         429:
           $ref: '#/components/responses/TooManyRequests'
   /api/v1/auth/logout:
@@ -1873,7 +1875,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/OAuthError'
         403:
-          description: 'The account is locked or deactivated, or the IP address is blocked'
+          description: 'The account is locked or deactivated, its email is not confirmed (`email_confirmation_required`), or the IP address is blocked'
           content:
             application/json:
               schema:
@@ -1985,7 +1987,7 @@ paths:
         202:
           $ref: '#/components/responses/MfaRequired'
         403:
-          $ref: '#/components/responses/MfaSetupRequired'
+          $ref: '#/components/responses/SignInRefused'
         422:
           $ref: '#/components/responses/ValidationFailed'
         429:
@@ -2027,6 +2029,8 @@ paths:
         Register a new user account. A person joins an organization with `invitation_token` from the link in an invitation mail, or with `organization_slug` when the organization has switched `allow_registration` on.
 
         With an invitation the organization and the role come from the invitation, `organization_slug` is ignored, the email must be the invited one and counts as confirmed.
+
+        Without an invitation the email has to be confirmed before the first sign-in: the answer has `email_confirmation_required: true` and no `token`, and a link that is valid for 24 hours is sent by mail.
 
         Rate limit: 10 requests per minute per IP.
 
@@ -2079,11 +2083,15 @@ paths:
                 - terms_accepted
       responses:
         201:
-          description: 'Registered and signed in'
+          description: 'Registered. With an invitation also signed in; otherwise the email has to be confirmed first'
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RegisterResponse'
+                oneOf:
+                  -
+                    $ref: '#/components/schemas/RegisterResponse'
+                  -
+                    $ref: '#/components/schemas/RegisterPendingResponse'
         403:
           $ref: '#/components/responses/MfaSetupRequired'
         422:
@@ -2323,6 +2331,8 @@ paths:
 
         Rate limit: 10 requests per minute per IP.
 
+        A member who registered without an invitation and has not confirmed the email gets 403 `email_confirmation_required`; the confirmation link is sent again, at most once in five minutes.
+
         A user who requires MFA gets 202 `mfa_required` with a `challenge_token` (complete it at `POST /api/v1/auth/mfa/verify`); a member of an organization that requires MFA who has none set up gets 403 `mfa_setup_required` with a setup-only `setup_token`.
       operationId: socialAuthCallback
       security: []
@@ -2413,7 +2423,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/OAuthError'
         403:
-          $ref: '#/components/responses/MfaSetupRequired'
+          $ref: '#/components/responses/SignInRefused'
         409:
           description: '`email_taken`: the email address belongs to another account. A provider that confirms the email is connected to that account only when the email of the account is confirmed as well; a password reset confirms it.'
           content:
@@ -2421,7 +2431,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/OAuthError'
         422:
-          description: 'No account was created: `terms_required`, `registration_disabled`, `invitation_invalid`, `invitation_email_mismatch`, `invitation_email_unconfirmed` or `invitation_role_refused` in `error`'
+          description: 'No account was created: `terms_required`, `registration_disabled`, `invitation_invalid`, `invitation_email_mismatch`, `email_unconfirmed` or `invitation_email_unconfirmed` (the provider does not vouch for the email; Facebook and Twitter never do) or `invitation_role_refused` in `error`'
           content:
             application/json:
               schema:
@@ -10205,7 +10215,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/OAuthError'
         403:
-          $ref: '#/components/responses/MfaSetupRequired'
+          $ref: '#/components/responses/SignInRefused'
         422:
           $ref: '#/components/responses/ValidationFailed'
         429:
@@ -10855,7 +10865,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         403:
-          $ref: '#/components/responses/MfaSetupRequired'
+          $ref: '#/components/responses/SignInRefused'
         404:
           description: 'No user for this SAML assertion'
           content:
@@ -10946,7 +10956,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         403:
-          $ref: '#/components/responses/MfaSetupRequired'
+          $ref: '#/components/responses/SignInRefused'
         422:
           $ref: '#/components/responses/ValidationFailed'
         429:
@@ -13618,6 +13628,16 @@ components:
                 $ref: '#/components/schemas/MfaSetupRequired'
               -
                 $ref: '#/components/schemas/Error'
+    SignInRefused:
+      description: '`account_inactive`, `email_confirmation_required` or `mfa_setup_required` in `error`'
+      content:
+        application/json:
+          schema:
+            oneOf:
+              -
+                $ref: '#/components/schemas/MfaSetupRequired'
+              -
+                $ref: '#/components/schemas/OAuthError'
     Unauthenticated:
       description: 'Missing, invalid or expired access token'
       content:
@@ -14361,6 +14381,34 @@ components:
         scopes:
           type: string
           example: 'openid profile email'
+    RegisterPendingResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        email_confirmation_required:
+          type: boolean
+          example: true
+        user:
+          allOf:
+            -
+              $ref: '#/components/schemas/TokenUser'
+            -
+              type: object
+              properties:
+                profile:
+                  type: object
+                is_active:
+                  type: boolean
+                email_verified_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                mfa_enabled:
+                  type: boolean
+                created_at:
+                  type: string
+                  format: date-time
     OAuthTokenResponse:
       type: object
       properties:

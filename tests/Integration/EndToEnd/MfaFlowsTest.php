@@ -3,10 +3,12 @@
 namespace Tests\Integration\EndToEnd;
 
 use App\Models\AuthenticationLog;
+use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
@@ -523,12 +525,26 @@ class MfaFlowsTest extends EndToEndTestCase
     }
 
     #[Test]
-    public function it_returns_a_setup_token_when_registering_into_an_organization_that_requires_mfa(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function an_invited_member_gets_a_setup_token_only_where_the_organization_requires_mfa(bool $required): void
     {
         Mail::fake();
-        $organization = Organization::factory()->create(['settings' => ['require_mfa' => true, 'allow_registration' => true]]);
+        $organization = Organization::factory()->create(['settings' => ['require_mfa' => $required]]);
+        $invitation = Invitation::factory()->create([
+            'organization_id' => $organization->id,
+            'inviter_id' => $this->createUser(['organization_id' => $organization->id], 'Organization Owner')->id,
+            'email' => 'new.member@example.com',
+            'role' => 'User',
+        ]);
 
-        $response = $this->postJson('/api/v1/auth/register', $this->registrationPayload($organization->slug));
+        $response = $this->postJson('/api/v1/auth/register', [...$this->registrationPayload($organization->slug), 'invitation_token' => $invitation->token]);
+
+        if (! $required) {
+            $response->assertCreated()->assertJsonStructure(['token' => ['access_token']]);
+
+            return;
+        }
 
         $response->assertForbidden()
             ->assertJsonPath('error', 'mfa_setup_required')
@@ -538,17 +554,6 @@ class MfaFlowsTest extends EndToEndTestCase
         $user = User::where('email', 'new.member@example.com')->sole();
         $this->assertSame(['mfa.setup'], $user->tokens()->sole()->scopes);
         $this->assertAuditLogExists($user, 'mfa_setup_required');
-    }
-
-    #[Test]
-    public function it_still_issues_an_access_token_when_registering_into_an_organization_without_the_requirement(): void
-    {
-        Mail::fake();
-        $organization = Organization::factory()->create(['settings' => ['require_mfa' => false, 'allow_registration' => true]]);
-
-        $response = $this->postJson('/api/v1/auth/register', $this->registrationPayload($organization->slug));
-
-        $response->assertCreated()->assertJsonStructure(['token' => ['access_token']]);
     }
 
     #[Test]

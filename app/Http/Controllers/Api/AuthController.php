@@ -9,6 +9,7 @@ use App\Mail\WelcomeEmail;
 use App\Models\Organization;
 use App\Models\User;
 use App\Rules\MemberPassword;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\MemberSignUp;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
@@ -36,6 +37,7 @@ class AuthController extends Controller
         protected MfaChallengeStore $mfaChallenges,
         protected MfaSetupTokenIssuer $mfaSetupTokens,
         protected PasswordLogin $passwordLogin,
+        protected EmailConfirmation $emailConfirmation,
     ) {}
 
     /**
@@ -106,6 +108,16 @@ class AuthController extends Controller
             $request
         );
 
+        if ($user->must_confirm_email) {
+            $this->emailConfirmation->sendLink($user);
+
+            return response()->json([
+                'message' => EmailConfirmation::MESSAGE,
+                'email_confirmation_required' => true,
+                'user' => $this->registeredUser($user),
+            ], 201);
+        }
+
         // Send welcome email
         Mail::to($user)->send(new WelcomeEmail($user));
 
@@ -120,17 +132,7 @@ class AuthController extends Controller
         $token = $tokenResult->token;
 
         return response()->json([
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-                'organization_id' => $user->organization_id,
-                'profile' => $user->profile ?? [],
-                'is_active' => $user->is_active ?? true,
-                'email_verified_at' => $user->email_verified_at,
-                'mfa_enabled' => $user->hasMfaEnabled(),
-                'created_at' => $user->created_at,
-            ],
+            'user' => $this->registeredUser($user),
             'token' => [
                 'access_token' => $tokenResult->accessToken,
                 'token_type' => 'Bearer',
@@ -138,6 +140,24 @@ class AuthController extends Controller
             ],
             'scopes' => 'openid profile email',
         ], 201);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function registeredUser(User $user): array
+    {
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'organization_id' => $user->organization_id,
+            'profile' => $user->profile ?? [],
+            'is_active' => $user->is_active ?? true,
+            'email_verified_at' => $user->email_verified_at,
+            'mfa_enabled' => $user->hasMfaEnabled(),
+            'created_at' => $user->created_at,
+        ];
     }
 
     /**
@@ -168,6 +188,7 @@ class AuthController extends Controller
                 'error_description' => 'The provided credentials are incorrect.',
             ], 401),
             LoginResult::Inactive => WebSignIn::inactiveResponse(),
+            LoginResult::EmailConfirmationRequired => EmailConfirmation::response(),
             LoginResult::MfaSetupRequired => $this->mfaSetupRequiredResponse($user, $request),
             LoginResult::MfaRequired => response()->json([
                 'message' => 'Multi-factor authentication is required',

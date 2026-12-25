@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Register;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\SocialAccountUnlinker;
@@ -35,6 +36,7 @@ class SocialAuthController extends BaseController
         private WebSignIn $webSignIn,
         private SocialLoginState $socialLoginState,
         private LoginGate $loginGate,
+        private EmailConfirmation $emailConfirmation,
     ) {}
 
     /**
@@ -157,6 +159,10 @@ class SocialAuthController extends BaseController
 
             if ($result['inactive'] ?? false) {
                 return WebSignIn::inactiveResponse();
+            }
+
+            if ($result['email_confirmation_required'] ?? false) {
+                return EmailConfirmation::response();
             }
 
             if ($result['mfa_setup_requires_password'] ?? false) {
@@ -340,6 +346,10 @@ class SocialAuthController extends BaseController
                 $this->socialAuthService->logAuthentication($user, $provider, false);
             }
 
+            if ($user !== null && ! WebSignIn::isDeactivated($user) && $this->emailConfirmation->refuses($user)) {
+                return $this->refusePanelLogin(EmailConfirmation::MESSAGE);
+            }
+
             if ($user?->requiresMfa()) {
                 return $this->refusePanelLogin(
                     'Sign in with your email, password and authenticator code.',
@@ -481,6 +491,10 @@ class SocialAuthController extends BaseController
             return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
         }
 
+        if ($this->emailConfirmation->refuses($user)) {
+            return $this->refuseHostedLogin(EmailConfirmation::MESSAGE);
+        }
+
         $request->session()->put('url.intended', $returnTo);
 
         if ($user->mustSetUpMfa()) {
@@ -495,8 +509,10 @@ class SocialAuthController extends BaseController
             return redirect()->route('login.mfa');
         }
 
-        if (! $this->webSignIn->signIn($request, $user, false, ['provider' => $provider])) {
-            return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
+        $refusal = $this->webSignIn->signIn($request, $user, false, ['provider' => $provider]);
+
+        if ($refusal !== null) {
+            return $this->refuseHostedLogin($refusal);
         }
 
         return redirect()->intended();

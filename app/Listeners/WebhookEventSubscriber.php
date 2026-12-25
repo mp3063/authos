@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Events\AuthFailedEvent;
 use App\Events\AuthLoginEvent;
+use App\Events\EmailVerifiedEvent;
 use App\Events\MfaDisabledEvent;
 use App\Events\MfaEnabledEvent;
 use App\Events\OrganizationSettingsChangedEvent;
@@ -77,6 +78,11 @@ class WebhookEventSubscriber
     public function handleOrganizationSettingsChanged(OrganizationSettingsChangedEvent $event): void
     {
         $this->dispatchWebhooks($event->getEventType(), $event->getPayload(), $event->organization->id);
+    }
+
+    public function handleEmailVerified(EmailVerifiedEvent $event): void
+    {
+        $this->dispatchWebhooks($event->getEventType(), $event->getPayload(), $event->user->organization_id);
     }
 
     public function handleMfaDisabled(MfaDisabledEvent $event): void

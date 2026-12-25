@@ -2,11 +2,13 @@
 
 namespace Tests\Integration\Auth;
 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Resources\OrganizationResource\Pages\CreateOrganization;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserConsent;
+use App\Services\Auth\EmailConfirmation;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -65,7 +67,7 @@ class RegistrationOrganizationTest extends IntegrationTestCase
 
         $this->registerInThePanel($organization)
             ->assertHasNoErrors()
-            ->assertNotified('Your account has been created')
+            ->assertNotified('Confirm your email')
             ->assertRedirect(route('filament.admin.auth.login'));
 
         $member = User::where('email', self::EMAIL)->sole();
@@ -77,15 +79,18 @@ class RegistrationOrganizationTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function an_organization_whose_default_role_opens_the_panel_lets_the_new_member_in(): void
+    public function an_organization_whose_default_role_opens_the_panel_lets_the_new_member_in_after_the_confirmation(): void
     {
         $organization = Organization::factory()->openToSignUp()->create();
         $organization->roles()->where('name', 'User')->where('guard_name', 'api')->sole()
             ->givePermissionTo($organization->permissions()->where('name', 'admin.access')->where('guard_name', 'api')->sole());
 
-        $this->registerInThePanel($organization)->assertHasNoErrors()->assertRedirect('/admin');
-
+        $this->registerInThePanel($organization)->assertHasNoErrors()->assertRedirect(route('filament.admin.auth.login'));
+        $this->assertGuest();
         $member = User::where('email', self::EMAIL)->sole();
+        $this->post(EmailConfirmation::link($member), ['password' => 'Str0ng!Passw0rd#2026']);
+        Livewire::test(Login::class)->fillForm(['email' => self::EMAIL, 'password' => 'Str0ng!Passw0rd#2026'])->call('authenticate')->assertHasNoErrors();
+
         $this->assertAuthenticatedAs($member);
         $this->assertCount(1, $this->assignedRolesNamed($member, 'User'));
     }

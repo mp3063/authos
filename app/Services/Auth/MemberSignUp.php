@@ -17,7 +17,7 @@ class MemberSignUp
     ) {}
 
     /**
-     * Record the consent and give the role. Call it in the transaction that creates the user.
+     * Record the consent, give the role and note who has to confirm the email. Call it in the transaction that creates the user.
      *
      * @throws SignUpRefused
      */
@@ -29,6 +29,10 @@ class MemberSignUp
 
         if ($offer?->invitation === null || ! $this->invitations->acceptAsNewMember($offer->invitation, $user)) {
             $this->defaultRoles->assign($user);
+        }
+
+        if ($offer?->invitation === null && $user->email_verified_at === null) {
+            $user->forceFill(['must_confirm_email' => true])->saveQuietly();
         }
     }
 }

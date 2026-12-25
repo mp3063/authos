@@ -21,6 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
 
@@ -173,6 +174,17 @@ class EmailOwnershipTest extends IntegrationTestCase
         $this->assertDatabaseCount('social_accounts', 0);
         $this->assertNull($account->fresh()->provider_id);
         $this->googleInTheApi()->assertOk()->assertJsonPath('data.user.id', $account->id);
+    }
+
+    #[Test]
+    public function an_email_stays_unconfirmed_when_a_provider_cannot_be_disconnected(): void
+    {
+        $account = User::factory()->unverified()->create(['email' => self::EMAIL, 'provider' => 'google', 'provider_id' => 'google-attacker']);
+        User::updating(fn (User $user) => $user->isDirty('provider') ? throw new RuntimeException('database gone') : null);
+
+        $this->resetInTheApi($account)->assertServerError();
+
+        $this->assertNull($account->fresh()->email_verified_at);
     }
 
     #[Test]

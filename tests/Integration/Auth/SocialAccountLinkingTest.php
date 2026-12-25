@@ -128,13 +128,13 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_creates_a_user_without_a_verified_email_from_facebook(): void
+    public function it_creates_nobody_from_facebook(): void
     {
         $this->signInThroughFakedSocialiteAs('facebook', 'facebook-newcomer', 'newcomer@example.com');
 
-        $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook', termsAccepted: true))->assertOk();
+        $this->getJson('/api/v1/auth/social/facebook/callback?state='.$this->issueSocialState('facebook', termsAccepted: true))->assertUnprocessable();
 
-        $this->assertNull(User::where('email', 'newcomer@example.com')->sole()->email_verified_at);
+        $this->assertDatabaseMissing('users', ['email' => 'newcomer@example.com']);
     }
 
     #[Test]

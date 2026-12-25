@@ -11,6 +11,7 @@ use App\Events\Auth\LoginSuccessful;
 use App\Events\AuthFailedEvent;
 use App\Events\AuthLoginEvent;
 use App\Events\DomainVerifiedEvent;
+use App\Events\EmailVerifiedEvent;
 use App\Events\MfaDisabledEvent;
 use App\Events\MfaEnabledEvent;
 use App\Events\OrganizationSettingsChangedEvent;
@@ -124,6 +125,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         DomainVerifiedEvent::class => [
             ResourceWebhookEventSubscriber::class.'@handleDomainVerified',
+        ],
+        EmailVerifiedEvent::class => [
+            WebhookEventSubscriber::class.'@handleEmailVerified',
         ],
         MfaDisabledEvent::class => [
             WebhookEventSubscriber::class.'@handleMfaDisabled',

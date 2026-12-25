@@ -6,6 +6,7 @@ use App\Models\Concerns\HasLastLogin;
 use App\Models\Concerns\HasSocialLogin;
 use App\Models\Concerns\InteractsWithOrganizationRoles;
 use App\Models\Concerns\ResolvesOrganizationPermissions;
+use App\Services\Auth\EmailConfirmation;
 use App\Traits\BelongsToOrganization;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
@@ -79,6 +80,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'provider_refresh_token',
         'session_version',
         'mfa_setup_required',
+        'must_confirm_email',
         'bulk_import_job_id',
         'bulk_import_row',
     ];
@@ -102,6 +104,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'two_factor_confirmed_at' => 'datetime',
             'mfa_methods' => 'array',
             'mfa_setup_required' => 'boolean',
+            'must_confirm_email' => 'boolean',
             'session_version' => 'integer',
             'provider_data' => 'array',
             'two_factor_recovery_codes' => 'array',
@@ -292,7 +295,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return false;
         }
 
-        return ! $this->requiresMfa();
+        return ! app(EmailConfirmation::class)->refuses($this) && ! $this->requiresMfa();
     }
 
     /**

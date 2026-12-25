@@ -40,7 +40,7 @@ class SocialAuthMfaFlowsTest extends EndToEndTestCase
     #[Test]
     public function it_signs_up_a_new_api_social_user_without_an_organization_and_lets_them_call_the_api(): void
     {
-        $this->signInThroughFakedSocialiteAs('google', 'google_123456789', 'john.doe@gmail.com');
+        $this->signInThroughFakedSocialiteAs('google', 'google_123456789', 'john.doe@gmail.com', ['email_verified' => true]);
 
         $callback = $this->getJson('/api/v1/auth/social/google/callback?state='.$this->issueSocialState('google', termsAccepted: true));
 
