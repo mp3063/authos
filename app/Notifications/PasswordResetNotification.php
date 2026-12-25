@@ -2,6 +2,7 @@
 
 namespace App\Notifications;
 
+use App\Services\CanonicalUrl;
 use Filament\Facades\Filament;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -38,7 +39,7 @@ class PasswordResetNotification extends Notification implements ShouldQueue
     {
         $panel = Filament::getPanel('admin');
         $resetUrl = $notifiable->canAccessPanel($panel)
-            ? $panel->getResetPasswordUrl($this->token, $notifiable)
+            ? CanonicalUrl::make(fn (): string => $panel->getResetPasswordUrl($this->token, $notifiable))
             : config('auth.password_reset_url').'?'.http_build_query(['token' => $this->token, 'email' => $notifiable->email]);
 
         return (new MailMessage)

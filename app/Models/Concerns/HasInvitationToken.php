@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Services\CanonicalUrl;
 use Illuminate\Support\Str;
 
 trait HasInvitationToken
@@ -46,7 +47,7 @@ trait HasInvitationToken
      */
     public function getInvitationUrl(): string
     {
-        return route('invitations.accept', $this->token);
+        return CanonicalUrl::make(fn (): string => route('invitations.accept', $this->token));
     }
 
     /**
