@@ -60,6 +60,37 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_role_assigned_by_name_is_the_one_of_the_organization(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
+        Role::create(['name' => 'Auditor', 'guard_name' => 'web', 'organization_id' => null]);
+        $global = Role::create(['name' => 'Global Only', 'guard_name' => 'web', 'organization_id' => null]);
+
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin())
+            ->putJson("/api/v1/users/{$member->id}/roles", ['roles' => ['Auditor', 'Global Only']])
+            ->assertOk();
+
+        $this->assertEqualsCanonicalizing(
+            [$this->organization->roles()->where('name', 'Auditor')->sole()->id, $global->id],
+            app(UserRoleService::class)->assignedRoleIds($member)->all()
+        );
+    }
+
+    #[Test]
+    public function a_role_assigned_in_bulk_is_the_one_of_the_organization(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id]);
+        Role::create(['name' => 'Night Shift', 'guard_name' => 'web', 'organization_id' => null]);
+        $own = $this->organization->createRole('Night Shift');
+
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin())
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => [$member->id], 'role' => 'Night Shift'])
+            ->assertOk();
+
+        $this->assertContains($own->id, app(UserRoleService::class)->assignedRoleIds($member)->all());
+    }
+
+    #[Test]
     public function every_super_admin_hears_of_an_attack(): void
     {
         Notification::fake();

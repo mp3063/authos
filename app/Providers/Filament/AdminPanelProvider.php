@@ -7,6 +7,7 @@ use App\Filament\Forms\JsonEncodedNestedValuesStateCast;
 use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
+use App\Filament\Pages\Auth\RequestPasswordReset;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\EndStaleWebSessions;
@@ -47,7 +48,7 @@ class AdminPanelProvider extends PanelProvider
                 ->strictAuthorization()
                 ->login(Login::class)
                 ->registration(Register::class)
-                ->passwordReset(resetAction: ResetPassword::class)
+                ->passwordReset(RequestPasswordReset::class, ResetPassword::class)
                 ->profile(EditProfile::class)
                 ->emailVerification()
                 ->multiFactorAuthentication([ExistingTotpAuthentication::make()], isRequired: true)

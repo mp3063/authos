@@ -213,6 +213,18 @@ class SamlSingleLogoutTest extends IntegrationTestCase
     /**
      * @param  array{issue_instant?: int, destination?: string}  $options
      */
+    #[Test]
+    public function the_host_of_the_request_does_not_decide_who_a_logout_request_is_for(): void
+    {
+        $user = $this->createUser();
+        $session = $this->createActiveSession($user, $this->createSamlApplication($user));
+        $foreign = $this->logoutRequestXml($user->email, options: ['destination' => 'http://evil.example/api/v1/sso/saml/slo']);
+
+        $this->postJson('/api/v1/sso/saml/slo', ['SAMLRequest' => $this->signSamlLogoutRequest($foreign)], ['X-Forwarded-Host' => 'evil.example'])->assertStatus(400);
+
+        $this->assertNull($session->fresh()->logged_out_at);
+    }
+
     private function logoutRequestXml(string $email, string $issuer = self::IDP_ENTITY_ID, array $options = []): string
     {
         $options += ['issue_instant' => time(), 'destination' => url('/api/v1/sso/saml/slo')];

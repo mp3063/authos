@@ -166,15 +166,20 @@ class UserRoleService
     }
 
     /**
+     * The roles with these names; a role of the organization wins over a global one with the same name.
+     *
      * @param  list<string>  $names
      * @return EloquentCollection<int, Role>
      */
     public function assignableRolesByName(User $caller, ?int $organizationId, array $names): EloquentCollection
     {
-        return Role::query()
+        $roles = Role::query()
             ->whereIn('name', $names)
             ->where(fn (Builder $query) => $this->scopeToAssignableRoles($query, $caller, $organizationId))
             ->get();
+        $ownNames = $organizationId === null ? [] : $roles->whereNotNull('organization_id')->pluck('name')->all();
+
+        return $roles->reject(fn (Role $role): bool => $role->getAttribute('organization_id') === null && in_array($role->name, $ownNames, true))->values();
     }
 
     /**
@@ -186,6 +191,7 @@ class UserRoleService
             ->whereRaw('LOWER(name) = LOWER(?)', [$name])
             ->where(fn (Builder $query) => $this->scopeToAssignableRoles($query, $caller, $organizationId))
             ->orderByRaw('CASE WHEN name = ? THEN 0 ELSE 1 END', [$name])
+            ->orderByRaw('CASE WHEN organization_id IS NULL THEN 1 ELSE 0 END')
             ->first();
     }
 

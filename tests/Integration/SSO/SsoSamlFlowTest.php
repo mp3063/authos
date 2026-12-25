@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Saml\SamlMessageBuilder;
 use App\Services\SSO\SsoSessionManager;
 use App\Services\SSOService;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -833,6 +834,29 @@ class SsoSamlFlowTest extends IntegrationTestCase
     /**
      * @return array{0: User, 1: Application, 2: SSOConfiguration}
      */
+    #[Test]
+    public function the_host_of_the_request_does_not_decide_where_the_provider_answers(): void
+    {
+        [$user, $app, $config] = $this->spInitiatedSetup();
+        Route::get('/flow-probe', fn () => $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id));
+
+        $flow = $this->get('/flow-probe', ['X-Forwarded-Host' => 'evil.example'])->assertOk()->json();
+
+        parse_str((string) parse_url($flow['redirect_url'], PHP_URL_QUERY), $query);
+        $this->assertStringContainsString('AssertionConsumerServiceURL="'.config('app.url').'/api/v1/sso/saml/callback"', gzinflate(base64_decode($query['SAMLRequest'])));
+    }
+
+    #[Test]
+    public function the_host_of_the_request_does_not_decide_who_the_answer_is_for(): void
+    {
+        [$user, $app, $config] = $this->spInitiatedSetup();
+        $state = $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id)['state'];
+        $requestId = SSOSession::where('external_session_id', $state)->value('metadata')['saml_request_id'];
+        $foreign = $this->assertionFor($user->email, $requestId, 'http://evil.example/api/v1/sso/saml/callback');
+
+        $this->postJson('/api/v1/sso/saml/callback', ['SAMLResponse' => $foreign, 'RelayState' => $state], ['X-Forwarded-Host' => 'evil.example'])->assertStatus(400);
+    }
+
     private function spInitiatedSetup(): array
     {
         $user = $this->createUser();
@@ -852,7 +876,7 @@ class SsoSamlFlowTest extends IntegrationTestCase
         return [$user, $app, $config];
     }
 
-    private function assertionFor(string $email, string $inResponseTo): string
+    private function assertionFor(string $email, string $inResponseTo, string $recipient = self::ACS_URL): string
     {
         return $this->signSamlResponse($this->withSamlValidity('<?xml version="1.0"?>
 <samlp:Response xmlns:samlp="urn:oasis:names:tc:SAML:2.0:protocol">
@@ -861,7 +885,7 @@ class SsoSamlFlowTest extends IntegrationTestCase
             <saml:NameID>'.$email.'</saml:NameID>
         </saml:Subject>
     </saml:Assertion>
-</samlp:Response>', self::ACS_URL, null, $inResponseTo));
+</samlp:Response>', $recipient, null, $inResponseTo));
     }
 
     #[Test]

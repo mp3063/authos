@@ -374,6 +374,19 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
     /**
      * @param  array{audience?: string, recipient?: string, in_response_to?: ?string, conditions?: bool}  $options
      */
+    #[Test]
+    public function the_host_of_the_request_does_not_decide_who_an_assertion_is_for(): void
+    {
+        $user = $this->createUser();
+        $this->createSamlApplication($user, $this->samlIdpCertificate(), allowIdpInitiated: true);
+        $foreign = $this->signSamlResponse($this->responseXml($user->email, ['recipient' => 'http://evil.example/api/v1/sso/saml/acs']));
+        $ours = $this->signSamlResponse($this->responseXml($user->email));
+        $forged = ['X-Forwarded-Host' => 'evil.example'];
+
+        $this->assertRejectedBecause($this->postJson('/api/v1/sso/saml/acs', ['SAMLResponse' => $foreign], $forged), 'SAML assertion recipient does not match this endpoint');
+        $this->postJson('/api/v1/sso/saml/acs', ['SAMLResponse' => $ours], $forged)->assertOk();
+    }
+
     private function responseXml(string $email, array $options = []): string
     {
         $options += [
