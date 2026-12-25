@@ -239,7 +239,6 @@ class ImportValidator
     private function validateRole(int $rowNumber, mixed $roleName, array $record): array
     {
         $exists = is_string($roleName) && Role::where('name', $roleName)
-            ->where('guard_name', (new User)->getDefaultGuardName())
             ->when($this->options->organizationId, function ($query) {
                 $query->where(function ($subQuery) {
                     $subQuery->where('organization_id', $this->options->organizationId)

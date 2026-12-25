@@ -424,7 +424,7 @@ class EndSessionTest extends IntegrationTestCase
     #[Test]
     public function it_saves_post_logout_uris_from_the_api_and_panel(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
 
         $created = $this->actingAsApiUserWithToken($owner)->postJson('/api/v1/applications', [
             'name' => 'Logout App',
@@ -446,7 +446,7 @@ class EndSessionTest extends IntegrationTestCase
         $invalid->assertUnprocessable();
         $this->assertSame(['https://logout.example.com/after'], Application::findOrFail($created->json('data.id'))->post_logout_redirect_uris);
 
-        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'web'), 'web');
+        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'), 'web');
         Livewire::test(CreateApplication::class)
             ->fillForm([
                 'name' => 'Panel Logout App',

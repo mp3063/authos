@@ -744,7 +744,7 @@ class ApiIntegrationFlowsTest extends EndToEndTestCase
             'name' => 'Other Org User',
             'email' => 'other@example.com',
             'organization_id' => $this->secondOrganization->id,
-        ], 'User', 'api');
+        ], 'User');
 
         $crossOrgResponse = $this->getJson("/api/v1/users/{$otherOrgUser->id}");
         $crossOrgResponse->assertStatus(404); // Should not find due to org boundary

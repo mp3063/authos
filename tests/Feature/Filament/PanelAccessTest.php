@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\Auth\SocialResolution;
 use App\Services\SocialAuthService;
+use Filament\Notifications\Notification;
 use Laravel\Socialite\Two\User as SocialiteTwoUser;
 use Livewire\Livewire;
 use Mockery;
@@ -25,7 +26,7 @@ class PanelAccessTest extends IntegrationTestCase
     #[Test]
     public function it_lets_an_organization_owner_open_the_panel_on_a_fresh_request(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $owner->unsetRelation('roles')->unsetRelation('permissions');
 
@@ -35,7 +36,7 @@ class PanelAccessTest extends IntegrationTestCase
     #[Test]
     public function it_denies_a_regular_user_the_panel_with_403(): void
     {
-        $user = $this->createUser([], 'User', 'web');
+        $user = $this->createUser([], 'User');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $user->unsetRelation('roles')->unsetRelation('permissions');
 
@@ -45,7 +46,7 @@ class PanelAccessTest extends IntegrationTestCase
     #[Test]
     public function it_lets_a_custom_role_with_admin_access_open_the_panel(): void
     {
-        $user = $this->createUser([], 'User', 'web');
+        $user = $this->createUser([], 'User');
         CustomRole::factory()->forOrganization($user->organization)
             ->create(['permissions' => ['admin.access']])
             ->assignToUser($user);
@@ -80,8 +81,8 @@ class PanelAccessTest extends IntegrationTestCase
     #[Test]
     public function it_admits_panel_users_through_social_login_by_permission(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
-        $member = $this->createUser([], 'User', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
+        $member = $this->createUser([], 'User');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $socialAuth = Mockery::mock(SocialAuthService::class);
         $socialAuth->shouldReceive('isProviderSupported')->andReturnTrue();
@@ -99,7 +100,8 @@ class PanelAccessTest extends IntegrationTestCase
         $this->assertAuthenticatedAs($owner);
 
         auth()->logout();
-        $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertRedirect('/admin/login?error=insufficient_privileges');
+        $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'))->assertRedirect('/admin/login');
+        Notification::assertNotified('You have no access to this panel.');
         $this->assertGuest();
     }
 
@@ -120,7 +122,7 @@ class PanelAccessTest extends IntegrationTestCase
     #[DataProvider('rolesWithoutPanelAccess')]
     public function it_denies_roles_without_admin_access_the_panel(string $role): void
     {
-        $user = $this->createUser([], $role, 'web');
+        $user = $this->createUser([], $role);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $user->unsetRelation('roles')->unsetRelation('permissions');
 

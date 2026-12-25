@@ -4,6 +4,7 @@ namespace Tests\Integration\EndToEnd;
 
 use App\Models\AuthenticationLog;
 use App\Models\User;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\UserRoleService;
 use Spatie\Permission\Models\Role;
 
@@ -49,13 +50,9 @@ class CompleteUserJourneyTest extends EndToEndTestCase
                 'profile',
                 'is_active',
             ],
-            'token' => [
-                'access_token',
-                'token_type',
-                'expires_at',
-            ],
-            'scopes',
+            'message',
         ]);
+        $response->assertJsonPath('email_confirmation_required', true)->assertJsonMissingPath('token');
 
         // Verify user was created in database
         $user = User::where('email', 'john.doe@example.com')->first();
@@ -63,16 +60,17 @@ class CompleteUserJourneyTest extends EndToEndTestCase
         $this->assertEquals($this->defaultOrganization->id, $user->organization_id);
 
         $this->assertSame(
-            [['User', 'api', $this->defaultOrganization->id]],
+            [['User', $this->defaultOrganization->id]],
             Role::whereKey(app(UserRoleService::class)->assignedRoleIds($user))
-                ->get()->map(fn ($role) => [$role->name, $role->guard_name, $role->organization_id])->all()
+                ->get()->map(fn ($role) => [$role->name, $role->organization_id])->all()
         );
         $this->assertFalse($user->hasOrganizationPermission('users.read'));
 
         // Verify authentication log was created
         $this->assertAuditLogExists($user, 'user_registered');
 
-        // Step 2: User logs in with credentials
+        // Step 2: User confirms the email and logs in with credentials
+        $this->post(EmailConfirmation::link($user), ['password' => 'SecurePassword123!'])->assertRedirect(route('login'));
         $loginResponse = $this->postJson('/api/v1/auth/login', [
             'email' => 'john.doe@example.com',
             'password' => 'SecurePassword123!',

@@ -4,6 +4,7 @@ namespace Tests\Integration\Organizations;
 
 use App\Models\AuditExport;
 use App\Models\AuthenticationLog;
+use App\Models\Invitation;
 use App\Models\User;
 use App\Services\SocialAuthService;
 use Illuminate\Support\Facades\DB;
@@ -83,15 +84,17 @@ class LastLoginTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function registering_counts_as_the_first_sign_in(): void
+    public function registering_with_an_invitation_counts_as_the_first_sign_in(): void
     {
         $this->travelTo('2026-12-06 07:00:00');
+        $invitation = Invitation::factory()->create(['organization_id' => $this->owner->organization_id, 'inviter_id' => $this->owner->id, 'email' => 'new@example.com', 'role' => 'User', 'expires_at' => now()->addDay()]);
 
         $this->postJson('/api/v1/auth/register', [
             'name' => 'New user',
             'email' => 'new@example.com',
             'password' => 'Str0ng-Passw0rd!x',
             'password_confirmation' => 'Str0ng-Passw0rd!x',
+            'invitation_token' => $invitation->token,
             'terms_accepted' => true,
         ])->assertCreated();
 

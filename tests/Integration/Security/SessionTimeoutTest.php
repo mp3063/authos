@@ -199,7 +199,7 @@ class SessionTimeoutTest extends IntegrationTestCase
 
     private function owner(?int $timeout): User
     {
-        $owner = $this->createUser(['password' => Hash::make('password123')], 'Organization Owner', 'web');
+        $owner = $this->createUser(['password' => Hash::make('password123')], 'Organization Owner');
         $owner->organization->update(['settings' => $timeout === null ? [] : ['session_timeout' => $timeout]]);
 
         return $owner;

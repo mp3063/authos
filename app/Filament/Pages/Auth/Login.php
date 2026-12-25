@@ -4,6 +4,7 @@ namespace App\Filament\Pages\Auth;
 
 use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
 use App\Models\User;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\LoginFailureRecorder;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\PasswordLogin;
@@ -73,6 +74,15 @@ class Login extends BaseLogin
         }
 
         return $response;
+    }
+
+    protected function isUserAllowedToAccessPanel(Authenticatable $user): bool
+    {
+        if ($user instanceof User && ! $user->isDeactivated() && app(EmailConfirmation::class)->refuses($user)) {
+            throw ValidationException::withMessages(['data.email' => EmailConfirmation::MESSAGE]);
+        }
+
+        return parent::isUserAllowedToAccessPanel($user);
     }
 
     protected function fireFailedEvent(Guard $guard, ?Authenticatable $user, #[SensitiveParameter] array $credentials): void

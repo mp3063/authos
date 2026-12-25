@@ -107,11 +107,11 @@ class InvitationController extends BaseController
         }
 
         if (! $invitation->isPending()) {
-            $status = $invitation->isExpired() ? InvitationStatus::Expired->value : InvitationStatus::Accepted->value;
+            $isExpired = $invitation->status === InvitationStatus::Pending->value;
 
             return response()->json([
-                'message' => "This invitation has {$status}",
-                'status' => $status,
+                'message' => $isExpired ? 'This invitation has expired' : "This invitation has been {$invitation->status}",
+                'status' => $isExpired ? InvitationStatus::Expired->value : $invitation->status,
             ], 400);
         }
 
@@ -124,7 +124,7 @@ class InvitationController extends BaseController
                     'name' => $invitation->organization->name,
                     'slug' => $invitation->organization->slug,
                 ],
-                'inviter_name' => $invitation->inviter->name,
+                'inviter_name' => $invitation->inviterName(),
                 'expires_at' => $invitation->expires_at->toISOString(),
             ],
         ]);

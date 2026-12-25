@@ -39,7 +39,7 @@ class PasswordChangeEndsAccessTest extends IntegrationTestCase
     #[Test]
     public function it_keeps_only_the_current_session_on_a_profile_password_change_in_the_panel(): void
     {
-        $owner = $this->createUser(['password' => Hash::make('password123')], 'Organization Owner', 'web');
+        $owner = $this->createUser(['password' => Hash::make('password123')], 'Organization Owner');
         $token = $owner->createToken('personal')->token;
         $this->post('/login', ['email' => $owner->email, 'password' => 'password123'])->assertSessionHasNoErrors();
         $this->get('/account/connections')->assertOk();
@@ -124,6 +124,6 @@ class PasswordChangeEndsAccessTest extends IntegrationTestCase
 
     private function userWithPassword(): User
     {
-        return $this->createUser(['password' => Hash::make('password123'), 'is_active' => true], 'User', 'api');
+        return $this->createUser(['password' => Hash::make('password123'), 'is_active' => true], 'User');
     }
 }

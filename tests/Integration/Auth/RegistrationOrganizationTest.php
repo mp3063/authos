@@ -2,11 +2,13 @@
 
 namespace Tests\Integration\Auth;
 
+use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Resources\OrganizationResource\Pages\CreateOrganization;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserConsent;
+use App\Services\Auth\EmailConfirmation;
 use Illuminate\Testing\TestResponse;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
@@ -23,23 +25,21 @@ class RegistrationOrganizationTest extends IntegrationTestCase
     private const string EMAIL = 'new-member@example.com';
 
     #[Test]
-    public function an_inactive_organization_takes_no_registration_through_the_api(): void
+    public function every_organization_that_takes_nobody_gives_the_api_the_same_answer(): void
     {
-        $organization = Organization::factory()->openToSignUp()->create(['is_active' => false]);
+        $strict = ['password_policy' => ['min_length' => 20]];
+        $deleted = Organization::factory()->openToSignUp()->create(['slug' => 'deleted']);
+        $deleted->delete();
+        Organization::factory()->openToSignUp()->create(['slug' => 'inactive', 'is_active' => false]);
+        Organization::factory()->create(['slug' => 'closed', 'settings' => $strict]);
 
-        $this->registerThroughTheApi($organization)->assertForbidden()->assertJsonPath('error', 'registration_disabled');
+        $answers = collect(['deleted', 'inactive', 'closed', 'unknown'])->flatMap(fn (string $slug): array => [
+            $this->postJson('/api/v1/auth/register', [...$this->apiPayload(), 'organization_slug' => $slug])->assertForbidden()->json(),
+            $this->postJson('/api/v1/auth/register', ['organization_slug' => $slug, 'password' => 'short'])->assertForbidden()->json(),
+        ]);
 
-        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
-    }
-
-    #[Test]
-    public function a_deleted_organization_is_unknown_to_registration(): void
-    {
-        $organization = Organization::factory()->openToSignUp()->create();
-        $organization->delete();
-
-        $this->registerThroughTheApi($organization)->assertUnprocessable()->assertJsonValidationErrors('organization_slug');
-
+        $this->assertCount(1, $answers->unique());
+        $this->assertSame('registration_disabled', $answers->first()['error']);
         $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
     }
 
@@ -65,7 +65,7 @@ class RegistrationOrganizationTest extends IntegrationTestCase
 
         $this->registerInThePanel($organization)
             ->assertHasNoErrors()
-            ->assertNotified('Your account has been created')
+            ->assertNotified('Confirm your email')
             ->assertRedirect(route('filament.admin.auth.login'));
 
         $member = User::where('email', self::EMAIL)->sole();
@@ -77,15 +77,18 @@ class RegistrationOrganizationTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function an_organization_whose_default_role_opens_the_panel_lets_the_new_member_in(): void
+    public function an_organization_whose_default_role_opens_the_panel_lets_the_new_member_in_after_the_confirmation(): void
     {
         $organization = Organization::factory()->openToSignUp()->create();
-        $organization->roles()->where('name', 'User')->where('guard_name', 'api')->sole()
-            ->givePermissionTo($organization->permissions()->where('name', 'admin.access')->where('guard_name', 'api')->sole());
+        $organization->roles()->where('name', 'User')->sole()
+            ->givePermissionTo($organization->permissions()->where('name', 'admin.access')->sole());
 
-        $this->registerInThePanel($organization)->assertHasNoErrors()->assertRedirect('/admin');
-
+        $this->registerInThePanel($organization)->assertHasNoErrors()->assertRedirect(route('filament.admin.auth.login'));
+        $this->assertGuest();
         $member = User::where('email', self::EMAIL)->sole();
+        $this->post(EmailConfirmation::link($member), ['password' => 'Str0ng!Passw0rd#2026']);
+        Livewire::test(Login::class)->fillForm(['email' => self::EMAIL, 'password' => 'Str0ng!Passw0rd#2026'])->call('authenticate')->assertHasNoErrors();
+
         $this->assertAuthenticatedAs($member);
         $this->assertCount(1, $this->assignedRolesNamed($member, 'User'));
     }
@@ -249,7 +252,7 @@ class RegistrationOrganizationTest extends IntegrationTestCase
     public function the_panel_shows_the_sign_up_link_only_while_sign_up_is_open(): void
     {
         $organization = Organization::factory()->openToSignUp()->create(['slug' => 'alaska']);
-        $this->actingAs($this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'web'));
+        $this->actingAs($this->createUser(['organization_id' => $organization->id], 'Organization Owner'));
 
         $this->get("/admin/organizations/{$organization->id}")->assertOk()->assertSee('/admin/register?organization=alaska');
 
@@ -274,14 +277,21 @@ class RegistrationOrganizationTest extends IntegrationTestCase
 
     private function registerThroughTheApi(Organization $organization): TestResponse
     {
-        return $this->postJson('/api/v1/auth/register', [
+        return $this->postJson('/api/v1/auth/register', [...$this->apiPayload(), 'organization_slug' => $organization->slug]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function apiPayload(): array
+    {
+        return [
             'name' => 'New Member',
             'email' => self::EMAIL,
             'password' => 'Str0ng!Passw0rd#2026',
             'password_confirmation' => 'Str0ng!Passw0rd#2026',
-            'organization_slug' => $organization->slug,
             'terms_accepted' => true,
-        ]);
+        ];
     }
 
     /**

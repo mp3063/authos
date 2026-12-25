@@ -6,6 +6,7 @@ use App\Enums\LoginResult;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\PasswordLogin;
 use App\Services\Auth\WebSignIn;
@@ -42,6 +43,7 @@ class LoginController extends Controller
             LoginResult::Blocked => $this->refuse($request, LoginGate::blockedMessage($outcome->blockedResponse)),
             LoginResult::InvalidCredentials => $this->refuse($request, 'These credentials do not match our records.'),
             LoginResult::Inactive => $this->refuse($request, WebSignIn::DEACTIVATED_MESSAGE),
+            LoginResult::EmailConfirmationRequired => $this->refuse($request, EmailConfirmation::MESSAGE),
             LoginResult::MfaRequired => $this->challengeMfa($request, $outcome->user, $remember),
             LoginResult::MfaSetupRequired => $this->requireMfaSetup($request, $outcome->user, $remember),
             LoginResult::Success => $this->signIn($request, $outcome->user, $remember),
@@ -103,8 +105,10 @@ class LoginController extends Controller
 
     private function signIn(Request $request, User $user, bool $remember): RedirectResponse
     {
-        if (! $this->webSignIn->signIn($request, $user, $remember)) {
-            return $this->refuse($request, WebSignIn::DEACTIVATED_MESSAGE);
+        $refusal = $this->webSignIn->signIn($request, $user, $remember);
+
+        if ($refusal !== null) {
+            return $this->refuse($request, $refusal);
         }
 
         return redirect()->intended('/');

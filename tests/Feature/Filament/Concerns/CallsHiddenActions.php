@@ -45,7 +45,7 @@ trait CallsHiddenActions
      */
     protected function createUserWithCustomPermissions(Organization $organization, array $permissions): User
     {
-        $user = $this->createUser(['organization_id' => $organization->id], 'User', 'web');
+        $user = $this->createUser(['organization_id' => $organization->id], 'User');
         CustomRole::factory()->forOrganization($organization)->create(['permissions' => $permissions])->assignToUser($user);
 
         return $user;

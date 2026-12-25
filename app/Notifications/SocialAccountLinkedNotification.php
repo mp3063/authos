@@ -31,7 +31,7 @@ class SocialAccountLinkedNotification extends Notification implements ShouldQueu
 
         return (new MailMessage)
             ->subject($provider.' was connected to your account - '.config('app.name'))
-            ->greeting('Hello '.$notifiable->name.',')
+            ->greeting($notifiable->mailGreeting())
             ->line($provider.' was connected to your account. You can now use it to sign in.')
             ->line('If you did not make this change, change your password and review your connected accounts.')
             ->action('Review connected accounts', route('account.connections'))

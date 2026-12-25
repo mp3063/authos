@@ -35,7 +35,7 @@ class PendingInvitationsWidgetAuthorizationTest extends IntegrationTestCase
         $this->otherOrganization = $this->createOrganization();
         $this->own = Invitation::factory()->forOrganization($this->organization)->create();
         $this->foreign = Invitation::factory()->forOrganization($this->otherOrganization)->create();
-        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'web'));
+        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Admin'));
     }
 
     private function denyInvitationAbilities(): void

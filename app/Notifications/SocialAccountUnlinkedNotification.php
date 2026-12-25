@@ -31,7 +31,7 @@ class SocialAccountUnlinkedNotification extends Notification implements ShouldQu
 
         return (new MailMessage)
             ->subject($provider.' was disconnected from your account - '.config('app.name'))
-            ->greeting('Hello '.$notifiable->name.',')
+            ->greeting($notifiable->mailGreeting())
             ->line($provider.' was disconnected from your account. It can no longer be used to sign in.')
             ->line('If you did not make this change, change your password and review your connected accounts.')
             ->action('Review connected accounts', route('account.connections'))

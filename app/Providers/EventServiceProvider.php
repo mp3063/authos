@@ -11,6 +11,7 @@ use App\Events\Auth\LoginSuccessful;
 use App\Events\AuthFailedEvent;
 use App\Events\AuthLoginEvent;
 use App\Events\DomainVerifiedEvent;
+use App\Events\EmailVerifiedEvent;
 use App\Events\MfaDisabledEvent;
 use App\Events\MfaEnabledEvent;
 use App\Events\OrganizationSettingsChangedEvent;
@@ -26,6 +27,7 @@ use App\Events\WebhookDeletedEvent;
 use App\Events\WebhookUpdatedEvent;
 use App\Listeners\Auth\CheckAccountLockout;
 use App\Listeners\Auth\CheckIpBlocklist;
+use App\Listeners\Auth\ConfirmEmailOnPasswordReset;
 use App\Listeners\Auth\EndSessionsOnPasswordReset;
 use App\Listeners\Auth\RecordFailedLoginAttempt;
 use App\Listeners\Auth\RegenerateSession;
@@ -66,6 +68,7 @@ class EventServiceProvider extends ServiceProvider
 
         PasswordReset::class => [
             EndSessionsOnPasswordReset::class,
+            ConfirmEmailOnPasswordReset::class,
         ],
 
         // Webhook Events
@@ -122,6 +125,9 @@ class EventServiceProvider extends ServiceProvider
         ],
         DomainVerifiedEvent::class => [
             ResourceWebhookEventSubscriber::class.'@handleDomainVerified',
+        ],
+        EmailVerifiedEvent::class => [
+            WebhookEventSubscriber::class.'@handleEmailVerified',
         ],
         MfaDisabledEvent::class => [
             WebhookEventSubscriber::class.'@handleMfaDisabled',

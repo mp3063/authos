@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasEmailAddress;
 use App\Models\Concerns\HasLastLogin;
 use App\Models\Concerns\HasSocialLogin;
 use App\Models\Concerns\InteractsWithOrganizationRoles;
 use App\Models\Concerns\ResolvesOrganizationPermissions;
+use App\Services\Auth\EmailConfirmation;
 use App\Traits\BelongsToOrganization;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
 use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
@@ -31,6 +33,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 {
     use BelongsToOrganization;
     use HasApiTokens;
+    use HasEmailAddress;
     use HasFactory;
     use HasLastLogin;
     use HasRoles;
@@ -79,6 +82,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         'provider_refresh_token',
         'session_version',
         'mfa_setup_required',
+        'must_confirm_email',
         'bulk_import_job_id',
         'bulk_import_row',
     ];
@@ -102,6 +106,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'two_factor_confirmed_at' => 'datetime',
             'mfa_methods' => 'array',
             'mfa_setup_required' => 'boolean',
+            'must_confirm_email' => 'boolean',
             'session_version' => 'integer',
             'provider_data' => 'array',
             'two_factor_recovery_codes' => 'array',
@@ -114,35 +119,11 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     ];
 
     /**
-     * Override Spatie Permission to dynamically determine guard based on authentication context
-     * This ensures roles work correctly whether authenticated via 'web' or 'api' guard
+     * Roles and permissions exist for the web guard only; the API uses the same ones.
      */
     public function getDefaultGuardName(): string
     {
-        // If authenticated via API guard, use 'api' for permission checks
-        if (auth('api')->check() && auth('api')->id() === $this->id) {
-            return 'api';
-        }
-
         return 'web';
-    }
-
-    public static function normalizeEmail(string $email): string
-    {
-        return strtolower(trim($email));
-    }
-
-    /**
-     * @return Attribute<string, string|null>
-     */
-    protected function email(): Attribute
-    {
-        return Attribute::set(fn (?string $email): ?string => $email === null ? null : self::normalizeEmail($email));
-    }
-
-    public function scopeForEmail(Builder $query, ?string $email): Builder
-    {
-        return $query->where('email', self::normalizeEmail((string) $email));
     }
 
     public function findForPassport(string $username): ?self
@@ -292,7 +273,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return false;
         }
 
-        return ! $this->requiresMfa();
+        return ! app(EmailConfirmation::class)->refuses($this) && ! $this->requiresMfa();
     }
 
     /**

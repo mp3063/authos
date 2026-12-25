@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\SocialAuthController;
 use App\Http\Controllers\Web\AcceptInvitationController;
 use App\Http\Controllers\Web\Account\ConfirmPasswordController;
 use App\Http\Controllers\Web\Account\ConnectionsController;
+use App\Http\Controllers\Web\Auth\ConfirmEmailController;
 use App\Http\Controllers\Web\Auth\LoginController;
 use App\Http\Controllers\Web\Auth\MfaChallengeController;
 use App\Http\Controllers\Web\Auth\MfaSetupController;
@@ -34,6 +35,9 @@ Route::middleware('guest')->group(function () {
     Route::get('/mfa/setup', [MfaSetupController::class, 'show'])->name('mfa.setup');
     Route::post('/mfa/setup', [MfaSetupController::class, 'store'])->middleware('throttle:hosted-mfa-setup')->name('mfa.setup.store');
 });
+
+Route::get('/email/confirm/{user}/{hash}', [ConfirmEmailController::class, 'show'])->whereNumber('user')->name('email.confirm');
+Route::post('/email/confirm/{user}/{hash}', [ConfirmEmailController::class, 'store'])->whereNumber('user')->middleware('throttle:confirm-email')->name('email.confirm.store');
 
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 

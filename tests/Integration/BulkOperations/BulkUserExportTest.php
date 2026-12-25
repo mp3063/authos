@@ -38,9 +38,9 @@ class BulkUserExportTest extends IntegrationTestCase
             'name' => 'Export Test Org',
         ]);
 
-        Role::firstOrCreate(['name' => 'User', 'guard_name' => 'api']);
-        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'api']);
-        Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'api']);
+        Role::firstOrCreate(['name' => 'User', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Manager', 'guard_name' => 'web']);
 
         $this->adminUser = $this->createApiOrganizationAdmin([
             'organization_id' => $this->organization->id,
@@ -227,7 +227,7 @@ class BulkUserExportTest extends IntegrationTestCase
     public function export_users_with_role_filter(): void
     {
         // ARRANGE: Assign roles to some users
-        $managerRole = Role::findByName('Manager', 'api');
+        $managerRole = Role::findByName('Manager');
         $users = User::where('organization_id', $this->organization->id)
             ->limit(3)
             ->get();

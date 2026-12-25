@@ -399,7 +399,7 @@ admin,admin@test.com,login');
         Storage::fake('local');
 
         $organization = $this->createOrganization();
-        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'api');
+        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner');
 
         // Create authentication logs for this organization's user
         AuthenticationLog::factory()->count(5)->create([
@@ -441,7 +441,7 @@ admin,admin@test.com,login');
     public function csv_export_contains_only_filtered_logs_of_the_exporting_organization(): void
     {
         $organization = $this->createOrganization();
-        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'api');
+        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner');
         AuthenticationLog::factory()->count(3)->create([
             'user_id' => $admin->id,
             'ip_address' => '10.0.0.1',
@@ -478,7 +478,7 @@ admin,admin@test.com,login');
         Storage::fake('local');
 
         $organization = $this->createOrganization();
-        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'api');
+        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner');
 
         // Create authentication logs
         AuthenticationLog::factory()->count(3)->create([
@@ -522,7 +522,7 @@ admin,admin@test.com,login');
         Storage::fake('local');
 
         $organization = $this->createOrganization();
-        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'api');
+        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner');
 
         // Create authentication logs
         AuthenticationLog::factory()->count(4)->create([
@@ -748,7 +748,7 @@ admin,admin@test.com,login');
             ],
         ]);
 
-        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'api');
+        $admin = $this->createUser(['organization_id' => $organization->id], 'Organization Owner');
         $this->actingAsApiUserWithToken($admin, ['enterprise.audit.manage']);
 
         // ACT: Attempt to create export

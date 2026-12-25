@@ -67,7 +67,7 @@ class NestedKeyValueSettingsTest extends IntegrationTestCase
     #[Test]
     public function it_keeps_list_settings_when_the_panel_edits_an_application(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $this->actingAs($owner, 'web');
         $application = Application::factory()->create([
             'organization_id' => $owner->organization_id,

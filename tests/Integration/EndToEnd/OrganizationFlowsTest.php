@@ -679,7 +679,7 @@ class OrganizationFlowsTest extends EndToEndTestCase
 
     public function test_cross_organization_data_isolation(): void
     {
-        // Ensure organizations have default roles set up for API guard
+        // Ensure organizations have default roles set up
         $this->defaultOrganization->setupDefaultRoles();
         $this->isolatedOrganization->setupDefaultRoles();
 
@@ -692,7 +692,6 @@ class OrganizationFlowsTest extends EndToEndTestCase
 
         // Assign API role with proper permissions
         $orgAUserRole = Role::where('name', 'Auditor')
-            ->where('guard_name', 'api')
             ->where('organization_id', $this->defaultOrganization->id)
             ->first();
 
@@ -708,7 +707,6 @@ class OrganizationFlowsTest extends EndToEndTestCase
 
         // Assign API role with proper permissions
         $orgBUserRole = Role::where('name', 'Auditor')
-            ->where('guard_name', 'api')
             ->where('organization_id', $this->isolatedOrganization->id)
             ->first();
 
@@ -771,7 +769,7 @@ class OrganizationFlowsTest extends EndToEndTestCase
 
     public function test_organization_admin_boundaries(): void
     {
-        // Ensure organizations have default roles set up for API guard
+        // Ensure organizations have default roles set up
         $this->defaultOrganization->setupDefaultRoles();
 
         // Create admin in Organization A
@@ -779,9 +777,8 @@ class OrganizationFlowsTest extends EndToEndTestCase
             'organization_id' => $this->defaultOrganization->id,
         ]);
 
-        // Get the API guard admin role
+        // Get the admin role
         $adminRole = Role::where('name', 'Organization Admin')
-            ->where('guard_name', 'api')
             ->where('organization_id', $this->defaultOrganization->id)
             ->first();
 
@@ -848,7 +845,7 @@ class OrganizationFlowsTest extends EndToEndTestCase
 
     public function test_organization_application_isolation(): void
     {
-        // Ensure organizations have default roles set up for API guard
+        // Ensure organizations have default roles set up
         $this->defaultOrganization->setupDefaultRoles();
 
         // Create applications in different organizations
@@ -867,7 +864,6 @@ class OrganizationFlowsTest extends EndToEndTestCase
 
         // Assign API role with proper permissions
         $orgAUserRole = Role::where('name', 'User')
-            ->where('guard_name', 'api')
             ->where('organization_id', $this->defaultOrganization->id)
             ->first();
 
@@ -1008,7 +1004,7 @@ class OrganizationFlowsTest extends EndToEndTestCase
     {
         $this->actingAsTestUser('organization_admin');
 
-        // Create hierarchical roles with API guard
+        // Create hierarchical roles
         $seniorRole = $this->defaultOrganization->createRole('Senior Developer', [
             'users.read',
             'users.create',
@@ -1016,12 +1012,12 @@ class OrganizationFlowsTest extends EndToEndTestCase
             'applications.read',
             'applications.create',
             'applications.update',
-        ], 'api');
+        ]);
 
         $juniorRole = $this->defaultOrganization->createRole('Junior Developer', [
             'users.read',
             'applications.read',
-        ], 'api');
+        ]);
 
         // Create users with different roles
         $seniorDev = User::factory()->create([
@@ -1052,9 +1048,9 @@ class OrganizationFlowsTest extends EndToEndTestCase
 
     public function test_organization_role_isolation(): void
     {
-        // Create same-named roles in different organizations with API guard
-        $orgARole = $this->defaultOrganization->createRole('Developer', ['users.read'], 'api');
-        $orgBRole = $this->isolatedOrganization->createRole('Developer', ['users.read', 'applications.create'], 'api');
+        // Create same-named roles in different organizations
+        $orgARole = $this->defaultOrganization->createRole('Developer', ['users.read']);
+        $orgBRole = $this->isolatedOrganization->createRole('Developer', ['users.read', 'applications.create']);
 
         // Create users in different organizations
         $orgAUser = User::factory()->create([
@@ -1074,11 +1070,11 @@ class OrganizationFlowsTest extends EndToEndTestCase
         // Verify role isolation with proper organization context
         $orgAUser->setPermissionsTeamId($this->defaultOrganization->id);
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->defaultOrganization->id);
-        $this->assertFalse($orgAUser->hasPermissionTo('applications.create', 'api'));
+        $this->assertFalse($orgAUser->hasPermissionTo('applications.create'));
 
         $orgBUser->setPermissionsTeamId($this->isolatedOrganization->id);
         app(PermissionRegistrar::class)->setPermissionsTeamId($this->isolatedOrganization->id);
-        $this->assertTrue($orgBUser->hasPermissionTo('applications.create', 'api'));
+        $this->assertTrue($orgBUser->hasPermissionTo('applications.create'));
 
         // Verify roles are organization-specific
         $this->assertEquals($this->defaultOrganization->id, $orgARole->organization_id);

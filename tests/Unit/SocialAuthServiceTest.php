@@ -43,7 +43,7 @@ class SocialAuthServiceTest extends TestCase
         $this->mockSocialiteUser = Mockery::mock(SocialiteUser::class);
 
         // Create default role
-        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'api']);
+        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
 
         // Set up test configuration
         Config::set('services.google', [
@@ -164,7 +164,7 @@ class SocialAuthServiceTest extends TestCase
             'settings' => ['allow_registration' => true],
         ]);
 
-        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'api', 'organization_id' => $organization->id]);
+        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web', 'organization_id' => $organization->id]);
 
         $this->setupMockSocialiteUser();
         $this->setupMockSocialite('test-org');
@@ -183,8 +183,8 @@ class SocialAuthServiceTest extends TestCase
             'settings' => ['allow_registration' => true],
         ]);
 
-        $role = Role::firstOrCreate(['name' => 'User', 'guard_name' => 'api', 'organization_id' => $organization->id]);
-        $role->givePermissionTo(Permission::firstOrCreate(['name' => 'users.read', 'guard_name' => 'api']));
+        $role = Role::firstOrCreate(['name' => 'User', 'guard_name' => 'web', 'organization_id' => $organization->id]);
+        $role->givePermissionTo(Permission::firstOrCreate(['name' => 'users.read', 'guard_name' => 'web']));
 
         $this->setupMockSocialiteUser();
         $this->setupMockSocialite('role-org');

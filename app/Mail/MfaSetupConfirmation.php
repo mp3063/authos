@@ -32,7 +32,7 @@ class MfaSetupConfirmation extends Mailable implements ShouldQueue
         return new Content(
             markdown: 'emails.mfa-setup-confirmation',
             with: [
-                'userName' => $this->user->name,
+                'greeting' => $this->user->mailGreeting(),
                 'methods' => $this->methods,
                 'appName' => config('app.name'),
             ],

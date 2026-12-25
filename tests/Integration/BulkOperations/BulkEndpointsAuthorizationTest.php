@@ -69,8 +69,7 @@ class BulkEndpointsAuthorizationTest extends IntegrationTestCase
     {
         $owner = $this->createApiOrganizationOwner();
         $organizationId = $owner->organization_id;
-        $this->setupRoleWithPermissions('Organization Member', 'web', $organizationId);
-        $this->setupRoleWithPermissions('Organization Member', 'api', $organizationId);
+        $this->setupRoleWithPermissions('Organization Member', $organizationId);
         $target = User::factory()->create(['organization_id' => $organizationId]);
         $this->actingAsApiUserWithToken($owner);
         $url = "/api/v1/organizations/{$organizationId}/bulk/assign-roles";
@@ -81,7 +80,6 @@ class BulkEndpointsAuthorizationTest extends IntegrationTestCase
         $assigned = $this->assignedRolesNamed($target, 'Organization Member');
         $this->assertCount(1, $assigned);
         $this->assertSame($organizationId, $assigned->first()->organization_id);
-        $this->assertSame('api', $assigned->first()->guard_name);
 
         $this->postJson($url, ['user_ids' => [$target->id], 'role' => 'Organization Member', 'action' => 'revoke'])->assertOk();
 

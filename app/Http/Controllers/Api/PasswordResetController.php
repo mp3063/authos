@@ -9,6 +9,7 @@ use App\Notifications\PasswordResetNotification;
 use App\Rules\MemberPassword;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
+use App\Services\Auth\WebSignIn;
 use App\Services\AuthenticationLogService;
 use Carbon\Carbon;
 use Illuminate\Auth\Events\PasswordReset;
@@ -163,6 +164,10 @@ class PasswordResetController extends BaseController
             ['status' => 'success'],
             $request
         );
+
+        if ($user->isDeactivated()) {
+            return WebSignIn::inactiveResponse();
+        }
 
         if ($user->mustSetUpMfa()) {
             $this->authLogService->logAuthenticationEvent($user, 'mfa_setup_required', [], $request);

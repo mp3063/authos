@@ -14,6 +14,7 @@ class WebSignIn
         protected PasswordLogin $passwordLogin,
         protected MfaChallengeStore $mfaChallenges,
         protected LoginFailureRecorder $failures,
+        protected EmailConfirmation $emailConfirmation,
     ) {}
 
     public const string DEACTIVATED_MESSAGE = 'This account has been deactivated.';
@@ -26,13 +27,18 @@ class WebSignIn
 
     /**
      * @param  array<string, mixed>  $logContext
+     * @return ?string why the user was refused; null when the user is signed in
      */
-    public function signIn(Request $request, User $user, bool $remember, array $logContext = []): bool
+    public function signIn(Request $request, User $user, bool $remember, array $logContext = []): ?string
     {
         if (self::isDeactivated($user)) {
             $this->recordDeactivated($request, $user);
 
-            return false;
+            return self::DEACTIVATED_MESSAGE;
+        }
+
+        if ($this->emailConfirmation->refuses($user)) {
+            return EmailConfirmation::MESSAGE;
         }
 
         Auth::guard('web')->login($user, $remember);
@@ -41,7 +47,7 @@ class WebSignIn
 
         $this->passwordLogin->completeSuccessfulLogin($request, $user, null, [], $logContext);
 
-        return true;
+        return null;
     }
 
     public function recordDeactivated(Request $request, User $user): void

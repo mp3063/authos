@@ -110,7 +110,7 @@ class SocialAccountConnectionsTest extends IntegrationTestCase
     #[Test]
     public function it_links_to_the_page_from_the_panel_user_menu(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
 
         $this->actingAs($owner, 'web')->get('/admin')
             ->assertOk()

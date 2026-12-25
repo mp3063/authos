@@ -199,7 +199,6 @@
                                 "exec": [
                                     "if (pm.response.code === 201) {",
                                     "    var jsonData = pm.response.json();",
-                                    "    pm.collectionVariables.set('accessToken', jsonData.token.access_token);",
                                     "    pm.collectionVariables.set('userId', jsonData.user.id);",
                                     "}"
                                 ],
@@ -233,7 +232,7 @@
                                 "register"
                             ]
                         },
-                        "description": "Register a new user account. With organization_slug it joins an organization that allows open sign-up"
+                        "description": "Register a new user account. With organization_slug it joins an organization that allows open sign-up. The email has to be confirmed through the link in the mail before the first sign-in, so there is no token in the answer."
                     },
                     "response": []
                 },

@@ -66,7 +66,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     public function an_owner_cannot_reach_another_organization_without_the_boundary_middleware(string $method, string $suffix, array $payload): void
     {
         $this->withoutMiddleware(EnforceOrganizationBoundary::class);
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         Passport::actingAs($owner);
 
         $response = $this->{$method}("/api/v1/organizations/{$this->foreign->id}{$suffix}", $payload);
@@ -79,7 +79,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     public function a_user_who_can_update_users_cannot_list_another_organizations_users(): void
     {
         $this->withoutMiddleware(EnforceOrganizationBoundary::class);
-        $admin = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'api');
+        $admin = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin');
         User::factory()->create(['organization_id' => $this->foreign->id]);
         Passport::actingAs($admin);
 
@@ -112,8 +112,8 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function a_member_cannot_update_their_organization_and_an_owner_cannot_delete_it(): void
     {
-        $member = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
 
         Passport::actingAs($member);
         $this->putJson("/api/v1/organizations/{$this->organization->id}", ['name' => 'Renamed'])->assertForbidden();
@@ -127,7 +127,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function an_owner_cannot_read_or_change_the_branding_of_another_organization(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         Passport::actingAs($owner, ['enterprise.branding.manage']);
 
         $this->getJson("/api/v1/enterprise/organizations/{$this->foreign->id}/branding")->assertForbidden();
@@ -138,7 +138,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function a_member_cannot_change_their_organizations_branding(): void
     {
-        $member = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
         Passport::actingAs($member, ['enterprise.branding.manage']);
 
         $this->putJson("/api/v1/enterprise/organizations/{$this->organization->id}/branding", ['primary_color' => '#112233'])->assertForbidden();
@@ -148,7 +148,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function a_member_without_update_gets_forbidden_before_validation_can_reveal_other_organizations_data(): void
     {
-        $member = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
         $this->foreign->update(['slug' => 'taken-slug']);
         $foreignUser = User::factory()->create(['organization_id' => $this->foreign->id]);
         Passport::actingAs($member);
@@ -160,7 +160,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function granting_and_revoking_access_treats_another_organizations_user_or_application_as_not_found(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $foreignUser = User::factory()->create(['organization_id' => $this->foreign->id]);
         $foreignApp = Application::factory()->create(['organization_id' => $this->foreign->id]);
         $ownApp = Application::factory()->create(['organization_id' => $this->organization->id]);
@@ -174,8 +174,8 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function a_member_cannot_read_the_security_audit_or_user_activity_reports_but_an_owner_can(): void
     {
-        $member = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
 
         Passport::actingAs($member);
         $this->getJson("/api/v1/organizations/{$this->organization->id}/reports/security-audit")->assertForbidden();
@@ -188,7 +188,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function an_inviter_who_no_longer_holds_users_create_cannot_resend_or_cancel_their_invitation(): void
     {
-        $exAdmin = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $exAdmin = $this->createUser(['organization_id' => $this->organization->id], 'User');
         $invitation = Invitation::factory()->create([
             'organization_id' => $this->organization->id,
             'inviter_id' => $exAdmin->id,
@@ -207,7 +207,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function the_permission_context_is_cleared_after_the_request(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         Passport::actingAs($owner);
 
         $this->getJson("/api/v1/organizations/{$this->organization->id}")->assertOk();
@@ -238,7 +238,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     public function a_member_cannot_read_the_status_or_download_of_a_users_export(): void
     {
         Storage::fake('local');
-        $member = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
         $export = $this->completedExport(['data_type' => 'users']);
         Passport::actingAs($member);
 
@@ -250,7 +250,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     public function a_member_can_read_the_status_and_download_of_an_applications_export(): void
     {
         Storage::fake('local');
-        $member = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
         $export = $this->completedExport(['data_type' => 'applications']);
         Passport::actingAs($member);
 
@@ -262,7 +262,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     public function an_owner_can_read_the_status_and_download_of_a_users_export(): void
     {
         Storage::fake('local');
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $export = $this->completedExport(['data_type' => 'users']);
         Passport::actingAs($owner);
 
@@ -290,7 +290,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[DataProvider('applicationAccessRoles')]
     public function granting_application_access_follows_the_applications_update_permission(string $role, int $expected): void
     {
-        $actor = $this->createUser(['organization_id' => $this->organization->id], $role, 'api');
+        $actor = $this->createUser(['organization_id' => $this->organization->id], $role);
         $target = User::factory()->create(['organization_id' => $this->organization->id]);
         $application = Application::factory()->create(['organization_id' => $this->organization->id]);
         Passport::actingAs($actor);
@@ -308,7 +308,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[DataProvider('applicationAccessRoles')]
     public function revoking_application_access_follows_the_applications_update_permission(string $role, int $expected): void
     {
-        $actor = $this->createUser(['organization_id' => $this->organization->id], $role, 'api');
+        $actor = $this->createUser(['organization_id' => $this->organization->id], $role);
         $target = User::factory()->create(['organization_id' => $this->organization->id]);
         $application = Application::factory()->create(['organization_id' => $this->organization->id]);
         $target->applications()->attach($application->id);
@@ -323,7 +323,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function the_grant_and_revoke_endpoints_do_not_reach_another_organization(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         Passport::actingAs($owner);
         $base = "/api/v1/organizations/{$this->foreign->id}";
 
@@ -355,7 +355,7 @@ class OrganizationEndpointsAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function an_authorized_organization_update_with_a_taken_slug_returns_422(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $this->foreign->update(['slug' => 'taken-slug']);
         Passport::actingAs($owner);
 

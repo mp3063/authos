@@ -318,7 +318,7 @@ class OwaspA07AuthenticationFailuresTest extends TestCase
             'organization_id' => $this->organization->id,
             'password' => Hash::make('ValidPassword123!'),
             'mfa_methods' => null,
-        ], 'Organization Admin', 'api');
+        ], 'Organization Admin');
 
         $response = $this->postJson('/api/v1/auth/login', [
             'email' => $admin->email,

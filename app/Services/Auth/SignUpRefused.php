@@ -16,6 +16,8 @@ class SignUpRefused extends Exception
 
     public const string INVITATION_EMAIL_UNCONFIRMED = 'invitation_email_unconfirmed';
 
+    public const string EMAIL_UNCONFIRMED = 'email_unconfirmed';
+
     public const string INVITATION_ROLE_REFUSED = 'invitation_role_refused';
 
     public const string INVITATION_ORGANIZATION_MISMATCH = 'invitation_organization_mismatch';

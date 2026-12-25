@@ -24,7 +24,7 @@ class ChecksOrganizationPermissionsTest extends TestCase
     #[Test]
     public function it_denies_a_missing_organization_id_when_one_is_required(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
 
         $this->assertFalse($this->permits($admin, 'users.read'));
     }
@@ -32,7 +32,7 @@ class ChecksOrganizationPermissionsTest extends TestCase
     #[Test]
     public function it_denies_a_record_of_another_organization(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
         $otherOrganization = Organization::factory()->create();
 
         $this->assertFalse($this->permits($admin, 'users.read', $otherOrganization->id));
@@ -41,7 +41,7 @@ class ChecksOrganizationPermissionsTest extends TestCase
     #[Test]
     public function it_denies_a_user_without_an_organization(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
         $organizationId = $admin->organization_id;
         $admin->update(['organization_id' => null]);
 
@@ -53,7 +53,7 @@ class ChecksOrganizationPermissionsTest extends TestCase
     #[Test]
     public function it_checks_the_permission_within_the_users_organization(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
 
         $this->assertTrue($this->permits($admin, 'users.read', $admin->organization_id));
         $this->assertFalse($this->permits($admin, 'organizations.update', $admin->organization_id));
@@ -62,7 +62,7 @@ class ChecksOrganizationPermissionsTest extends TestCase
     #[Test]
     public function it_skips_the_organization_match_when_not_required(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
         $otherOrganization = Organization::factory()->create();
 
         $this->assertTrue($this->permits($admin, 'users.create', null, false));

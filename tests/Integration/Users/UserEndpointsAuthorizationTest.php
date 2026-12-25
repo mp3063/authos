@@ -35,7 +35,7 @@ class UserEndpointsAuthorizationTest extends TestCase
     public function an_owner_cannot_delete_a_user_of_another_organization_even_without_the_boundary_middleware(): void
     {
         $this->withoutMiddleware(EnforceOrganizationBoundary::class);
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $foreign = $this->createApiUser();
         Passport::actingAs($owner, ['users.delete']);
 
@@ -49,7 +49,7 @@ class UserEndpointsAuthorizationTest extends TestCase
     public function an_owner_cannot_read_update_or_list_roles_of_another_organizations_user_without_the_boundary_middleware(): void
     {
         $this->withoutMiddleware(EnforceOrganizationBoundary::class);
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $foreign = $this->createApiUser();
         Passport::actingAs($owner);
 
@@ -64,7 +64,7 @@ class UserEndpointsAuthorizationTest extends TestCase
     #[Test]
     public function an_owner_can_list_an_organization_members_sessions(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $this->member->createToken('Laptop', ['*']);
         Passport::actingAs($owner);
 
@@ -74,7 +74,7 @@ class UserEndpointsAuthorizationTest extends TestCase
     #[Test]
     public function an_auditor_can_view_but_not_terminate_a_members_sessions(): void
     {
-        $auditor = $this->createUser(['organization_id' => $this->organization->id], 'Auditor', 'api');
+        $auditor = $this->createUser(['organization_id' => $this->organization->id], 'Auditor');
         $token = $this->member->createToken('Laptop', ['*']);
         Passport::actingAs($auditor);
 
@@ -85,7 +85,7 @@ class UserEndpointsAuthorizationTest extends TestCase
     #[Test]
     public function a_user_manager_can_terminate_but_not_view_a_members_sessions(): void
     {
-        $manager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api');
+        $manager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
         $token = $this->member->createToken('Laptop', ['*']);
         Passport::actingAs($manager);
 
@@ -129,7 +129,7 @@ class UserEndpointsAuthorizationTest extends TestCase
     public function the_social_callback_lists_only_organization_and_global_roles(): void
     {
         $otherOrganization = Organization::factory()->create();
-        $foreignRole = Role::create(['name' => 'Foreign Auditor', 'guard_name' => 'api', 'organization_id' => $otherOrganization->id]);
+        $foreignRole = Role::create(['name' => 'Foreign Auditor', 'guard_name' => 'web', 'organization_id' => $otherOrganization->id]);
         $this->member->refresh();
         DB::table('model_has_roles')->insert([
             'role_id' => $foreignRole->id,

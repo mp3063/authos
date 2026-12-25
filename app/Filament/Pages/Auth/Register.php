@@ -5,9 +5,11 @@ namespace App\Filament\Pages\Auth;
 use App\Filament\Pages\Auth\Concerns\HasSocialLoginButtons;
 use App\Models\User;
 use App\Rules\MemberPassword;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\MemberSignUp;
 use App\Services\Auth\SignUpOffer;
 use App\Services\Auth\SignUpRefused;
+use App\Services\Auth\SocialIdentityResolver;
 use App\Services\Auth\SocialSignUp;
 use App\Services\SocialAuthService;
 use Filament\Actions\Action;
@@ -106,7 +108,7 @@ class Register extends BaseRegister
 
         $user = Filament::auth()->user();
 
-        if ($response === null || ! $user instanceof User || $user->canAccessPanel(Filament::getCurrentOrDefaultPanel())) {
+        if ($response === null || ! $user instanceof User || (! $user->must_confirm_email && $user->canAccessPanel(Filament::getCurrentOrDefaultPanel()))) {
             return $response;
         }
 
@@ -114,7 +116,12 @@ class Register extends BaseRegister
         session()->invalidate();
         session()->regenerateToken();
 
-        self::notifyMemberWithoutPanelAccess();
+        if ($user->must_confirm_email) {
+            app(EmailConfirmation::class)->sendLink($user);
+            self::notifyMember('Confirm your email', EmailConfirmation::MESSAGE);
+        } else {
+            self::notifyMemberWithoutPanelAccess();
+        }
 
         $this->redirect(Filament::getLoginUrl());
 
@@ -126,7 +133,7 @@ class Register extends BaseRegister
     {
         $socialAuth = app(SocialAuthService::class);
 
-        if ($this->offer() === null || ! $socialAuth->isProviderEnabled($provider)) {
+        if ($this->offer() === null || ! $socialAuth->isProviderEnabled($provider) || ! SocialIdentityResolver::canVouchForEmail($provider)) {
             return;
         }
 
@@ -139,12 +146,25 @@ class Register extends BaseRegister
 
     public static function notifyMemberWithoutPanelAccess(): void
     {
+        self::notifyMember('Your account has been created', 'You can sign in to the applications of your organization. An administrator has to give you access to this panel.');
+    }
+
+    private static function notifyMember(string $title, string $body): void
+    {
         Notification::make()
-            ->title('Your account has been created')
-            ->body('You can sign in to the applications of your organization. An administrator has to give you access to this panel.')
+            ->title($title)
+            ->body($body)
             ->success()
             ->persistent()
             ->send();
+    }
+
+    /**
+     * @throws SignUpRefused
+     */
+    protected function beforeValidate(): void
+    {
+        app(MemberSignUp::class)->begin($this->offer());
     }
 
     /**
@@ -212,7 +232,7 @@ class Register extends BaseRegister
                 RenderHook::make(PanelsRenderHook::AUTH_REGISTER_FORM_BEFORE),
                 $this->getFormContentComponent(),
                 RenderHook::make(PanelsRenderHook::AUTH_REGISTER_FORM_AFTER),
-                Html::make($this->renderSocialButtons('Sign up with', 'signUpWith', $offer->invitation !== null)),
+                Html::make($this->renderSocialButtons('Sign up with', 'signUpWith', true)),
             ]);
     }
 }

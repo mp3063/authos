@@ -32,7 +32,7 @@ class SsoConfigurationEncryptionTest extends IntegrationTestCase
     #[Test]
     public function it_still_updates_saml_certificates_on_an_encrypted_configuration(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'api');
+        $owner = $this->createUser([], 'Organization Owner');
         $application = $this->createOAuthApplication(['organization_id' => $owner->organization_id]);
         $config = SSOConfiguration::factory()->create([
             'application_id' => $application->id,

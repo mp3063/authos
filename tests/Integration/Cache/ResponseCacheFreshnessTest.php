@@ -87,7 +87,7 @@ class ResponseCacheFreshnessTest extends IntegrationTestCase
     public function a_role_and_its_new_name_show_at_once(): void
     {
         $url = "/api/v1/users/{$this->member->id}";
-        $role = Role::where('organization_id', $this->owner->organization_id)->where('guard_name', 'api')->where('name', 'User')->sole();
+        $role = Role::where('organization_id', $this->owner->organization_id)->where('name', 'User')->sole();
         $this->assertRemembered($this->owner, $url);
 
         app(UserRoleService::class)->assignRole($this->member, (string) $role->id);
@@ -157,7 +157,7 @@ class ResponseCacheFreshnessTest extends IntegrationTestCase
     public function a_renamed_global_role_shows_in_every_organization(): void
     {
         $url = "/api/v1/users/{$this->member->id}";
-        $role = Role::create(['name' => 'Global helper', 'guard_name' => 'api', 'organization_id' => null]);
+        $role = Role::create(['name' => 'Global helper', 'guard_name' => 'web', 'organization_id' => null]);
         $this->member->roles()->attach($role, ['organization_id' => $this->owner->organization_id]);
         $this->assertRemembered($this->owner, $url);
 

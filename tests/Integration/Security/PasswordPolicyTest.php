@@ -129,7 +129,7 @@ class PasswordPolicyTest extends IntegrationTestCase
     {
         $organization = $this->organization(['min_length' => 14]);
         $owner = $this->createApiOrganizationOwner(['organization_id' => $organization->id]);
-        $member = $this->createUser(['organization_id' => $organization->id, 'name' => 'Old Name'], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $organization->id, 'name' => 'Old Name'], 'User');
         $file = UploadedFile::fake()->createWithContent('users.csv', implode("\n", [
             'name,email,password,role,custom_role',
             "New Name,{$member->email},".self::TEN.',User,',

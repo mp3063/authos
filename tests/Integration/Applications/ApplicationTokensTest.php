@@ -44,8 +44,8 @@ class ApplicationTokensTest extends IntegrationTestCase
         parent::setUp();
 
         // Create permissions if they don't exist
-        Permission::firstOrCreate(['name' => 'applications.read', 'guard_name' => 'api']);
-        Permission::firstOrCreate(['name' => 'applications.update', 'guard_name' => 'api']);
+        Permission::firstOrCreate(['name' => 'applications.read', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'applications.update', 'guard_name' => 'web']);
 
         $this->organization = $this->createOrganization();
         $this->user = $this->createApiOrganizationAdmin([

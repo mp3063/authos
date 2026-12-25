@@ -87,7 +87,6 @@ class CacheWarmingService
      */
     public function warmPermissionCaches(): int
     {
-        $count = 0;
         $ttl = config('performance.cache.ttl.roles_permissions', 1800);
 
         // Cache all permissions
@@ -104,24 +103,7 @@ class CacheWarmingService
             fn () => Role::with('permissions')->get()->toArray()
         );
 
-        // Cache permissions by guard
-        foreach (['web', 'api'] as $guard) {
-            Cache::remember(
-                "permissions:guard:{$guard}",
-                $ttl,
-                fn () => Permission::where('guard_name', $guard)->get()->toArray()
-            );
-
-            Cache::remember(
-                "roles:guard:{$guard}",
-                $ttl,
-                fn () => Role::where('guard_name', $guard)->with('permissions')->get()->toArray()
-            );
-
-            $count += 2;
-        }
-
-        return $count + 2;
+        return 2;
     }
 
     /**

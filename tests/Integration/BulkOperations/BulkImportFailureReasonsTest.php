@@ -144,18 +144,6 @@ class BulkImportFailureReasonsTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_role_of_the_api_guard_alone_does_not_exist_for_the_import(): void
-    {
-        $this->organization->roles()->create(['name' => 'Api Only', 'guard_name' => 'api']);
-        $job = $this->import([], run: false);
-        Storage::put('imports/users.csv', "email,name,role\nann@example.com,Ann,Api Only\n");
-
-        (new ProcessBulkImportJob($job))->handle(app(BulkImportService::class));
-
-        $this->assertSame([['The role does not exist']], array_column($job->fresh()->errors, 'errors'));
-    }
-
-    #[Test]
     public function a_row_that_is_not_utf8_is_refused_and_does_not_stop_the_others(): void
     {
         User::factory()->create(['email' => 'taken@example.com']);

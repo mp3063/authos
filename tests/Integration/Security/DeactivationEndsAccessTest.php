@@ -80,7 +80,7 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_the_panel_to_an_inactive_admin(): void
     {
-        $owner = $this->createUser(['is_active' => false], 'Organization Owner', 'web');
+        $owner = $this->createUser(['is_active' => false], 'Organization Owner');
 
         $this->actingAs($owner, 'web')->get('/admin')->assertForbidden();
     }
@@ -176,7 +176,7 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_panel_access_for_a_member_of_a_deactivated_organization(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         DB::table('organizations')->where('id', $owner->organization_id)->update(['is_active' => false]);
 
         $this->actingAs($owner->fresh(), 'web')->get('/admin')->assertForbidden();
@@ -310,7 +310,7 @@ class DeactivationEndsAccessTest extends IntegrationTestCase
     {
         config(['session.driver' => 'database']);
         $user = $this->activeUser();
-        $admin = $this->createUser(['organization_id' => $user->organization_id], 'Organization Admin', 'web');
+        $admin = $this->createUser(['organization_id' => $user->organization_id], 'Organization Admin');
         $this->webSessionFor($user);
         $sessionId = $this->webSessionFor($admin);
 

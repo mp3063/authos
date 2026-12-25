@@ -46,7 +46,7 @@ class SsoAuthorizationTest extends IntegrationTestCase
     #[DataProvider('writeEndpoints')]
     public function it_refuses_writes_to_an_application_manager(string $method, string $url, array $payload): void
     {
-        $manager = $this->createUser([], 'Application Manager', 'api');
+        $manager = $this->createUser([], 'Application Manager');
         $config = $this->createConfiguration($manager);
 
         $this->actingAsApiUserWithToken($manager, ['sso'])
@@ -129,7 +129,7 @@ class SsoAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function it_lets_an_auditor_view_but_not_write(): void
     {
-        $auditor = $this->createUser([], 'Auditor', 'api');
+        $auditor = $this->createUser([], 'Auditor');
         $config = $this->createConfiguration($auditor, ['configuration' => ['x509_cert' => 'cert']]);
         $this->actingAsApiUserWithToken($auditor, ['sso']);
 

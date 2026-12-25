@@ -11,7 +11,6 @@ use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Gate;
 
@@ -51,10 +50,6 @@ class PermissionsRelationManager extends RelationManager
                     ->badge()
                     ->color('success'),
 
-                TextColumn::make('guard_name')
-                    ->badge()
-                    ->color('gray'),
-
                 TextColumn::make('category')
                     ->label('Category')
                     ->formatStateUsing(function ($record) {
@@ -68,13 +63,6 @@ class PermissionsRelationManager extends RelationManager
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable(),
-            ])
-            ->filters([
-                SelectFilter::make('guard_name')
-                    ->options([
-                        'web' => 'Web',
-                        'api' => 'API',
-                    ]),
             ])
             ->headerActions([
                 AttachAction::make()->after($dropCachedAnswers)->authorize(fn (): bool => Gate::allows('update', $this->getOwnerRecord()))

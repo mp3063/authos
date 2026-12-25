@@ -23,7 +23,7 @@ class SetupOrganizationDefaultRolesCommand extends Command
                 $roleNames = array_keys($organization->getDefaultRoles());
                 $existing = Role::where('organization_id', $organization->id)->whereIn('name', $roleNames)->count();
 
-                if ($existing < count($roleNames) * 2) {
+                if ($existing < count($roleNames)) {
                     $organization->setupDefaultRoles();
                     $repaired++;
                 }

@@ -155,7 +155,6 @@ class UserRolePickerScopeTest extends IntegrationTestCase
     {
         return Role::where('name', $name)
             ->where('organization_id', $organization->id)
-            ->where('guard_name', 'web')
             ->firstOrFail();
     }
 }

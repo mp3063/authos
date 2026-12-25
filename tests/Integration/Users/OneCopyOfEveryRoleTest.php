@@ -1,0 +1,151 @@
+<?php
+
+namespace Tests\Integration\Users;
+
+use App\Filament\Resources\PermissionResource\Pages\CreatePermission;
+use App\Filament\Resources\RoleResource\Pages\CreateRole;
+use App\Filament\Resources\RoleResource\Pages\EditRole;
+use App\Filament\Resources\RoleResource\Pages\ListRoles;
+use App\Models\FailedLoginAttempt;
+use App\Models\Organization;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use App\Notifications\IpBlockedNotification;
+use App\Notifications\SecurityIncidentAlert;
+use App\Services\UserRoleService;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Support\Facades\Notification;
+use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\Integration\IntegrationTestCase;
+
+class OneCopyOfEveryRoleTest extends IntegrationTestCase
+{
+    private Organization $organization;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->organization = Organization::factory()->create();
+    }
+
+    #[Test]
+    public function an_organization_gets_every_default_role_and_permission_once(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->artisan('organizations:setup-default-roles')->expectsOutputToContain('for 0 organization(s)')->assertSuccessful();
+
+        $names = Role::where('organization_id', $this->organization->id)->pluck('name')->sort()->values()->all();
+        $this->assertSame(collect($this->organization->getDefaultRoles())->keys()->sort()->values()->all(), $names);
+        $this->assertSame([], Role::whereNull('organization_id')->pluck('name')->duplicates()->all());
+        $this->assertSame([], Permission::whereNull('organization_id')->pluck('name')->duplicates()->all());
+        $this->assertSame(['web'], Role::distinct()->pluck('guard_name')->merge(Permission::distinct()->pluck('guard_name'))->unique()->all());
+    }
+
+    #[Test]
+    public function a_bulk_revoke_takes_away_the_role_given_in_the_panel(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
+        $this->assertTrue($member->hasOrganizationPermission('users.update'));
+
+        $this->actingAsApiUserWithToken($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'))
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => [$member->id], 'role' => 'User Manager', 'action' => 'revoke'])
+            ->assertOk()
+            ->assertJsonPath('data.success_count', 1);
+
+        $this->assertCount(0, app(UserRoleService::class)->assignedRoleIds($member));
+        $this->assertFalse($member->fresh()->hasOrganizationPermission('users.update'));
+    }
+
+    #[Test]
+    public function every_super_admin_hears_of_an_attack(): void
+    {
+        Notification::fake();
+        $superAdmins = [$this->createSuperAdmin(), $this->createApiSuperAdmin()];
+        $bystander = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
+        FailedLoginAttempt::factory()->count(10)->create(['ip_address' => '127.0.0.1', 'attempted_at' => now()->subMinute()]);
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'nobody@example.com', 'password' => 'wrong']);
+
+        Notification::assertSentTo($superAdmins, IpBlockedNotification::class);
+        Notification::assertSentTo($superAdmins, SecurityIncidentAlert::class);
+        Notification::assertNothingSentTo($bystander);
+    }
+
+    #[Test]
+    public function a_default_role_can_be_saved_in_the_panel(): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+        $role = Role::where('organization_id', $this->organization->id)->where('name', 'Auditor')->firstOrFail();
+
+        Livewire::test(EditRole::class, ['record' => $role->id])
+            ->assertFormFieldDoesNotExist('guard_name')
+            ->fillForm(['permissions' => [$this->organizationPermission('users.read')]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertSame(['users.read'], $role->permissions()->pluck('name')->all());
+    }
+
+    #[Test]
+    public function the_name_of_a_role_is_unique_within_its_organization_only(): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+        $other = Organization::factory()->create();
+        $create = fn (?int $organizationId) => Livewire::test(CreateRole::class)->fillForm(['name' => 'Night Shift', 'organization_id' => $organizationId])->call('create');
+
+        $create($this->organization->id)->assertHasNoFormErrors();
+        $create($this->organization->id)->assertHasFormErrors(['name' => 'unique']);
+        $create($other->id)->assertHasNoFormErrors();
+        $create(null)->assertHasNoFormErrors();
+        $create(null)->assertHasFormErrors(['name' => 'unique']);
+
+        $this->assertSame([[$this->organization->id, 'web'], [$other->id, 'web'], [null, 'web']], Role::where('name', 'Night Shift')->orderBy('id')->get()->map(fn (Role $role): array => [$role->organization_id, $role->guard_name])->all());
+    }
+
+    #[Test]
+    public function the_name_of_a_permission_is_unique_within_its_organization_only(): void
+    {
+        $this->actingAs($this->createSuperAdmin());
+        $create = fn (?int $organizationId) => Livewire::test(CreatePermission::class)->fillForm(['name' => 'reports.read', 'organization_id' => $organizationId])->call('create');
+
+        $create($this->organization->id)->assertHasNoFormErrors();
+        $create($this->organization->id)->assertHasFormErrors(['name' => 'unique']);
+        $create(Organization::factory()->create()->id)->assertHasNoFormErrors();
+    }
+
+    #[Test]
+    public function the_lists_show_a_role_once(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
+
+        $this->assertSame([], $this->organization->getAvailableRoles()->pluck('name')->duplicates()->all());
+        $this->actingAs($this->createSuperAdmin());
+        Livewire::test(ListRoles::class)
+            ->filterTable('organization_id', $this->organization->id)
+            ->assertCountTableRecords(count($this->organization->getDefaultRoles()))
+            ->assertTableColumnDoesNotExist('guard_name');
+        $this->app['auth']->forgetGuards();
+        $this->assertSame(['Organization Owner'], collect($this->actingAsApiUserWithToken($member)->getJson("/api/v1/users/{$member->id}/roles")->assertOk()->json('data.data'))->pluck('name')->all());
+    }
+
+    #[Test]
+    public function a_role_given_through_the_api_is_the_one_from_the_panel(): void
+    {
+        $role = Role::where('organization_id', $this->organization->id)->where('name', 'Auditor')->firstOrFail();
+        $member = User::factory()->create(['organization_id' => $this->organization->id]);
+
+        $this->actingAsApiUserWithToken($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'))
+            ->putJson("/api/v1/users/{$member->id}/roles", ['roles' => ['Auditor']])
+            ->assertOk();
+
+        $this->assertSame([$role->id], app(UserRoleService::class)->assignedRoleIds($member)->all());
+    }
+
+    private function organizationPermission(string $name): int
+    {
+        return Permission::where('organization_id', $this->organization->id)->where('name', $name)->firstOrFail()->id;
+    }
+}

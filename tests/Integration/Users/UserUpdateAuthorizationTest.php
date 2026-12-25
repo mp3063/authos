@@ -42,7 +42,7 @@ class UserUpdateAuthorizationTest extends IntegrationTestCase
     public function an_organization_admin_cannot_update_a_user_with_permissions_they_lack_with_403(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
         $originalEmail = $owner->email;
 
         $response = $this->actingAsApiUserWithToken($admin)
@@ -69,7 +69,7 @@ class UserUpdateAuthorizationTest extends IntegrationTestCase
     public function an_organization_admin_cannot_update_an_owner_when_no_team_id_is_ambient_with_403(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
         $originalEmail = $owner->email;
         $token = $this->generateAccessToken($admin);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
@@ -88,7 +88,7 @@ class UserUpdateAuthorizationTest extends IntegrationTestCase
         CustomRole::factory()->forOrganization($admin->organization)
             ->create(['permissions' => ['users.delete']])
             ->assignToUser($admin);
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
         $response = $this->actingAsApiUserWithToken($admin->fresh())
@@ -102,7 +102,7 @@ class UserUpdateAuthorizationTest extends IntegrationTestCase
     public function an_organization_owner_cannot_update_a_super_admin_of_their_organization_with_403(): void
     {
         $owner = $this->createApiOrganizationOwner();
-        $superAdmin = $this->createUser(['organization_id' => $owner->organization_id], 'Super Admin', 'api');
+        $superAdmin = $this->createUser(['organization_id' => $owner->organization_id], 'Super Admin');
         $originalEmail = $superAdmin->email;
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 
@@ -130,7 +130,7 @@ class UserUpdateAuthorizationTest extends IntegrationTestCase
     public function an_organization_admin_gets_403_before_422_for_a_target_they_may_not_update(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
 
         $this->actingAsApiUserWithToken($admin)
             ->putJson("/api/v1/users/{$owner->id}", ['email' => 'not-an-email'])

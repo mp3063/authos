@@ -32,7 +32,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        $this->admin = $this->createUser([], 'Organization Owner', 'web');
+        $this->admin = $this->createUser([], 'Organization Owner');
     }
 
     #[Test]
@@ -432,7 +432,7 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
 
     private function apiAdmin(): User
     {
-        return $this->createUser(['organization_id' => $this->admin->organization_id], 'Organization Owner', 'api');
+        return $this->createUser(['organization_id' => $this->admin->organization_id], 'Organization Owner');
     }
 
     /**

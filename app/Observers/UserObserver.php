@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Events\EmailVerifiedEvent;
 use App\Events\UserCreatedEvent;
 use App\Events\UserDeletedEvent;
 use App\Events\UserUpdatedEvent;
@@ -13,6 +14,7 @@ use App\Services\CacheInvalidationService;
 use App\Services\SSO\SsoSessionManager;
 use App\Services\UserRoleService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 
 class UserObserver
@@ -29,6 +31,19 @@ class UserObserver
         if ($user->mfa_setup_required && $user->hasMfaEnabled()) {
             $user->mfa_setup_required = false;
         }
+
+        if ($user->exists && $this->changesEmail($user) && ! $user->isDirty('email_verified_at')) {
+            $user->email_verified_at = null;
+        }
+
+        if ($user->must_confirm_email && $user->email_verified_at !== null) {
+            $user->must_confirm_email = false;
+        }
+    }
+
+    private function changesEmail(User $user): bool
+    {
+        return $user->isDirty('email') && User::normalizeEmail((string) $user->getOriginal('email')) !== $user->email;
     }
 
     /**
@@ -56,6 +71,10 @@ class UserObserver
 
         $this->revokeIfMfaSetUpIsNowRequired($user);
 
+        if ($user->wasChanged('email') && $user->email_verified_at === null) {
+            $this->withdrawConfirmationMadeMeanwhile($user);
+        }
+
         if ($user->wasChanged('is_active') && ! $user->is_active) {
             $this->mfaEnforcementRevoker->revokeAllForUser($user);
         }
@@ -65,6 +84,15 @@ class UserObserver
         }
 
         UserUpdatedEvent::dispatch($user);
+
+        if ($user->wasChanged('email_verified_at') && $user->email_verified_at !== null && $user->getOriginal('email_verified_at') === null) {
+            EmailVerifiedEvent::dispatch($user);
+        }
+    }
+
+    private function withdrawConfirmationMadeMeanwhile(User $user): void
+    {
+        DB::table('users')->where('id', $user->id)->whereNotNull('email_verified_at')->update(['email_verified_at' => null]);
     }
 
     private function removeAccessToForeignApplications(User $user): void

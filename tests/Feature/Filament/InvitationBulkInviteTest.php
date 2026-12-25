@@ -25,7 +25,7 @@ class InvitationBulkInviteTest extends IntegrationTestCase
 
         Mail::fake();
         $this->organization = $this->createOrganization();
-        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'web'));
+        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Admin'));
     }
 
     private function csvPath(): string
@@ -85,7 +85,7 @@ class InvitationBulkInviteTest extends IntegrationTestCase
     public function it_refuses_the_invitations_list_to_a_role_without_users_create(): void
     {
         $invitation = Invitation::factory()->forOrganization($this->organization)->create();
-        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Auditor', 'web'));
+        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Auditor'));
 
         Livewire::test(ListInvitations::class)->assertForbidden();
 

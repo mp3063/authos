@@ -11,20 +11,15 @@ use Tests\Integration\IntegrationTestCase;
 class OrganizationDefaultRolesSetupTest extends IntegrationTestCase
 {
     #[Test]
-    public function it_gives_a_new_organization_its_default_roles_in_both_guards(): void
+    public function it_gives_a_new_organization_its_default_roles_once(): void
     {
         $organization = Organization::factory()->create();
 
         $roleNames = array_keys($organization->getDefaultRoles());
 
-        foreach (['web', 'api'] as $guard) {
-            $this->assertEqualsCanonicalizing(
-                $roleNames,
-                Role::where('organization_id', $organization->id)->where('guard_name', $guard)->pluck('name')->all(),
-            );
-        }
+        $this->assertEqualsCanonicalizing($roleNames, Role::where('organization_id', $organization->id)->pluck('name')->all());
 
-        $owner = Role::where('organization_id', $organization->id)->where('guard_name', 'web')->where('name', 'Organization Owner')->first();
+        $owner = Role::where('organization_id', $organization->id)->where('name', 'Organization Owner')->first();
         $this->assertEqualsCanonicalizing(
             $organization->getDefaultRoles()['Organization Owner'],
             $owner->permissions->pluck('name')->all(),
@@ -52,7 +47,7 @@ class OrganizationDefaultRolesSetupTest extends IntegrationTestCase
         $first->forceDelete();
 
         $this->assertTrue(
-            Role::where('organization_id', $second->id)->where('guard_name', 'web')->where('name', 'Organization Owner')->first()
+            Role::where('organization_id', $second->id)->where('name', 'Organization Owner')->first()
                 ->permissions()->where('name', 'roles.assign')->exists()
         );
     }
@@ -79,7 +74,7 @@ class OrganizationDefaultRolesSetupTest extends IntegrationTestCase
             ->expectsOutput('Set up default roles for 1 organization(s).')
             ->assertSuccessful();
 
-        $this->assertSame(count($bare->getDefaultRoles()) * 2, Role::where('organization_id', $bare->id)->count());
+        $this->assertSame(count($bare->getDefaultRoles()), Role::where('organization_id', $bare->id)->count());
         $this->assertTrue(Permission::where('organization_id', $bare->id)->where('name', 'roles.assign')->exists());
         $this->assertSame($completeRoleIds, Role::where('organization_id', $complete->id)->pluck('id')->sort()->values()->all());
 

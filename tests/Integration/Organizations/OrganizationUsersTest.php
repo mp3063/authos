@@ -154,7 +154,7 @@ class OrganizationUsersTest extends IntegrationTestCase
         // ASSERT: Verify role updated
         $user->refresh();
         $this->assertSame(
-            [Role::where('name', 'Organization Admin')->where('organization_id', $this->organization->id)->where('guard_name', 'api')->firstOrFail()->id],
+            [Role::where('name', 'Organization Admin')->where('organization_id', $this->organization->id)->firstOrFail()->id],
             app(UserRoleService::class)->assignedRoleIds($user)->all()
         );
     }
@@ -370,7 +370,7 @@ class OrganizationUsersTest extends IntegrationTestCase
         // ASSERT: Verify all users have the role
         foreach ($users as $user) {
             $user->refresh();
-            $this->assertSame([Role::where('name', 'Organization Member')->where('organization_id', $this->organization->id)->where('guard_name', 'api')->firstOrFail()->id], $this->assignedRolesNamed($user, 'Organization Member')->pluck('id')->all());
+            $this->assertSame([Role::where('name', 'Organization Member')->where('organization_id', $this->organization->id)->firstOrFail()->id], $this->assignedRolesNamed($user, 'Organization Member')->pluck('id')->all());
         }
 
         // ASSERT: Verify audit log entries exist

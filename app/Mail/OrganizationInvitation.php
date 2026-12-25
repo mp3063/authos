@@ -47,7 +47,7 @@ class OrganizationInvitation extends Mailable implements ShouldQueue
                 'invitation' => $this->invitation,
                 'acceptUrl' => $this->invitation->getInvitationUrl(),
                 'organizationName' => $this->invitation->organization->name,
-                'inviterName' => $this->invitation->inviter->name,
+                'inviterName' => $this->invitation->inviterName(),
                 'role' => $this->invitation->role,
                 'expiresAt' => $this->invitation->expires_at->format('F j, Y'),
                 'customMessage' => $this->getCustomMessage(),

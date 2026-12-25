@@ -11,6 +11,7 @@ use App\Notifications\WebhookAutoDisabledNotification;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 
@@ -98,20 +99,6 @@ class WebhookDeliveryService extends BaseService
                 ->post($webhook->url, $delivery->payload);
 
             $durationMs = (int) ((microtime(true) - $startTime) * 1000);
-
-            // Check if successful (2xx status code)
-            if ($response->successful()) {
-                $this->markSuccess($delivery, $response, $durationMs);
-                $webhook->resetFailureCount();
-
-                return true;
-            }
-
-            // Failed response
-            $this->handleFailure($delivery, $response->status(), $response->body(), $durationMs);
-
-            return false;
-
         } catch (ConnectionException $e) {
             $this->handleException($e, 'webhook_delivery', [
                 'delivery_id' => $delivery->id,
@@ -141,6 +128,33 @@ class WebhookDeliveryService extends BaseService
             $this->handleFailure($delivery, 500, self::INTERNAL_ERROR);
 
             return false;
+        }
+
+        $this->recordAnswer($delivery, $response, $durationMs);
+
+        return $response->successful();
+    }
+
+    /**
+     * The receiver has the event, so an error in here must not lead to another delivery.
+     */
+    private function recordAnswer(WebhookDelivery $delivery, Response $response, int $durationMs): void
+    {
+        try {
+            if ($response->successful()) {
+                $this->markSuccess($delivery, $response, $durationMs);
+                $delivery->webhook->resetFailureCount();
+
+                return;
+            }
+
+            $this->handleFailure($delivery, $response->status(), $response->body(), $durationMs);
+        } catch (Exception $e) {
+            $this->handleException($e, 'webhook_answer_recording', [
+                'delivery_id' => $delivery->id,
+                'webhook_id' => $delivery->webhook_id,
+                'http_status' => $response->status(),
+            ]);
         }
     }
 

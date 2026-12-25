@@ -31,7 +31,7 @@ class ApiPolicyAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function it_lets_a_policy_allow_an_organization_owner_on_an_api_route(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'api');
+        $owner = $this->createUser([], 'Organization Owner');
         $config = $this->createSsoConfigurationFor($owner);
 
         $this->actingAsApiUserWithToken($owner)
@@ -53,7 +53,7 @@ class ApiPolicyAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function it_lets_a_policy_deny_an_owner_of_another_organization_on_an_api_route(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'api');
+        $owner = $this->createUser([], 'Organization Owner');
         $config = $this->createSsoConfigurationFor($this->createApiUser());
 
         $this->actingAsApiUserWithToken($owner)

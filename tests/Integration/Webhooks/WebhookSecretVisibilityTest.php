@@ -13,7 +13,7 @@ class WebhookSecretVisibilityTest extends IntegrationTestCase
     #[Test]
     public function it_hides_webhook_secrets_from_callers_who_cannot_update_webhooks(): void
     {
-        $reader = $this->createUser([], 'User', 'api');
+        $reader = $this->createUser([], 'User');
         CustomRole::factory()->forOrganization($reader->organization)
             ->create(['permissions' => ['webhooks.read']])
             ->assignToUser($reader);
@@ -29,7 +29,7 @@ class WebhookSecretVisibilityTest extends IntegrationTestCase
     #[Test]
     public function it_does_not_return_the_webhook_secret_to_a_read_only_caller(): void
     {
-        $reader = $this->createUser([], 'User', 'api');
+        $reader = $this->createUser([], 'User');
         CustomRole::factory()->forOrganization($reader->organization)
             ->create(['permissions' => ['webhooks.read']])
             ->assignToUser($reader);

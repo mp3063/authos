@@ -15,7 +15,7 @@ class OrganizationPermissionResolverTest extends TestCase
     #[Test]
     public function it_resolves_a_permission_of_an_org_role_without_a_preset_team_id(): void
     {
-        $user = $this->createUser([], 'Organization Admin', 'web');
+        $user = $this->createUser([], 'Organization Admin');
         $this->clearAmbientTeam($user);
 
         $this->assertTrue($user->hasOrganizationPermission('users.read'));
@@ -26,8 +26,8 @@ class OrganizationPermissionResolverTest extends TestCase
     #[Test]
     public function it_resolves_the_same_answer_for_web_and_api_guard_roles(): void
     {
-        $webAdmin = $this->createUser([], 'Organization Admin', 'web');
-        $apiAdmin = $this->createUser([], 'Organization Admin', 'api');
+        $webAdmin = $this->createUser([], 'Organization Admin');
+        $apiAdmin = $this->createUser([], 'Organization Admin');
 
         foreach ([$webAdmin, $apiAdmin] as $user) {
             $this->clearAmbientTeam($user);
@@ -42,7 +42,7 @@ class OrganizationPermissionResolverTest extends TestCase
     #[Test]
     public function it_resolves_custom_role_permissions(): void
     {
-        $user = $this->createUser([], 'User', 'web');
+        $user = $this->createUser([], 'User');
         $customRole = CustomRole::factory()->forOrganization($user->organization)->create([
             'permissions' => ['webhooks.update'],
         ]);
@@ -57,7 +57,7 @@ class OrganizationPermissionResolverTest extends TestCase
     #[Test]
     public function it_denies_users_without_an_organization(): void
     {
-        $user = $this->createUser([], 'Organization Owner', 'web');
+        $user = $this->createUser([], 'Organization Owner');
         $user->update(['organization_id' => null]);
 
         $this->assertFalse($user->hasOrganizationPermission('users.read'));
@@ -67,7 +67,7 @@ class OrganizationPermissionResolverTest extends TestCase
     #[Test]
     public function it_returns_false_for_an_unknown_permission(): void
     {
-        $user = $this->createUser([], 'Organization Owner', 'web');
+        $user = $this->createUser([], 'Organization Owner');
         CustomRole::factory()->forOrganization($user->organization)->create([
             'permissions' => ['reports.view'],
         ])->assignToUser($user);
@@ -79,8 +79,8 @@ class OrganizationPermissionResolverTest extends TestCase
     #[Test]
     public function it_restores_the_previous_team_id(): void
     {
-        $user = $this->createUser([], 'Organization Admin', 'web');
-        $otherOrganizationAdmin = $this->createUser([], 'Organization Admin', 'web');
+        $user = $this->createUser([], 'Organization Admin');
+        $otherOrganizationAdmin = $this->createUser([], 'Organization Admin');
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId($otherOrganizationAdmin->organization_id);
 
@@ -123,7 +123,7 @@ class OrganizationPermissionResolverTest extends TestCase
         $user = User::factory()->create(['organization_id' => null]);
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId(null);
-        $user->assignRole(Role::where('name', 'System Administrator')->where('guard_name', 'web')->whereNull('organization_id')->firstOrFail());
+        $user->assignRole(Role::where('name', 'System Administrator')->whereNull('organization_id')->firstOrFail());
         $registrar->setPermissionsTeamId($this->createOrganization()->id);
 
         return $user->fresh();

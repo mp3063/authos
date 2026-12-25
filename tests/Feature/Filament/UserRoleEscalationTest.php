@@ -147,7 +147,6 @@ class UserRoleEscalationTest extends IntegrationTestCase
     {
         return Role::where('name', $name)
             ->where('organization_id', $this->organization->id)
-            ->where('guard_name', 'web')
             ->firstOrFail();
     }
 }

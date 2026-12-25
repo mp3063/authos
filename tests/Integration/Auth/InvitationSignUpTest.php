@@ -8,13 +8,17 @@ use App\Filament\Resources\Invitations\Pages\EditInvitation;
 use App\Filament\Resources\Invitations\Pages\ListInvitations;
 use App\Mail\InvitationAccepted;
 use App\Mail\OrganizationInvitation;
+use App\Models\CustomRole;
 use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserConsent;
 use App\Services\UserRoleService;
+use Closure;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
@@ -40,7 +44,7 @@ class InvitationSignUpTest extends IntegrationTestCase
 
         Mail::fake();
         $this->organization = Organization::factory()->create(['name' => 'Alaska Airways', 'slug' => 'alaska']);
-        $this->admin = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'api');
+        $this->admin = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin');
     }
 
     #[Test]
@@ -185,9 +189,23 @@ class InvitationSignUpTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_member_does_not_accept_an_invitation_that_is_cancelled_at_the_same_moment(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL], 'User');
+        $invitation = $this->invite('User Manager');
+        $this->actingAsApiUserWithToken($member);
+        $this->whenTheNextTransactionBegins(fn () => Invitation::whereKey($invitation->id)->update(['status' => 'cancelled']));
+
+        $this->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertStatus(400);
+
+        $this->assertNotSame('accepted', $invitation->fresh()->status);
+        $this->assertSame(['User'], $this->roleNames($member));
+    }
+
+    #[Test]
     public function a_member_signs_in_and_accepts(): void
     {
-        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL, 'password' => self::PASSWORD], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL, 'password' => self::PASSWORD], 'User');
         $invitation = $this->invite('User Manager');
         $link = $invitation->getInvitationUrl();
 
@@ -204,7 +222,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     public function somebody_else_who_is_signed_in_does_not_use_up_the_invitation(): void
     {
         $invitation = $this->invite('User Manager');
-        $other = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $other = $this->createUser(['organization_id' => $this->organization->id], 'User');
 
         $this->actingAs($other)->get($invitation->getInvitationUrl())->assertRedirect(route('account.connections'))->assertSessionHasErrors('provider');
 
@@ -215,7 +233,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_account_of_another_organization_does_not_move(): void
     {
-        $account = $this->createUser(['email' => self::EMAIL], 'User', 'api');
+        $account = $this->createUser(['email' => self::EMAIL], 'User');
         $invitation = $this->invite('User');
 
         $this->followingRedirects()->get($invitation->getInvitationUrl())->assertOk()->assertSee('cannot join Alaska Airways')->assertDontSee('I accept the terms of service');
@@ -261,7 +279,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_admin_cannot_turn_the_invitation_of_an_owner_into_their_own(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $invitation = $this->invite('User', $owner);
         $this->actingAs($this->admin);
 
@@ -282,7 +300,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[Test]
     public function a_member_gets_no_role_from_an_inviter_who_was_deactivated(): void
     {
-        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL], 'User');
         $invitation = $this->invite('User Manager');
         $this->admin->update(['is_active' => false]);
 
@@ -297,7 +315,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[TestWith(['view'])]
     public function the_panel_does_not_send_the_token_to_the_browser(string $page): void
     {
-        $invitation = $this->invite('User Manager', $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api'));
+        $invitation = $this->invite('User Manager', $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'));
 
         $this->actingAs($this->admin)->get("/admin/invitations/{$invitation->id}".($page === 'edit' ? '/edit' : ''))
             ->assertOk()
@@ -308,7 +326,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[Test]
     public function only_the_inviter_reads_the_token(): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $invitation = $this->invite('Organization Owner', $owner);
         $url = "/api/v1/organizations/{$this->organization->id}/invitations";
 
@@ -325,7 +343,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[Test]
     public function a_new_role_takes_the_old_link_away(): void
     {
-        $manager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api');
+        $manager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
         $invitation = $this->invite('User', $manager);
         $oldToken = $invitation->token;
         $this->actingAs($this->admin);
@@ -346,7 +364,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_expired_invitation_that_is_extended_later_has_a_new_link_too(): void
     {
-        $invitation = $this->invite('User', $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api'));
+        $invitation = $this->invite('User', $this->createUser(['organization_id' => $this->organization->id], 'User Manager'));
         $oldToken = $invitation->token;
         $invitation->update(['expires_at' => now()->subDay()]);
         $this->actingAs($this->admin);
@@ -412,7 +430,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[TestWith(['deleted'])]
     public function who_resends_vouches_for_an_inviter_who_no_longer_can(string $case): void
     {
-        $former = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'api');
+        $former = $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin');
         $invitation = $this->invite('User Manager', $former);
         $this->endInviter($former, $case);
 
@@ -431,7 +449,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[TestWith([false])]
     public function an_invitation_that_nobody_vouches_for_is_not_resent(bool $inThePanel): void
     {
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $invitation = $this->invite('Organization Owner', $owner);
         $this->endInviter($owner, 'deactivated');
 
@@ -466,6 +484,219 @@ class InvitationSignUpTest extends IntegrationTestCase
         $this->assertStringContainsString('API Request Started', $logged);
         $this->assertStringContainsString('invitations', $metrics);
         $this->assertStringNotContainsString($invitation->token, $logged.$metrics);
+    }
+
+    #[Test]
+    #[TestWith(['api'])]
+    #[TestWith(['page'])]
+    #[TestWith(['member'])]
+    public function an_invitation_gives_its_custom_role(string $way): void
+    {
+        $member = $way === 'member' ? $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL], 'User') : null;
+        $invitation = $member === null ? $this->bulkInvite($this->customRole(['users.update'])) : $this->invite('User Manager');
+        $invitation->update(['metadata' => ['custom_role_id' => $this->customRole(['users.update'])->id]]);
+
+        match ($way) {
+            'api' => $this->registerThroughTheApi($invitation->token)->assertCreated(),
+            'page' => $this->submit(['invitation' => $invitation->token])->assertHasNoErrors(),
+            'member' => $this->actingAsApiUserWithToken($member)->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertOk(),
+        };
+
+        $member = User::where('email', self::EMAIL)->sole();
+        $this->assertSame(['Dispatcher'], $member->customRoles()->pluck('name')->all());
+        $this->assertSame($this->admin->id, (int) $member->customRoles()->sole()->pivot->getAttribute('granted_by'));
+        $this->assertTrue($member->hasOrganizationPermission('users.update'));
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function a_custom_role_the_inviter_cannot_grant_brings_nobody_in(bool $api): void
+    {
+        $invitation = $this->invite('User');
+        $invitation->update(['metadata' => ['custom_role_id' => $this->customRole(['users.delete'])->id]]);
+
+        $api
+            ? $this->registerThroughTheApi($invitation->token)->assertUnprocessable()->assertJsonValidationErrors('invitation_token')
+            : $this->submit(['invitation' => $invitation->token])->assertHasErrors('data.email');
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL]);
+        $this->assertSame('pending', $invitation->fresh()->status);
+    }
+
+    #[Test]
+    #[TestWith(['edit'])]
+    #[TestWith(['resend'])]
+    public function who_takes_an_invitation_over_does_not_vouch_for_its_custom_role(string $way): void
+    {
+        $inviter = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
+        $invitation = $this->invite('User', $inviter);
+        $invitation->update(['metadata' => ['note' => 'kept', 'custom_role_id' => $this->customRole(['applications.read'])->id]]);
+
+        if ($way === 'edit') {
+            $this->actingAs($this->admin);
+            Livewire::test(EditInvitation::class, ['record' => $invitation->id])
+                ->fillForm(['role' => 'User Manager'])->call('save')->assertHasNoFormErrors();
+        } else {
+            $inviter->update(['is_active' => false]);
+            $this->actingAsApiUserWithToken($this->admin)
+                ->postJson("/api/v1/organizations/{$this->organization->id}/invitations/{$invitation->id}/resend")->assertOk();
+        }
+        $this->app['auth']->forgetGuards();
+
+        $invitation->refresh();
+        $this->assertSame([$this->admin->id, ['note' => 'kept']], [$invitation->inviter_id, $invitation->metadata]);
+        $this->registerThroughTheApi($invitation->token)->assertCreated();
+        $this->assertSame(0, User::where('email', self::EMAIL)->sole()->customRoles()->count());
+    }
+
+    #[Test]
+    #[TestWith(['inactive'])]
+    #[TestWith(['deleted'])]
+    #[TestWith(['foreign'])]
+    #[TestWith(['nonsense'])]
+    public function a_custom_role_that_does_not_exist_here_is_left_out(string $case): void
+    {
+        $role = $this->customRole(['applications.read'], $case === 'foreign' ? Organization::factory()->create() : null);
+        $invitation = $this->invite('User');
+        $invitation->update(['metadata' => ['custom_role_id' => $case === 'nonsense' ? ['x' => 1] : $role->id]]);
+        match ($case) {
+            'inactive' => $role->update(['is_active' => false]),
+            'deleted' => $role->delete(),
+            default => null,
+        };
+
+        $this->registerThroughTheApi($invitation->token)->assertCreated();
+
+        $member = User::where('email', self::EMAIL)->sole();
+        $this->assertSame(['User'], $this->roleNames($member));
+        $this->assertSame(0, $member->customRoles()->count());
+    }
+
+    #[Test]
+    public function without_an_inviter_the_invitation_names_the_organization(): void
+    {
+        $invitation = $this->invite('User');
+        $this->admin->delete();
+
+        $this->getJson("/api/v1/invitations/{$invitation->token}")->assertOk()->assertJsonPath('invitation.inviter_name', 'Alaska Airways');
+        $this->assertStringContainsString('Alaska Airways has invited you', strip_tags((new OrganizationInvitation($invitation->fresh()))->render()));
+    }
+
+    #[Test]
+    #[TestWith(['cancelled', 'This invitation has been cancelled'])]
+    #[TestWith(['declined', 'This invitation has been declined'])]
+    #[TestWith(['accepted', 'This invitation has been accepted'])]
+    #[TestWith(['expired', 'This invitation has expired'])]
+    public function an_invitation_that_is_over_tells_its_real_status(string $status, string $message): void
+    {
+        $invitation = $this->invite('User');
+        $invitation->update($status === 'expired' ? ['expires_at' => now()->subMinute()] : ['status' => $status]);
+
+        $this->getJson("/api/v1/invitations/{$invitation->token}")->assertStatus(400)->assertExactJson(['message' => $message, 'status' => $status]);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function an_invitation_submitted_twice_at_the_same_time_is_refused_the_second_time(bool $api): void
+    {
+        $invitation = $this->invite('User');
+        $this->whenTheNextTransactionBegins(function () use ($invitation): void {
+            User::factory()->create(['email' => self::EMAIL, 'organization_id' => $this->organization->id]);
+            Invitation::whereKey($invitation->id)->update(['status' => 'accepted']);
+        });
+
+        $api
+            ? $this->registerThroughTheApi($invitation->token)->assertUnprocessable()->assertJsonValidationErrors('invitation_token')
+            : $this->submit(['invitation' => $invitation->token])->assertHasErrors('data.email')->assertSee('This invitation has already been used');
+
+        $this->assertDatabaseMissing('users', ['email' => self::EMAIL, 'name' => 'New Member']);
+        $this->assertGuest();
+    }
+
+    #[Test]
+    public function the_form_offers_the_roles_the_caller_may_grant_by_their_exact_names(): void
+    {
+        $this->actingAs($this->admin);
+        $options = fn (Testable $page): array => array_keys($page->instance()->form->getComponent('role')->getOptions());
+
+        $create = Livewire::test(CreateInvitation::class)->assertFormSet(['role' => 'User']);
+
+        $this->assertEqualsCanonicalizing(['Application Manager', 'Organization Admin', 'Organization Member', 'User', 'User Manager'], $options($create));
+
+        $this->actingAs($this->createSuperAdmin());
+        $create = Livewire::test(CreateInvitation::class)->fillForm(['organization_id' => $this->organization->id]);
+        $this->assertEqualsCanonicalizing(array_keys($this->organization->getDefaultRoles()), $options($create));
+    }
+
+    #[Test]
+    #[TestWith(['user'])]
+    #[TestWith(['User'])]
+    public function an_invitation_for_an_ordinary_member_can_be_saved_in_the_form(string $stored): void
+    {
+        $this->actingAs($this->admin);
+        $invitation = $this->invite($stored);
+        $token = $invitation->token;
+
+        Livewire::test(EditInvitation::class, ['record' => $invitation->id])
+            ->assertFormSet(['role' => 'User'])
+            ->fillForm(['expires_at' => now()->addDays(20)])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue($invitation->fresh()->expires_at->isAfter(now()->addDays(19)));
+        $this->assertSame($token, $invitation->fresh()->token);
+    }
+
+    #[Test]
+    #[TestWith(['Organization Owner'])]
+    #[TestWith(['Retired Role'])]
+    public function a_role_the_editor_cannot_grant_stays_when_only_the_date_changes(string $stored): void
+    {
+        $this->actingAs($this->admin);
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
+        $invitation = $this->invite($stored, $owner);
+
+        Livewire::test(EditInvitation::class, ['record' => $invitation->id])
+            ->fillForm(['expires_at' => now()->addDays(20)])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $invitation->refresh();
+        $this->assertTrue($invitation->expires_at->isAfter(now()->addDays(19)));
+        $this->assertSame([$stored, $owner->id], [$invitation->role, $invitation->inviter_id]);
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     */
+    private function customRole(array $permissions, ?Organization $organization = null): CustomRole
+    {
+        return CustomRole::where('name', 'Dispatcher')->first()
+            ?? CustomRole::factory()->forOrganization($organization ?? $this->organization)->create(['name' => 'Dispatcher', 'permissions' => $permissions, 'is_active' => true]);
+    }
+
+    private function bulkInvite(CustomRole $role): Invitation
+    {
+        $this->actingAsApiUserWithToken($this->admin)
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/invite-users", ['invitations' => [['email' => self::EMAIL, 'role' => 'User', 'custom_role_id' => $role->id]]])
+            ->assertCreated();
+        $this->app['auth']->forgetGuards();
+
+        return Invitation::sole();
+    }
+
+    private function whenTheNextTransactionBegins(Closure $callback): void
+    {
+        $waiting = true;
+        $level = DB::transactionLevel();
+        Event::listen(function (TransactionBeginning $event) use (&$waiting, $level, $callback): void {
+            if ($waiting && $event->connection->transactionLevel() > $level) {
+                $waiting = false;
+                $callback();
+            }
+        });
     }
 
     private function endInviter(User $inviter, string $how): void
@@ -540,6 +771,6 @@ class InvitationSignUpTest extends IntegrationTestCase
     {
         $roles = app(UserRoleService::class);
         $roles->assignedRoleIds($user)->each(fn (int $id) => $roles->removeRole($user, (string) $id));
-        $roles->assignRole($user, (string) $this->organization->roles()->where('name', $role)->where('guard_name', 'api')->sole()->id);
+        $roles->assignRole($user, (string) $this->organization->roles()->where('name', $role)->sole()->id);
     }
 }

@@ -226,7 +226,7 @@ class UserCrudTest extends TestCase
         $owner = $this->createUser([
             'organization_id' => $this->organization->id,
             'email' => 'owner@test.com',
-        ], 'Organization Owner', 'api');
+        ], 'Organization Owner');
 
         Passport::actingAs($owner, ['users.delete']);
 
@@ -345,7 +345,7 @@ class UserCrudTest extends TestCase
             'email' => 'other@test.com',
         ]);
 
-        Passport::actingAs($this->createUser(['organization_id' => $this->organization->id], 'Auditor', 'api'), ['users.read']);
+        Passport::actingAs($this->createUser(['organization_id' => $this->organization->id], 'Auditor'), ['users.read']);
 
         // ACT - Try to access user from different organization
         $response = $this->getJson("/api/v1/users/{$otherUser->id}");

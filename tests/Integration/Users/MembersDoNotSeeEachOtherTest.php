@@ -35,7 +35,7 @@ class MembersDoNotSeeEachOtherTest extends IntegrationTestCase
         Http::fake();
         $this->organization = Organization::factory()->openToSignUp()->create(['slug' => 'alaska']);
         $this->application = Application::factory()->create(['organization_id' => $this->organization->id]);
-        $this->colleague = $this->createUser(['organization_id' => $this->organization->id, 'name' => 'Colleague Zzyzx', 'email' => 'colleague-zzyzx@example.com'], 'User', 'api');
+        $this->colleague = $this->createUser(['organization_id' => $this->organization->id, 'name' => 'Colleague Zzyzx', 'email' => 'colleague-zzyzx@example.com'], 'User');
         $this->application->users()->attach($this->colleague, ['granted_at' => now()]);
         AuthenticationLog::factory()->create(['user_id' => $this->colleague->id]);
         $this->createAccessToken($this->colleague, ['openid'], $this->application->passport_client_id);
@@ -72,7 +72,7 @@ class MembersDoNotSeeEachOtherTest extends IntegrationTestCase
     #[TestWith(['Organization Member'])]
     public function no_read_endpoint_names_a_colleague_to_an_ordinary_member(string $role): void
     {
-        $member = $this->createUser(['organization_id' => $this->organization->id], $role, 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], $role);
         $this->actingAsApiUserWithToken($member);
         [$answered, $leaks] = [0, []];
 
@@ -97,7 +97,7 @@ class MembersDoNotSeeEachOtherTest extends IntegrationTestCase
         $roles = $this->organization->roles()->with('permissions')->whereIn('name', ['User', 'Organization Member', 'Auditor'])->get();
         $roles->each(fn ($role) => $role->givePermissionTo($this->organization->permissions()->where('name', 'users.read')->where('guard_name', $role->guard_name)->sole()));
         $custom = CustomRole::factory()->forOrganization($this->organization)->create(['permissions' => ['users.read']]);
-        $member = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $this->organization->id], 'User');
         $this->actingAsApiUserWithToken($member)->getJson('/api/v1/users')->assertOk();
 
         (require database_path('migrations/2026_12_24_100000_take_users_read_from_ordinary_members.php'))->up();

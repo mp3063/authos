@@ -69,14 +69,14 @@ class ComplianceReportPolicyMatrixTest extends TestCase
     private function actor(string $role): User
     {
         if ($role === 'no organization') {
-            $user = $this->createUser([], 'Organization Owner', 'web');
+            $user = $this->createUser([], 'Organization Owner');
             $user->update(['organization_id' => null]);
 
             return $user;
         }
 
         if (str_starts_with($role, 'custom:')) {
-            $user = $this->createUser([], 'User', 'web');
+            $user = $this->createUser([], 'User');
             CustomRole::factory()->forOrganization($user->organization)
                 ->create(['permissions' => [substr($role, strlen('custom:'))]])
                 ->assignToUser($user);
@@ -84,7 +84,7 @@ class ComplianceReportPolicyMatrixTest extends TestCase
             return $user;
         }
 
-        return $this->createUser([], $role, 'web');
+        return $this->createUser([], $role);
     }
 
     /**

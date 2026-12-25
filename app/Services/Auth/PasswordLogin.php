@@ -18,6 +18,7 @@ class PasswordLogin
         protected LoginGate $gate,
         protected LoginFailureRecorder $failures,
         protected LdapPasswordVerifier $ldapPasswords,
+        protected EmailConfirmation $emailConfirmation,
     ) {}
 
     /**
@@ -44,6 +45,10 @@ class PasswordLogin
             $this->failures->record($request, $email, $user, $clientId, 'account_inactive', 'login_blocked');
 
             return new LoginOutcome(LoginResult::Inactive, $user);
+        }
+
+        if ($this->emailConfirmation->refuses($user)) {
+            return new LoginOutcome(LoginResult::EmailConfirmationRequired, $user);
         }
 
         if ($user->mustSetUpMfa()) {

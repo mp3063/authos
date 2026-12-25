@@ -19,8 +19,8 @@ class CacheClearUserTest extends IntegrationTestCase
         config(['cache.default' => 'database']);
         $prefix = config('cache.prefix', '');
         $organization = Organization::factory()->create();
-        $user = $this->createUser(['organization_id' => $organization->id], 'User', 'api');
-        $other = $this->createUser(['organization_id' => $organization->id], 'User', 'api');
+        $user = $this->createUser(['organization_id' => $organization->id], 'User');
+        $other = $this->createUser(['organization_id' => $organization->id], 'User');
         $perms = md5('users.read');
         $query = md5('');
 
@@ -59,7 +59,7 @@ class CacheClearUserTest extends IntegrationTestCase
             $this->markTestSkipped('Redis is not running.');
         }
         $organization = Organization::factory()->create();
-        $user = $this->createUser(['organization_id' => $organization->id], 'User', 'api');
+        $user = $this->createUser(['organization_id' => $organization->id], 'User');
         $own = 'api_cache:GET:_api_v1_users:'.md5('').":{$user->id}:".md5('a');
         $other = 'api_cache:GET:_api_v1_users:'.md5('').':'.($user->id + 1).':'.md5('a');
         Cache::store('redis')->put($own, 'x', 60);

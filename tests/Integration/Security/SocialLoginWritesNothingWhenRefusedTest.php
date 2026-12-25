@@ -5,8 +5,10 @@ namespace Tests\Integration\Security;
 use App\Models\Organization;
 use App\Models\SocialAccount;
 use App\Models\User;
+use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Config;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\FakesSocialiteUsers;
 use Tests\Integration\IntegrationTestCase;
 
@@ -127,6 +129,19 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith(['myspace'])]
+    #[TestWith(['github'])]
+    public function a_provider_that_is_not_available_is_refused_with_a_notice(string $provider): void
+    {
+        Config::set('services.github.client_id', null);
+
+        foreach (["/auth/social/{$provider}", "/auth/social/{$provider}/callback?state=".$this->issueSocialState($provider)] as $url) {
+            $this->get($url)->assertRedirect('/admin/login');
+            Notification::assertNotified('This sign-in provider is not available.');
+        }
+    }
+
+    #[Test]
     public function it_does_not_create_a_user_when_the_web_path_refuses_an_unknown_email(): void
     {
         Organization::factory()->create(['is_active' => true]);
@@ -135,7 +150,8 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
 
         $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
-        $response->assertRedirect('/admin/login?error=insufficient_privileges');
+        $response->assertRedirect('/admin/login');
+        Notification::assertNotified('You have no access to this panel.');
         $this->assertGuest();
         $this->assertSame($usersBefore, User::count());
         $this->assertDatabaseMissing('users', ['email' => 'stranger@example.com']);
@@ -150,7 +166,8 @@ class SocialLoginWritesNothingWhenRefusedTest extends IntegrationTestCase
 
         $response = $this->get('/auth/social/google/callback?state='.$this->issueSocialState('google'));
 
-        $response->assertRedirect('/admin/login?error=insufficient_privileges');
+        $response->assertRedirect('/admin/login');
+        Notification::assertNotified('You have no access to this panel.');
         $this->assertGuest();
         $this->assertDatabaseMissing('social_accounts', ['user_id' => $user->id]);
         $this->assertNull($user->fresh()->provider_id);

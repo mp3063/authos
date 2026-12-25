@@ -188,7 +188,8 @@ class SocialSignUpTest extends IntegrationTestCase
     {
         $target = (string) $this->get("/auth/social/google{$query}")->assertRedirect()->headers->get('Location');
 
-        $this->returnToThePanel($target)->assertRedirect('/admin/login?error=insufficient_privileges');
+        $this->returnToThePanel($target)->assertRedirect('/admin/login');
+        Notification::assertNotified('You have no access to this panel.');
 
         $this->assertNobodyJoined();
     }
@@ -196,7 +197,7 @@ class SocialSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_account_that_exists_is_signed_in_and_stays_as_it_is(): void
     {
-        $owner = $this->createUser(['email' => self::EMAIL], 'Organization Owner', 'web');
+        $owner = $this->createUser(['email' => self::EMAIL], 'Organization Owner');
         $roles = app(UserRoleService::class)->assignedRoleIds($owner)->all();
 
         $this->returnToThePanel($this->clickSignUp(['organization' => 'alaska']))->assertRedirect('/admin');
@@ -210,7 +211,7 @@ class SocialSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_account_that_exists_needs_no_terms_in_the_api(): void
     {
-        $member = $this->createUser(['email' => self::EMAIL], 'User', 'api');
+        $member = $this->createUser(['email' => self::EMAIL], 'User');
 
         $this->returnToTheApi($this->startAtTheApi([]))->assertOk()->assertJsonPath('data.user.id', $member->id);
     }
@@ -223,7 +224,8 @@ class SocialSignUpTest extends IntegrationTestCase
         $invitation = $this->invite('User');
         $model::creating(fn () => throw new RuntimeException('database gone'));
 
-        $this->returnToThePanel($this->clickSignUp(['invitation' => $invitation->token]))->assertRedirect('/admin/login?error=authentication_failed');
+        $this->returnToThePanel($this->clickSignUp(['invitation' => $invitation->token]))->assertRedirect('/admin/login');
+        Notification::assertNotified('We could not sign you in with that provider. Please try again.');
         $this->returnToTheApi($this->startAtTheApi(['invitation_token' => $invitation->token, 'terms_accepted' => '1']))->assertStatus(400);
 
         $this->assertNobodyJoined();
@@ -231,19 +233,68 @@ class SocialSignUpTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function an_invitation_offers_only_providers_that_confirm_an_email(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function only_providers_that_confirm_an_email_are_offered(bool $invited): void
     {
-        config(['services.facebook' => ['client_id' => 'id', 'client_secret' => 'secret', 'redirect' => url('/callback')]]);
+        foreach (['facebook', 'twitter', 'linkedin', 'github'] as $provider) {
+            $this->configure($provider);
+        }
 
-        $this->get('/admin/register?organization=alaska')->assertSee('Sign up with Google')->assertSee('Sign up with Facebook');
-        $this->get('/admin/register?invitation='.$this->invite('User')->token)->assertSee('Sign up with Google')->assertDontSee('Sign up with Facebook');
+        $this->get('/admin/register?'.($invited ? 'invitation='.$this->invite('User')->token : 'organization=alaska'))
+            ->assertSee('Sign up with Google')
+            ->assertSee('Sign up with LinkedIn')
+            ->assertSee('Sign up with GitHub')
+            ->assertDontSee('Sign up with Facebook')
+            ->assertDontSee('Sign up with Twitter');
+    }
+
+    #[Test]
+    #[TestWith(['facebook'])]
+    #[TestWith(['twitter'])]
+    public function a_provider_that_does_not_confirm_the_email_creates_nobody(string $provider): void
+    {
+        $this->configure($provider);
+        $this->signInThroughFakedSocialiteAs($provider, "{$provider}-1", self::EMAIL);
+
+        Livewire::withQueryParams(['organization' => 'alaska'])->test(Register::class)
+            ->set('data.terms_accepted', true)
+            ->call('signUpWith', $provider)
+            ->assertNoRedirect();
+        $state = $this->issueSocialState($provider, 'alaska', true);
+        $this->get("/auth/social/{$provider}/callback?state={$state}")->assertRedirect(route('filament.admin.auth.register', ['organization' => 'alaska']));
+
+        foreach (['alaska', null] as $slug) {
+            $this->getJson("/api/v1/auth/social/{$provider}/callback?state=".$this->issueSocialState($provider, $slug, true))
+                ->assertUnprocessable()
+                ->assertJsonPath('error', 'email_unconfirmed');
+        }
+
+        $this->assertNobodyJoined();
+        $this->assertGuest();
+    }
+
+    #[Test]
+    public function google_creates_nobody_for_an_email_it_has_not_confirmed(): void
+    {
+        $this->signInThroughFakedSocialiteAs('google', 'google-1', self::EMAIL, ['email_verified' => false]);
+
+        $this->returnToThePanel($this->clickSignUp(['organization' => 'alaska']))->assertRedirect(route('filament.admin.auth.register', ['organization' => 'alaska']));
+        $this->returnToTheApi($this->startAtTheApi(['organization' => 'alaska', 'terms_accepted' => '1']))->assertUnprocessable()->assertJsonPath('error', 'email_unconfirmed');
+
+        $this->assertNobodyJoined();
+    }
+
+    private function configure(string $provider): void
+    {
+        config(["services.{$provider}" => ['client_id' => 'id', 'client_secret' => 'secret', 'redirect' => url('/callback')]]);
     }
 
     private function invite(string $role): Invitation
     {
         return Invitation::factory()->create([
             'organization_id' => $this->organization->id,
-            'inviter_id' => $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'api')->id,
+            'inviter_id' => $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin')->id,
             'email' => self::EMAIL,
             'role' => $role,
         ]);

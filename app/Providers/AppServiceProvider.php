@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -138,6 +139,8 @@ class AppServiceProvider extends ServiceProvider
         Queue::after($resetPermissionTeam);
         Queue::failing($resetPermissionTeam);
 
+        Markdown::withSecuredEncoding();
+
         // Configure rate limiting
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
@@ -155,6 +158,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('confirm-password', fn (Request $request) => [
             Limit::perMinute(5)->by('confirm-password:'.$request->user()?->getAuthIdentifier())->response($this->hostedTooManyAttempts('password')),
             Limit::perMinute(20)->by('confirm-password-ip:'.$request->ip())->response($this->hostedTooManyAttempts('password')),
+        ]);
+
+        RateLimiter::for('confirm-email', fn (Request $request) => [
+            Limit::perMinute(5)->by('confirm-email:'.($request->hasValidRelativeSignature() ? $request->route('user') : 'invalid|'.$request->ip()))->response($this->hostedTooManyAttempts('password')),
+            Limit::perMinute(20)->by('confirm-email-ip:'.$request->ip())->response($this->hostedTooManyAttempts('password')),
         ]);
 
         RateLimiter::for('hosted-mfa', fn (Request $request) => Limit::perMinute(10)

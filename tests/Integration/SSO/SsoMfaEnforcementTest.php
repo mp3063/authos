@@ -8,8 +8,10 @@ use App\Models\Organization;
 use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
+use App\Notifications\EmailConfirmationNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -273,19 +275,7 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
     public function it_logs_and_counts_every_sso_sign_in_once(string $flow, bool $mfa): void
     {
         $user = $mfa ? User::factory()->withMfa()->create() : User::factory()->create(['mfa_methods' => null]);
-        if ($flow === 'oidc') {
-            $configuration = $this->createOidcConfiguration($user);
-            $applicationId = $configuration->application_id;
-            $response = $this->completeOidcCallback($user, $configuration);
-        } else {
-            $application = $this->createSamlApplication($user);
-            $applicationId = $application->id;
-            $user->applications()->syncWithoutDetaching([$applicationId => ['granted_at' => now()]]);
-            if ($flow === 'saml') {
-                $this->createPendingSamlRequest($application, $user);
-            }
-            $response = $flow === 'saml' ? $this->postSamlCallback($user) : $this->postIdpInitiatedAssertion($user);
-        }
+        [$response, $applicationId] = $this->signInThrough($flow, $user);
         if ($mfa) {
             $this->assertSame(0, $user->applications()->findOrFail($applicationId)->pivot->login_count);
             $response = $this->verifyChallenge($response->json('challenge_token'), $user);
@@ -297,6 +287,46 @@ class SsoMfaEnforcementTest extends IntegrationTestCase
         $access = $user->applications()->findOrFail($applicationId)->pivot;
         $this->assertSame(1, $access->login_count);
         $this->assertNotNull($access->last_login_at);
+    }
+
+    #[Test]
+    #[DataProvider('signIns')]
+    public function it_gives_nothing_to_a_user_who_has_not_confirmed_the_email(string $flow, bool $mfa): void
+    {
+        Notification::fake();
+        $user = $mfa ? User::factory()->withMfa()->unverified()->create() : User::factory()->unverified()->create(['mfa_methods' => null]);
+        $user->forceFill(['must_confirm_email' => true])->save();
+
+        [$response] = $this->signInThrough($flow, $user);
+
+        $response->assertForbidden()
+            ->assertJsonPath('error', 'email_confirmation_required')
+            ->assertJsonMissingPath('session')
+            ->assertJsonMissingPath('challenge_token');
+        $this->assertSame(0, SSOSession::where('user_id', $user->id)->active()->whereNull('metadata->pending')->count());
+        $this->assertDatabaseMissing('authentication_logs', ['user_id' => $user->id, 'event' => 'sso_login_success']);
+        Notification::assertSentToTimes($user, EmailConfirmationNotification::class, 1);
+    }
+
+    /**
+     * @return array{TestResponse, int}
+     */
+    private function signInThrough(string $flow, User $user): array
+    {
+        if ($flow === 'oidc') {
+            $configuration = $this->createOidcConfiguration($user);
+
+            return [$this->completeOidcCallback($user, $configuration), $configuration->application_id];
+        }
+
+        $application = $this->createSamlApplication($user);
+        $user->applications()->syncWithoutDetaching([$application->id => ['granted_at' => now()]]);
+
+        if ($flow === 'saml') {
+            $this->createPendingSamlRequest($application, $user);
+        }
+
+        return [$flow === 'saml' ? $this->postSamlCallback($user) : $this->postIdpInitiatedAssertion($user), $application->id];
     }
 
     /**

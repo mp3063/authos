@@ -10,6 +10,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Services\SocialAuthService;
 use Exception;
+use Filament\Notifications\Notification;
 use Illuminate\Testing\TestResponse;
 use Laravel\Socialite\Facades\Socialite;
 use Mockery;
@@ -315,14 +316,15 @@ class HostedSocialLoginTest extends IntegrationTestCase
 
         $response = $this->get($this->callbackUrl($state));
 
-        $response->assertRedirect('/admin/login?error=insufficient_privileges');
+        $response->assertRedirect('/admin/login');
+        Notification::assertNotified('You have no access to this panel.');
         $this->assertGuest('web');
     }
 
     #[Test]
     public function it_keeps_panel_social_login_unchanged(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $owner->unsetRelation('roles')->unsetRelation('permissions');
         $state = $this->stateFromProviderRedirect($this->get('/auth/social/google'));

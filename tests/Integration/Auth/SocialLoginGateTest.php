@@ -252,7 +252,7 @@ class SocialLoginGateTest extends IntegrationTestCase
      */
     private function panelOwner(array $attributes = []): User
     {
-        $owner = $this->createUser($attributes, 'Organization Owner', 'web');
+        $owner = $this->createUser($attributes, 'Organization Owner');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $owner->unsetRelation('roles')->unsetRelation('permissions');
 

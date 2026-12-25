@@ -51,13 +51,13 @@ class BulkExportRoleScopeTest extends TestCase
         $roles->assignRole($this->foreignAuditorHolder, (string) $this->roleNamed('Auditor', $foreignOrganization->id)->id);
 
         $this->globalRoleHolder = User::factory()->create(['organization_id' => $this->organization->id]);
-        $globalRole = Role::create(['name' => 'Platform Support', 'guard_name' => 'api', 'organization_id' => null]);
+        $globalRole = Role::create(['name' => 'Platform Support', 'guard_name' => 'web', 'organization_id' => null]);
         $roles->assignRole($this->globalRoleHolder, (string) $globalRole->id);
     }
 
     private function roleNamed(string $name, int $organizationId): Role
     {
-        return Role::where('name', $name)->where('guard_name', 'api')->where('organization_id', $organizationId)->firstOrFail();
+        return Role::where('name', $name)->where('organization_id', $organizationId)->firstOrFail();
     }
 
     private function holderOfOwnAndForeignRoles(): User
@@ -212,11 +212,11 @@ class BulkExportRoleScopeTest extends TestCase
     public function it_lists_each_role_name_once(): void
     {
         $user = User::factory()->create(['organization_id' => $this->organization->id]);
-        $web = Role::create(['name' => 'Dual', 'guard_name' => 'web', 'organization_id' => null]);
-        $api = Role::create(['name' => 'Dual', 'guard_name' => 'api', 'organization_id' => null]);
+        $global = Role::create(['name' => 'Dual', 'guard_name' => 'web', 'organization_id' => null]);
+        $own = $this->organization->createRole('Dual');
         $roles = app(UserRoleService::class);
-        $roles->assignRole($user, (string) $web->id);
-        $roles->assignRole($user, (string) $api->id);
+        $roles->assignRole($user, (string) $global->id);
+        $roles->assignRole($user, (string) $own->id);
         $exportJob = $this->csvExportJob();
 
         (new ExportUsersJob($exportJob))->handle($this->csvService());

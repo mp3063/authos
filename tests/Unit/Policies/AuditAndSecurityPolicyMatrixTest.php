@@ -99,7 +99,7 @@ class AuditAndSecurityPolicyMatrixTest extends TestCase
     #[Test]
     public function it_scopes_an_incident_without_an_organization_id_to_its_users_organization(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $incident = SecurityIncident::factory()->create([
             'organization_id' => null,
             'user_id' => User::factory()->create(['organization_id' => $owner->organization_id])->id,
@@ -116,7 +116,7 @@ class AuditAndSecurityPolicyMatrixTest extends TestCase
     #[Test]
     public function it_denies_an_incident_without_user_or_organization_to_non_super_admins(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $incident = SecurityIncident::factory()->create(['organization_id' => null, 'user_id' => null]);
 
         $this->assertFalse(Gate::forUser($owner)->allows('view', $incident));
@@ -228,14 +228,14 @@ class AuditAndSecurityPolicyMatrixTest extends TestCase
     private function actor(string $role): User
     {
         if ($role === 'no organization') {
-            $user = $this->createUser([], 'Organization Owner', 'web');
+            $user = $this->createUser([], 'Organization Owner');
             $user->update(['organization_id' => null]);
 
             return $user;
         }
 
         if (str_starts_with($role, 'custom:')) {
-            $user = $this->createUser([], 'User', 'web');
+            $user = $this->createUser([], 'User');
             CustomRole::factory()->forOrganization($user->organization)
                 ->create(['permissions' => [substr($role, strlen('custom:'))]])
                 ->assignToUser($user);
@@ -243,7 +243,7 @@ class AuditAndSecurityPolicyMatrixTest extends TestCase
             return $user;
         }
 
-        return $this->createUser([], $role, 'web');
+        return $this->createUser([], $role);
     }
 
     /**

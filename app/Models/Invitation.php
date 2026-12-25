@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
 class Invitation extends Model
@@ -65,6 +66,13 @@ class Invitation extends Model
                 $invitation->status = 'pending';
             }
         });
+
+        // A new inviter answers for the role they see, not for a custom role somebody else chose
+        static::updating(function (Invitation $invitation): void {
+            if ($invitation->isDirty('inviter_id')) {
+                $invitation->setAttribute('metadata', Arr::except((array) $invitation->getAttribute('metadata'), 'custom_role_id'));
+            }
+        });
     }
 
     /**
@@ -103,6 +111,11 @@ class Invitation extends Model
     public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    public function inviterName(): string
+    {
+        return (string) ($this->inviter ?? $this->organization)?->getAttribute('name');
     }
 
     public function hasActiveInviter(): bool

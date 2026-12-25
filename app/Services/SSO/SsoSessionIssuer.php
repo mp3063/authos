@@ -7,6 +7,7 @@ use App\Models\SSOConfiguration;
 use App\Models\SSOSession;
 use App\Models\User;
 use App\Models\UserApplication;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\MfaChallengeStore;
 use App\Services\Auth\MfaSetupTokenIssuer;
 use App\Services\AuthenticationLogService;
@@ -20,6 +21,7 @@ class SsoSessionIssuer
         private readonly MfaChallengeStore $challenges,
         private readonly MfaSetupTokenIssuer $setupTokens,
         private readonly AuthenticationLogService $authLogService,
+        private readonly EmailConfirmation $emailConfirmation,
     ) {}
 
     /**
@@ -29,6 +31,10 @@ class SsoSessionIssuer
     public function issue(User $user, SSOConfiguration $configuration, array $attributes, array $logMetadata = []): array
     {
         $this->refuseDeactivated($user, $configuration);
+
+        if ($this->emailConfirmation->refuses($user)) {
+            return ['email_confirmation_required' => true];
+        }
 
         $application = $configuration->application->setRelation('ssoConfiguration', $configuration);
         $expiresAt = now()->addSeconds($configuration->getSessionLifetimeInSeconds());
@@ -117,6 +123,10 @@ class SsoSessionIssuer
     {
         $this->refuseDeactivated($user, $configuration);
 
+        if ($this->emailConfirmation->refuses($user)) {
+            return ['email_confirmation_required' => true];
+        }
+
         if ($user->mustSetUpMfa()) {
             $this->authLogService->logAuthenticationEvent($user, 'mfa_setup_required', ['sso_configuration_id' => $configuration->id]);
 
@@ -138,6 +148,10 @@ class SsoSessionIssuer
 
     public function challengeResponse(array $result): ?JsonResponse
     {
+        if ($result['email_confirmation_required'] ?? false) {
+            return EmailConfirmation::response();
+        }
+
         if ($result['mfa_setup_required'] ?? false) {
             return response()->json([
                 'message' => 'Your organization requires multi-factor authentication. Set it up to continue.',

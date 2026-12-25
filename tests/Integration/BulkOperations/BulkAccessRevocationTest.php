@@ -24,7 +24,7 @@ class BulkAccessRevocationTest extends IntegrationTestCase
 
         $this->organization = Organization::factory()->create();
         $this->member = User::factory()->create(['organization_id' => $this->organization->id]);
-        $admin = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $admin = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $this->actingAsApiUserWithToken($admin);
     }
 

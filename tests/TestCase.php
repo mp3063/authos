@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
@@ -54,6 +55,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         $this->withoutVite();
+        Http::preventStrayRequests();
 
         // CRITICAL: Clear Spatie Permission cache aggressively for parallel test isolation
         if (class_exists(PermissionRegistrar::class)) {
@@ -189,7 +191,7 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
-    protected function createUser(array $attributes = [], string $role = 'user', string $guard = 'web'): User
+    protected function createUser(array $attributes = [], string $role = 'user'): User
     {
         // Only create organization if not provided in attributes
         if (! isset($attributes['organization_id'])) {
@@ -204,23 +206,22 @@ abstract class TestCase extends BaseTestCase
         if ($role) {
             // Memory optimization: Cache basic role/permission setup
             $orgId = $role === 'Super Admin' ? 'global' : $user->organization_id;
-            $basicCacheKey = "basic_roles_{$guard}";
+            $basicCacheKey = 'basic_roles';
 
-            // Only setup basic roles once per guard (avoid memory optimization conflicts)
+            // Only setup basic roles once
             if (! isset(static::$rolesAndPermissionsSeeded[$basicCacheKey])) {
                 $this->seedRolesAndPermissions(); // Ensure base permissions exist
                 static::$rolesAndPermissionsSeeded[$basicCacheKey] = true;
             }
 
             // Always setup roles and permissions (but cache the expensive seeding)
-            $this->setupRoleWithPermissions($role, $guard, $user->organization_id);
+            $this->setupRoleWithPermissions($role, $user->organization_id);
 
             // CRITICAL FIX: Set the team context BEFORE role operations
             app(PermissionRegistrar::class)->setPermissionsTeamId($user->organization_id);
 
             // Find the role (should exist after setup)
             $roleModel = Role::where('name', $role)
-                ->where('guard_name', $guard)
                 ->where('organization_id', $role === 'Super Admin' ? null : $user->organization_id)
                 ->first();
 
@@ -264,17 +265,17 @@ abstract class TestCase extends BaseTestCase
 
     protected function createApiSuperAdmin(array $attributes = []): User
     {
-        return $this->createUser($attributes, 'Super Admin', 'api');
+        return $this->createUser($attributes, 'Super Admin');
     }
 
     protected function createApiOrganizationAdmin(array $attributes = []): User
     {
-        return $this->createUser($attributes, 'Organization Admin', 'api');
+        return $this->createUser($attributes, 'Organization Admin');
     }
 
     protected function createApiOrganizationOwner(array $attributes = []): User
     {
-        return $this->createUser($attributes, 'Organization Owner', 'api');
+        return $this->createUser($attributes, 'Organization Owner');
     }
 
     protected function assignedRolesNamed(User $user, string $name): Collection
@@ -284,7 +285,7 @@ abstract class TestCase extends BaseTestCase
 
     protected function createApiUser(array $attributes = []): User
     {
-        return $this->createUser($attributes, 'User', 'api');
+        return $this->createUser($attributes, 'User');
     }
 
     protected function actingAsUser(?User $user = null): User
@@ -346,10 +347,10 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
-    protected function setupRoleWithPermissions(string $role, string $guard, ?int $organizationId): void
+    protected function setupRoleWithPermissions(string $role, ?int $organizationId): void
     {
         if ($role === 'Super Admin') {
-            if (! Role::where('name', $role)->where('guard_name', $guard)->whereNull('organization_id')->exists()) {
+            if (! Role::where('name', $role)->whereNull('organization_id')->exists()) {
                 Artisan::call('db:seed', ['--class' => 'RolePermissionSeeder']);
             }
 
@@ -364,7 +365,7 @@ abstract class TestCase extends BaseTestCase
             return;
         }
 
-        Role::firstOrCreate(['name' => $role, 'guard_name' => $guard, 'organization_id' => $organizationId]);
+        Role::firstOrCreate(['name' => $role, 'guard_name' => 'web', 'organization_id' => $organizationId]);
     }
 
     protected function assertJsonStructureExact(array $structure, $json = null): void

@@ -37,6 +37,7 @@ use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\Rules\Unique;
 use Spatie\Permission\Models\Permission;
 use UnitEnum;
 
@@ -64,19 +65,9 @@ class RoleResource extends Resource
             Section::make('Role Information')->schema([
                 TextInput::make('name')
                     ->required()
-                    ->unique(ignoreRecord: true)
+                    ->unique(ignoreRecord: true, modifyRuleUsing: fn (Unique $rule, $get, $record): Unique => $rule->where('organization_id', $get('organization_id') ?? $record?->organization_id))
                     ->maxLength(255)
-                    ->helperText('Unique role identifier (e.g., super-admin, user-manager)'),
-
-                Select::make('guard_name')
-                    ->options([
-                        'web' => 'Web',
-                        'api' => 'API',
-                    ])
-                    ->default('web')
-                    ->required()
-                    ->reactive() // Update permissions when guard changes
-                    ->helperText('Authentication guard for this role'),
+                    ->helperText('Role identifier, unique within the organization (e.g., super-admin, user-manager)'),
 
                 // Hidden field to set organization_id for non-super admins
                 Select::make('organization_id')
@@ -86,7 +77,7 @@ class RoleResource extends Resource
                     ->hidden(! ($user && $user->isSuperAdmin()))
                     ->reactive() // Update permissions when organization changes
                     ->helperText($user && $user->isSuperAdmin() ? 'Leave empty for global role' : 'Organization scope'),
-            ])->columns(3)->columnSpanFull(),
+            ])->columns()->columnSpanFull(),
 
             Section::make('Permissions')->schema([
                 Select::make('permission_template')
@@ -103,7 +94,6 @@ class RoleResource extends Resource
                     ->disabled(fn (): bool => ! auth()->user()?->isSuperAdmin())
                     ->relationship('permissions', 'name', fn ($query, $get, $record) => self::scopePermissionOptions(
                         $query,
-                        $get('guard_name') ?? $record?->guard_name ?? 'web',
                         $get('organization_id') ?? $record?->organization_id,
                     ))
                     ->columns(['default' => 1, 'sm' => 2, 'lg' => 3, 'xl' => 4])
@@ -134,7 +124,6 @@ class RoleResource extends Resource
         $organizationId = $get('organization_id') ?? $record?->organization_id;
         $options = self::scopePermissionOptions(
             Permission::query(),
-            $get('guard_name') ?? $record?->guard_name ?? 'web',
             $organizationId,
         );
 
@@ -164,15 +153,11 @@ class RoleResource extends Resource
         }
     }
 
-    private static function scopePermissionOptions(Builder $query, string $guardName, $organizationId): Builder
+    private static function scopePermissionOptions(Builder $query, $organizationId): Builder
     {
-        // CRITICAL FIX: Filter by guard_name to prevent showing duplicate permissions
-        $query->where('guard_name', $guardName);
-
         // CRITICAL FIX: Deduplicate permissions - prioritize organization-specific over global
         // Use a subquery to find permission names that exist for this specific organization
         $orgSpecificNames = Permission::query()
-            ->where('guard_name', $guardName)
             ->where('organization_id', $organizationId)
             ->pluck('name');
 
@@ -206,8 +191,6 @@ class RoleResource extends Resource
         return [
             TextColumn::make('name')->searchable()->sortable()->weight('bold')->badge()->color('primary'),
 
-            TextColumn::make('guard_name')->badge()->color('gray')->sortable(),
-
             TextColumn::make('organization.name')
                 ->label('Organization')
                 ->badge()
@@ -219,19 +202,15 @@ class RoleResource extends Resource
             TextColumn::make('permissions_count')
                 ->label('Permissions')
                 ->getStateUsing(function ($record) {
-                    // CRITICAL FIX: Count only unique permissions by filtering guard_name and deduplicating
-                    $guardName = $record->guard_name;
                     $organizationId = $record->organization_id;
 
                     // Get organization-specific permission names to exclude from global permissions
                     $orgSpecificNames = Permission::query()
-                        ->where('guard_name', $guardName)
                         ->where('organization_id', $organizationId)
                         ->pluck('name');
 
-                    // Count unique permissions matching this role's guard
+                    // Count unique permissions
                     return $record->permissions()
-                        ->where('guard_name', $guardName)
                         ->where(function ($subQuery) use ($organizationId, $orgSpecificNames) {
                             $subQuery->where('organization_id', $organizationId)
                                 ->orWhere(function ($q2) use ($orgSpecificNames) {
@@ -249,19 +228,15 @@ class RoleResource extends Resource
             TextColumn::make('permissions.name')
                 ->label('Key Permissions')
                 ->getStateUsing(function ($record) {
-                    // CRITICAL FIX: Filter permissions by role's guard_name to prevent duplicates
-                    $guardName = $record->guard_name;
                     $organizationId = $record->organization_id;
 
                     // Get organization-specific permission names to exclude from global permissions
                     $orgSpecificNames = Permission::query()
-                        ->where('guard_name', $guardName)
                         ->where('organization_id', $organizationId)
                         ->pluck('name');
 
-                    // Get unique permissions matching this role's guard
+                    // Get unique permissions
                     return $record->permissions()
-                        ->where('guard_name', $guardName)
                         ->where(function ($subQuery) use ($organizationId, $orgSpecificNames) {
                             $subQuery->where('organization_id', $organizationId)
                                 ->orWhere(function ($q2) use ($orgSpecificNames) {
@@ -286,11 +261,6 @@ class RoleResource extends Resource
     private static function tableFilters(): array
     {
         return [
-            SelectFilter::make('guard_name')->options([
-                'web' => 'Web',
-                'api' => 'API',
-            ]),
-
             SelectFilter::make('organization_id')
                 ->label('Organization')
                 ->relationship('organization', 'name')

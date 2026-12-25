@@ -63,8 +63,8 @@ class UserRoleAssignmentTest extends IntegrationTestCase
     {
         $this->createApiSuperAdmin();
         $superAdminRole = Role::where('name', 'Super Admin')->whereNull('organization_id')->firstOrFail();
-        $roleAssigner = Role::create(['name' => 'Platform Support', 'guard_name' => 'api', 'organization_id' => null]);
-        $roleAssigner->givePermissionTo(Permission::firstOrCreate(['name' => 'roles.assign', 'guard_name' => 'api']));
+        $roleAssigner = Role::create(['name' => 'Platform Support', 'guard_name' => 'web', 'organization_id' => null]);
+        $roleAssigner->givePermissionTo(Permission::firstOrCreate(['name' => 'roles.assign', 'guard_name' => 'web']));
         $orphan = User::factory()->create(['organization_id' => null]);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $orphan->assignRole($roleAssigner);
@@ -150,7 +150,7 @@ class UserRoleAssignmentTest extends IntegrationTestCase
     public function an_organization_admin_cannot_demote_an_organization_owner_with_403(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
         $ownerRole = $this->apiRole('Organization Owner', $admin->organization_id);
         $this->apiRole('User', $admin->organization_id);
 
@@ -168,7 +168,7 @@ class UserRoleAssignmentTest extends IntegrationTestCase
     public function an_organization_admin_cannot_change_an_owners_roles_through_the_api_with_403(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
         $userRole = $this->apiRole('User', $admin->organization_id);
         $before = $this->assignedRolesNamed($owner, 'Organization Owner')->modelKeys();
         $this->actingAsApiUserWithToken($admin);
@@ -188,9 +188,9 @@ class UserRoleAssignmentTest extends IntegrationTestCase
     public function an_organization_admin_cannot_bulk_assign_a_role_to_an_owner(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
         $member = $this->createApiUser(['organization_id' => $admin->organization_id]);
-        $this->setupRoleWithPermissions('Organization Member', 'api', $admin->organization_id);
+        $this->setupRoleWithPermissions('Organization Member', $admin->organization_id);
         $this->actingAsApiUserWithToken($admin);
 
         $response = $this->postJson("/api/v1/organizations/{$admin->organization_id}/bulk/assign-roles", [
@@ -209,7 +209,7 @@ class UserRoleAssignmentTest extends IntegrationTestCase
     public function an_organization_admin_cannot_bulk_revoke_a_role_from_an_owner(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
         $userRole = $this->apiRole('User', $admin->organization_id);
         app(UserRoleService::class)->assignRole($owner, (string) $userRole->id);
         $before = app(UserRoleService::class)->assignedRoleIds($owner)->sort()->values()->all();
@@ -231,11 +231,10 @@ class UserRoleAssignmentTest extends IntegrationTestCase
     public function an_organization_admin_can_replace_a_members_roles_with_api_roles_of_their_organization(): void
     {
         $admin = $this->createApiOrganizationAdmin();
-        $member = $this->createUser(['organization_id' => $admin->organization_id], 'User', 'api');
+        $member = $this->createUser(['organization_id' => $admin->organization_id], 'User');
         $userRoleId = app(UserRoleService::class)->assignedRoleIds($member)->sole();
         $adminRole = Role::where('name', 'Organization Admin')
             ->where('organization_id', $admin->organization_id)
-            ->where('guard_name', 'api')
             ->firstOrFail();
 
         $response = $this->actingAsApiUserWithToken($admin)
@@ -361,11 +360,10 @@ class UserRoleAssignmentTest extends IntegrationTestCase
 
     private function apiRole(string $name, int $organizationId): Role
     {
-        $this->setupRoleWithPermissions($name, 'api', $organizationId);
+        $this->setupRoleWithPermissions($name, $organizationId);
 
         return Role::where('name', $name)
             ->where('organization_id', $organizationId)
-            ->where('guard_name', 'api')
             ->firstOrFail();
     }
 

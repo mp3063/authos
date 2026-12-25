@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Register;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Auth\AuthorizeReturnTo;
+use App\Services\Auth\EmailConfirmation;
 use App\Services\Auth\LoginGate;
 use App\Services\Auth\SignUpRefused;
 use App\Services\Auth\SocialAccountUnlinker;
@@ -28,6 +29,8 @@ use Laravel\Socialite\Two\InvalidStateException;
 
 class SocialAuthController extends BaseController
 {
+    private const string PROVIDER_UNAVAILABLE = 'This sign-in provider is not available.';
+
     private const HOSTED_FAILURE = 'We could not sign you in with that provider. Please try again.';
 
     public function __construct(
@@ -35,6 +38,7 @@ class SocialAuthController extends BaseController
         private WebSignIn $webSignIn,
         private SocialLoginState $socialLoginState,
         private LoginGate $loginGate,
+        private EmailConfirmation $emailConfirmation,
     ) {}
 
     /**
@@ -159,6 +163,10 @@ class SocialAuthController extends BaseController
                 return WebSignIn::inactiveResponse();
             }
 
+            if ($result['email_confirmation_required'] ?? false) {
+                return EmailConfirmation::response();
+            }
+
             if ($result['mfa_setup_requires_password'] ?? false) {
                 return response()->json([
                     'success' => false,
@@ -263,11 +271,11 @@ class SocialAuthController extends BaseController
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
-                return $this->failWebLogin($returnTo, 'unsupported_provider');
+                return $this->failWebLogin($returnTo, self::PROVIDER_UNAVAILABLE);
             }
 
             if (! $this->socialAuthService->isProviderEnabled($provider)) {
-                return $this->failWebLogin($returnTo, 'provider_not_configured');
+                return $this->failWebLogin($returnTo, self::PROVIDER_UNAVAILABLE);
             }
 
             // Get redirect URL and redirect user
@@ -280,7 +288,7 @@ class SocialAuthController extends BaseController
                 'error' => $e->getMessage(),
             ]);
 
-            return $this->failWebLogin($returnTo, 'social_login_failed');
+            return $this->failWebLogin($returnTo, self::HOSTED_FAILURE);
         }
     }
 
@@ -310,11 +318,11 @@ class SocialAuthController extends BaseController
         try {
             // Validate provider
             if (! $this->socialAuthService->isProviderSupported($provider)) {
-                return redirect('/admin/login?error=unsupported_provider');
+                return $this->refusePanelLogin(self::PROVIDER_UNAVAILABLE);
             }
 
             if (! $this->socialAuthService->isProviderEnabled($provider)) {
-                return redirect('/admin/login?error=provider_not_configured');
+                return $this->refusePanelLogin(self::PROVIDER_UNAVAILABLE);
             }
 
             [$resolution, $socialUser] = $this->socialAuthService->findPanelUser($provider);
@@ -327,7 +335,7 @@ class SocialAuthController extends BaseController
             }
 
             if ($resolution->refusesEmailMatch()) {
-                return $this->refusePanelLogin('An account with this email already exists.', 'Sign in with your password.');
+                return $this->refusePanelLogin(SocialIdentityResolver::EMAIL_TAKEN_TITLE, SocialIdentityResolver::EMAIL_TAKEN_HINT);
             }
 
             $user = $resolution->user;
@@ -338,6 +346,10 @@ class SocialAuthController extends BaseController
 
             if ($user !== null && ($user->requiresMfa() || ! $user->canAccessPanel(Filament::getPanel('admin')))) {
                 $this->socialAuthService->logAuthentication($user, $provider, false);
+            }
+
+            if ($user !== null && ! WebSignIn::isDeactivated($user) && $this->emailConfirmation->refuses($user)) {
+                return $this->refusePanelLogin(EmailConfirmation::MESSAGE);
             }
 
             if ($user?->requiresMfa()) {
@@ -353,7 +365,7 @@ class SocialAuthController extends BaseController
 
             // Check if user has admin access
             if (! $user?->canAccessPanel(Filament::getPanel('admin'))) {
-                return redirect('/admin/login?error=insufficient_privileges');
+                return $this->refusePanelLogin('You have no access to this panel.', 'Ask an administrator of your organization for access.');
             }
 
             try {
@@ -376,7 +388,7 @@ class SocialAuthController extends BaseController
                 'error' => $e->getMessage(),
             ]);
 
-            return redirect('/admin/login?error=authentication_failed');
+            return $this->refusePanelLogin(self::HOSTED_FAILURE);
         }
     }
 
@@ -481,6 +493,10 @@ class SocialAuthController extends BaseController
             return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
         }
 
+        if ($this->emailConfirmation->refuses($user)) {
+            return $this->refuseHostedLogin(EmailConfirmation::MESSAGE);
+        }
+
         $request->session()->put('url.intended', $returnTo);
 
         if ($user->mustSetUpMfa()) {
@@ -495,8 +511,10 @@ class SocialAuthController extends BaseController
             return redirect()->route('login.mfa');
         }
 
-        if (! $this->webSignIn->signIn($request, $user, false, ['provider' => $provider])) {
-            return $this->refuseHostedLogin(WebSignIn::DEACTIVATED_MESSAGE);
+        $refusal = $this->webSignIn->signIn($request, $user, false, ['provider' => $provider]);
+
+        if ($refusal !== null) {
+            return $this->refuseHostedLogin($refusal);
         }
 
         return redirect()->intended();
@@ -507,9 +525,9 @@ class SocialAuthController extends BaseController
         return "Sign in with your password, then connect {$this->providerName($provider)} under Connected accounts at ".route('account.connections').'.';
     }
 
-    private function failWebLogin(?string $returnTo, string $error): RedirectResponse
+    private function failWebLogin(?string $returnTo, string $message): RedirectResponse
     {
-        return $returnTo === null ? redirect('/admin/login?error='.$error) : $this->refuseHostedLogin(self::HOSTED_FAILURE);
+        return $returnTo === null ? $this->refusePanelLogin($message) : $this->refuseHostedLogin(self::HOSTED_FAILURE);
     }
 
     private function refusePanelLogin(string $title, ?string $body = null): RedirectResponse

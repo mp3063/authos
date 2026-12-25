@@ -73,10 +73,10 @@ class UserRoleController extends BaseController
 
         $request->validate([
             'roles' => 'required|array',
-            'roles.*' => ['required', 'string', $this->userRoleService->assignableRoleRule($request->user(), $user->organization_id, 'name')->where('guard_name', 'api')],
+            'roles.*' => ['required', 'string', $this->userRoleService->assignableRoleRule($request->user(), $user->organization_id, 'name')],
         ]);
 
-        $roles = $this->userRoleService->assignableApiRolesByName($request->user(), $user->organization_id, $request->input('roles'));
+        $roles = $this->userRoleService->assignableRolesByName($request->user(), $user->organization_id, $request->input('roles'));
 
         if ($denial = $this->userRoleService->roleChangeDenial($request->user(), $user, $roles->merge($user->roles))) {
             return $this->forbiddenResponse($denial);

@@ -34,14 +34,14 @@ class CacheStatsTest extends IntegrationTestCase
         $this->admin = $this->createUser([
             'email' => 'admin@cache-test.com',
             'email_verified_at' => now(),
-        ], 'Super Admin', 'api');
+        ], 'Super Admin');
 
         // Create regular user (should not have access to cache stats)
         $this->regularUser = $this->createUser([
             'email' => 'user@cache-test.com',
             'email_verified_at' => now(),
             'organization_id' => $this->admin->organization_id,
-        ], 'User', 'api');
+        ], 'User');
     }
 
     #[Test]

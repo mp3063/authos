@@ -21,7 +21,7 @@ class StrictAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function it_denies_an_ability_the_policy_does_not_define(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         AccountLockout::factory()->create(['user_id' => $owner->id]);
         $policyWithoutBulkDelete = new class
         {
@@ -48,7 +48,7 @@ class StrictAuthorizationTest extends IntegrationTestCase
     public function a_super_admin_cannot_delete_the_super_admin_role_in_the_panel(): void
     {
         $this->actingAs($this->createSuperAdmin());
-        $superAdminRole = Role::where('name', 'Super Admin')->where('guard_name', 'web')->whereNull('organization_id')->firstOrFail();
+        $superAdminRole = Role::where('name', 'Super Admin')->whereNull('organization_id')->firstOrFail();
         $deletableRole = Role::create(['name' => 'Temporary Role', 'guard_name' => 'web']);
 
         Livewire::test(ListRoles::class)
@@ -63,7 +63,7 @@ class StrictAuthorizationTest extends IntegrationTestCase
     public function a_super_admin_cannot_delete_the_admin_access_permission_in_the_panel(): void
     {
         $this->actingAs($this->createSuperAdmin());
-        $adminAccess = Permission::where('name', 'admin.access')->where('guard_name', 'web')->whereNull('organization_id')->firstOrFail();
+        $adminAccess = Permission::where('name', 'admin.access')->whereNull('organization_id')->firstOrFail();
         $deletablePermission = Permission::create(['name' => 'temporary.permission', 'guard_name' => 'web']);
 
         Livewire::test(ListPermissions::class)

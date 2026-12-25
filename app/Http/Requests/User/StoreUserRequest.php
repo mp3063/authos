@@ -50,8 +50,7 @@ class StoreUserRequest extends FormRequest
             'roles.*' => [
                 'string',
                 app(UserRoleService::class)
-                    ->assignableRoleRule($this->user(), $this->integer('organization_id'), 'name')
-                    ->where('guard_name', 'api'),
+                    ->assignableRoleRule($this->user(), $this->integer('organization_id'), 'name'),
             ],
         ];
     }

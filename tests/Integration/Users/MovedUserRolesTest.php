@@ -63,7 +63,7 @@ class MovedUserRolesTest extends IntegrationTestCase
     #[Test]
     public function moving_keeps_global_roles_and_the_grants_of_the_new_organization(): void
     {
-        $newRole = Role::where('organization_id', $this->owner->organization_id)->where('guard_name', 'api')->where('name', 'Organization Owner')->sole();
+        $newRole = Role::where('organization_id', $this->owner->organization_id)->where('name', 'Organization Owner')->sole();
         $newCustomRole = CustomRole::factory()->create(['organization_id' => $this->owner->organization_id]);
         $superAdminRole = $this->assignedRolesNamed($this->createApiSuperAdmin(), 'Super Admin')->sole();
         app(UserRoleService::class)->assignRole($this->member, (string) $newRole->id);
@@ -84,7 +84,7 @@ class MovedUserRolesTest extends IntegrationTestCase
     #[Test]
     public function a_global_role_granted_inside_the_previous_organization_does_not_survive_the_move(): void
     {
-        $globalRole = Role::create(['name' => 'Global helper', 'guard_name' => 'api', 'organization_id' => null]);
+        $globalRole = Role::create(['name' => 'Global helper', 'guard_name' => 'web', 'organization_id' => null]);
         $this->member->roles()->attach($globalRole, ['organization_id' => $this->previousOwner->organization_id]);
 
         $this->member->update(['organization_id' => $this->owner->organization_id]);
