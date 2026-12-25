@@ -14,6 +14,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
 use Tests\Integration\IntegrationTestCase;
 
@@ -161,5 +162,34 @@ class RoleActionAuthorizationTest extends IntegrationTestCase
             ->callTableAction('detach', $permission);
 
         $this->assertFalse($role->permissions()->whereKey($permission->id)->exists());
+    }
+
+    #[Test]
+    #[TestWith(['User Manager'])]
+    #[TestWith(['Auditor'])]
+    public function a_role_is_not_duplicated_under_a_name_that_exists_in_its_organization(string $name): void
+    {
+        $role = $this->organization->roles()->where('name', 'Auditor')->sole();
+        $this->actingAs($this->createSuperAdmin());
+
+        Livewire::test(ListRoles::class)
+            ->callTableAction('duplicate', $role, ['name' => $name])
+            ->assertHasTableActionErrors(['name' => 'unique']);
+
+        $this->assertSame(1, $this->organization->roles()->where('name', $name)->count());
+    }
+
+    #[Test]
+    public function a_role_is_duplicated_under_a_name_that_only_another_organization_has(): void
+    {
+        Organization::factory()->create()->createRole('Night Shift');
+        $role = $this->organization->roles()->where('name', 'Auditor')->sole();
+        $this->actingAs($this->createSuperAdmin());
+
+        Livewire::test(ListRoles::class)
+            ->callTableAction('duplicate', $role, ['name' => 'Night Shift'])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(1, $this->organization->roles()->where('name', 'Night Shift')->count());
     }
 }

@@ -305,7 +305,7 @@ class RoleResource extends Resource
                 EditAction::make(),
 
                 Action::make('duplicate')->authorize('create')->label('Duplicate Role')->icon('heroicon-o-squares-plus')->color('gray')->schema([
-                    TextInput::make('name')->required()->placeholder('New role name')->helperText('Enter name for the duplicated role'),
+                    TextInput::make('name')->required()->maxLength(255)->unique(Role::class, 'name', ignoreRecord: false, modifyRuleUsing: fn (Unique $rule, Role $record): Unique => $rule->where('organization_id', $record->getAttribute('organization_id')))->placeholder('New role name')->helperText('Enter name for the duplicated role'),
                 ])->action(function ($record, $data) {
                     $newRole = $record->replicate(['users_count', 'permissions_count']);
                     $newRole->name = $data['name'];
