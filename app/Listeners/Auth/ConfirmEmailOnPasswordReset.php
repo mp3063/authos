@@ -3,14 +3,24 @@
 namespace App\Listeners\Auth;
 
 use App\Models\User;
+use App\Services\Auth\EmailConfirmation;
+use App\Services\Auth\SocialAccountUnlinker;
 use Illuminate\Auth\Events\PasswordReset;
 
 class ConfirmEmailOnPasswordReset
 {
+    public function __construct(private EmailConfirmation $confirmation, private SocialAccountUnlinker $unlinker) {}
+
     public function handle(PasswordReset $event): void
     {
-        if ($event->user instanceof User && $event->user->email_verified_at === null) {
-            $event->user->update(['email_verified_at' => now()]);
+        $user = $event->user;
+
+        if (! $user instanceof User || $user->email_verified_at !== null || ! $this->confirmation->confirm($user)) {
+            return;
         }
+
+        // Whoever used the account before may not have owned the mailbox, so their providers must not open it any more.
+        $user->socialAccounts()->pluck('provider')->push($user->provider)->filter()->unique()
+            ->each(fn (string $provider): bool => $this->unlinker->unlink($user, $provider));
     }
 }

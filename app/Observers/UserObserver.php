@@ -13,6 +13,7 @@ use App\Services\CacheInvalidationService;
 use App\Services\SSO\SsoSessionManager;
 use App\Services\UserRoleService;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 
 class UserObserver
@@ -29,6 +30,15 @@ class UserObserver
         if ($user->mfa_setup_required && $user->hasMfaEnabled()) {
             $user->mfa_setup_required = false;
         }
+
+        if ($user->exists && $this->changesEmail($user) && ! $user->isDirty('email_verified_at')) {
+            $user->email_verified_at = null;
+        }
+    }
+
+    private function changesEmail(User $user): bool
+    {
+        return $user->isDirty('email') && User::normalizeEmail((string) $user->getOriginal('email')) !== $user->email;
     }
 
     /**
@@ -56,6 +66,10 @@ class UserObserver
 
         $this->revokeIfMfaSetUpIsNowRequired($user);
 
+        if ($user->wasChanged('email') && $user->email_verified_at === null) {
+            $this->withdrawConfirmationMadeMeanwhile($user);
+        }
+
         if ($user->wasChanged('is_active') && ! $user->is_active) {
             $this->mfaEnforcementRevoker->revokeAllForUser($user);
         }
@@ -65,6 +79,11 @@ class UserObserver
         }
 
         UserUpdatedEvent::dispatch($user);
+    }
+
+    private function withdrawConfirmationMadeMeanwhile(User $user): void
+    {
+        DB::table('users')->where('id', $user->id)->whereNotNull('email_verified_at')->update(['email_verified_at' => null]);
     }
 
     private function removeAccessToForeignApplications(User $user): void

@@ -2,6 +2,7 @@
 
 namespace Tests\Integration\Security;
 
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Models\Organization;
@@ -12,6 +13,7 @@ use App\Services\Auth\SocialIdentityResolver;
 use Filament\Notifications\Notification as PanelNotification;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -127,6 +129,98 @@ class EmailOwnershipTest extends IntegrationTestCase
         $this->resetInTheApi($member)->assertForbidden()->assertJsonPath('error', 'account_inactive')->assertJsonMissingPath('token');
 
         $this->assertSame(0, $member->tokens()->count());
+    }
+
+    #[Test]
+    #[TestWith(['profile page'])]
+    #[TestWith(['profile'])]
+    #[TestWith(['administrator'])]
+    public function an_account_that_changes_to_a_foreign_email_is_not_linked_to_its_owner(string $way): void
+    {
+        $member = $this->createUser(['email' => 'attacker@example.com', 'password' => Hash::make(self::FIRST_PASSWORD), 'organization_id' => $this->organization->id], 'Organization Owner');
+
+        match ($way) {
+            'profile page' => $this->changeEmailOnTheProfilePage($member),
+            'profile' => $this->actingAs($member, 'api')->putJson('/api/v1/profile', ['email' => self::EMAIL])->assertOk(),
+            'administrator' => $this->actingAsApiUserWithToken($this->createSuperAdmin())->putJson("/api/v1/users/{$member->id}", ['email' => self::EMAIL])->assertOk(),
+        };
+        $this->app['auth']->forgetGuards();
+
+        $this->assertSame(self::EMAIL, $member->fresh()->email);
+        $this->googleInTheApi()->assertStatus(409);
+        $this->assertNotLinked($member);
+    }
+
+    #[Test]
+    public function an_email_saved_again_in_another_case_stays_confirmed(): void
+    {
+        $member = User::factory()->create(['email' => self::EMAIL]);
+
+        $member->update(['email' => 'Owner@Example.com']);
+
+        $this->assertNotNull($member->fresh()->email_verified_at);
+    }
+
+    #[Test]
+    public function a_reset_that_confirms_the_email_disconnects_the_providers_of_whoever_had_the_account(): void
+    {
+        $account = User::factory()->unverified()->create(['email' => self::EMAIL, 'provider' => 'google', 'provider_id' => 'google-attacker']);
+        SocialAccount::create(['user_id' => $account->id, 'provider' => 'google', 'provider_id' => 'google-attacker', 'email' => 'attacker@example.com']);
+        SocialAccount::create(['user_id' => $account->id, 'provider' => 'github', 'provider_id' => 'github-attacker', 'email' => 'attacker@example.com']);
+
+        $this->resetInTheApi($account)->assertOk();
+
+        $this->assertDatabaseCount('social_accounts', 0);
+        $this->assertNull($account->fresh()->provider_id);
+        $this->googleInTheApi()->assertOk()->assertJsonPath('data.user.id', $account->id);
+    }
+
+    #[Test]
+    public function a_reset_keeps_the_providers_of_an_account_confirmed_earlier(): void
+    {
+        $member = User::factory()->create(['email' => self::EMAIL]);
+        SocialAccount::create(['user_id' => $member->id, 'provider' => 'google', 'provider_id' => 'google-owner', 'email' => self::EMAIL]);
+
+        $this->resetInTheApi($member)->assertOk();
+
+        $this->assertDatabaseCount('social_accounts', 1);
+    }
+
+    #[Test]
+    public function an_email_changed_during_the_reset_is_not_confirmed(): void
+    {
+        $account = User::factory()->unverified()->create(['email' => 'attacker@example.com']);
+        User::updated(function (User $user): void {
+            if ($user->wasChanged('password')) {
+                DB::table('users')->where('id', $user->id)->update(['email' => self::EMAIL]);
+            }
+        });
+
+        $this->resetInTheApi($account);
+
+        $this->assertSame(self::EMAIL, $account->fresh()->email);
+        $this->assertNull($account->fresh()->email_verified_at);
+    }
+
+    #[Test]
+    public function an_email_change_that_began_before_the_confirmation_leaves_nothing_confirmed(): void
+    {
+        $member = User::factory()->unverified()->create(['email' => 'attacker@example.com']);
+        DB::table('users')->where('id', $member->id)->update(['email_verified_at' => now()]);
+
+        $this->actingAs($member, 'api')->putJson('/api/v1/profile', ['email' => self::EMAIL])->assertOk();
+
+        $this->assertNotLinked($member);
+    }
+
+    private function changeEmailOnTheProfilePage(User $member): void
+    {
+        $this->actingAs($member);
+
+        Livewire::test(EditProfile::class)
+            ->fillForm(['email' => self::EMAIL, 'currentPassword' => self::FIRST_PASSWORD])
+            ->call('save')
+            ->assertHasNoFormErrors();
     }
 
     private function registerWithTheForeignEmail(): User
