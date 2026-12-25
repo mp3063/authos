@@ -471,7 +471,8 @@ return [
 - [ ] Update `.env` with production values
 - [ ] Set `CORS_ALLOWED_ORIGINS` to specific domains
 - [ ] Enable `SESSION_SECURE_COOKIE=true`
-- [ ] Configure `TRUSTED_PROXIES` (no wildcards)
+- [ ] Set `TRUSTED_PROXIES` to the addresses of the proxy (required behind one, no wildcards)
+- [ ] Set `APP_URL` to the exact public address, and `TRUSTED_HOSTS` for other names, such as one a health check uses
 - [ ] Set up security log monitoring
 
 ### Post-Deployment

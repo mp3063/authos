@@ -245,8 +245,9 @@ herd composer test:coverage
 APP_NAME=AuthOS
 APP_URL=http://authos.test
 
-# Behind a proxy or load balancer: its addresses, comma-separated (IP or CIDR). Without it
-# X-Forwarded-* is ignored: every visitor has the address of the proxy, and https is not seen
+# REQUIRED behind a proxy or load balancer: its addresses, comma-separated (IP or CIDR). Without it
+# https is not seen, so OAuth requests are refused in production, and all visitors share the address
+# of the proxy, so 20 failed sign-ins within 15 minutes block everybody
 TRUSTED_PROXIES=
 # Further host names to answer, comma-separated, e.g. one a health check uses. APP_URL and verified
 # custom domains are always answered, everything else gets 400 (not in the local environment)

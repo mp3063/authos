@@ -3,6 +3,7 @@
 namespace Tests\Integration\Security;
 
 use App\Models\CustomDomain;
+use App\Models\Organization;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -60,16 +61,29 @@ class TrustedProxiesAndHostsTest extends IntegrationTestCase
     #[TestWith(['authXexample.com', 400])]
     #[TestWith(['pending.customer.example', 400])]
     #[TestWith(['switched-off.customer.example', 400])]
+    #[TestWith(['login.closed.example', 400])]
     public function only_known_hosts_are_answered(string $host, int $status): void
     {
         config(['app.trusted_hosts' => ['internal.example.net']]);
         CustomDomain::factory()->verified()->create(['domain' => 'login.customer.example']);
         CustomDomain::factory()->create(['domain' => 'pending.customer.example']);
         CustomDomain::factory()->verified()->create(['domain' => 'switched-off.customer.example', 'is_active' => false]);
+        CustomDomain::factory()->verified()->create(['domain' => 'login.closed.example', 'organization_id' => Organization::factory()->create(['is_active' => false])]);
         $this->app->detectEnvironment(fn (): string => 'production');
 
         $this->get("http://{$host}/address-probe")->assertStatus($status);
         $this->get("http://{$host}/api/v1/auth/user", ['Accept' => 'application/json'])->assertStatus($status === 200 ? 401 : 400);
+    }
+
+    #[Test]
+    #[TestWith(['auth.example.com', 200])]
+    #[TestWith(['evil.example', 400])]
+    public function an_app_url_without_a_scheme_still_names_the_host(string $host, int $status): void
+    {
+        config(['app.url' => 'auth.example.com']);
+        $this->app->detectEnvironment(fn (): string => 'production');
+
+        $this->get("http://{$host}/address-probe")->assertStatus($status);
     }
 
     #[Test]

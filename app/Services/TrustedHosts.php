@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CustomDomain;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 
 class TrustedHosts
@@ -16,7 +17,10 @@ class TrustedHosts
      */
     public function patterns(): array
     {
-        return collect([parse_url((string) config('app.url'), PHP_URL_HOST), ...(array) config('app.trusted_hosts'), ...$this->customDomains()])
+        $appUrl = (string) config('app.url');
+        $appHost = parse_url($appUrl, PHP_URL_HOST) ?: parse_url('//'.$appUrl, PHP_URL_HOST);
+
+        return collect([$appHost, ...(array) config('app.trusted_hosts'), ...$this->customDomains()])
             ->filter()
             ->map(fn (string $host): string => '^'.preg_quote($host).'$')
             ->values()
@@ -33,6 +37,9 @@ class TrustedHosts
      */
     private function customDomains(): array
     {
-        return rescue(fn (): array => Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => CustomDomain::query()->active()->pluck('domain')->all()), []);
+        return rescue(fn (): array => Cache::remember(self::CACHE_KEY, self::CACHE_SECONDS, fn (): array => CustomDomain::query()->active()
+            ->whereHas('organization', fn (Builder $organization) => $organization->where('is_active', true))
+            ->pluck('domain')
+            ->all()), []);
     }
 }
