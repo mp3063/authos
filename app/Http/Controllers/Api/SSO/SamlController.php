@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\SSO;
 use App\Http\Controllers\Controller;
 use App\Models\SSOConfiguration;
 use App\Models\User;
+use App\Services\CanonicalUrl;
 use App\Services\Saml\SamlMessageBuilder;
 use App\Services\Saml\SamlSignatureValidator;
 use App\Services\SamlService;
@@ -42,7 +43,7 @@ class SamlController extends Controller
             $result = $this->ssoService->processSamlCallback(
                 $request->SAMLResponse,
                 $request->RelayState,
-                $request->url()
+                $this->endpoint($request)
             );
 
             $challengeResponse = $this->sessionIssuer->challengeResponse($result);
@@ -66,6 +67,11 @@ class SamlController extends Controller
                 'message' => 'SAML authentication failed',
             ], 400);
         }
+    }
+
+    private function endpoint(Request $request): string
+    {
+        return CanonicalUrl::make(fn (): string => url($request->path()));
     }
 
     /**
@@ -131,7 +137,7 @@ class SamlController extends Controller
                     ], 400);
                 }
 
-                $this->samlService->validateLogoutRequest($logoutData, $request->url());
+                $this->samlService->validateLogoutRequest($logoutData, $this->endpoint($request));
 
                 $user = $this->findMember($ssoConfig, $logoutData['name_id']);
 
@@ -217,7 +223,7 @@ class SamlController extends Controller
             $user = $this->findMember($ssoConfig, $userInfo['email']);
 
             try {
-                $this->validateUnsolicitedAssertion($assertion, $ssoConfig, $request->url());
+                $this->validateUnsolicitedAssertion($assertion, $ssoConfig, $this->endpoint($request));
             } catch (Exception $e) {
                 if ($user !== null) {
                     $this->sessionIssuer->recordRefusal($user, $ssoConfig, 'sso_callback_failed', $e->getMessage());

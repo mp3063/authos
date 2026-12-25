@@ -127,7 +127,7 @@ class SSOService
 
         $authnRequest = $this->messageBuilder->generateAuthnRequest(
             $this->messageBuilder->spEntityId($ssoConfig, config('app.url', url('/'))),
-            url('/api/v1/sso/saml/callback'),
+            CanonicalUrl::make(fn (): string => url('/api/v1/sso/saml/callback')),
             $idpSsoUrl,
         );
 

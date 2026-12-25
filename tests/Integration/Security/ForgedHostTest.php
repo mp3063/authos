@@ -29,8 +29,10 @@ class ForgedHostTest extends IntegrationTestCase
     #[Test]
     #[TestWith(['http://evil.example', []])]
     #[TestWith(['http://localhost', ['X-Forwarded-Host' => 'evil.example']])]
-    public function the_reset_link_of_the_panel_leads_to_this_application(string $origin, array $headers): void
+    #[TestWith(['http://localhost', [], 'https://Auth.example.com:443/'])]
+    public function the_reset_link_of_the_panel_leads_to_this_application(string $origin, array $headers, string $appUrl = self::APP_URL): void
     {
+        config(['app.url' => $appUrl]);
         Notification::fake();
         $page = $this->get("{$origin}/admin/password-reset/request", $headers)->assertOk()->getContent();
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Closure;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Uri;
 
 class CanonicalUrl
 {
@@ -17,9 +18,9 @@ class CanonicalUrl
      */
     public static function make(Closure $callback): mixed
     {
-        $root = (string) config('app.url');
-        URL::useOrigin($root);
-        URL::forceScheme(parse_url($root, PHP_URL_SCHEME) ?: null);
+        $root = Uri::of((string) config('app.url'));
+        URL::useOrigin((string) $root);
+        URL::forceScheme($root->scheme());
 
         try {
             return $callback();
