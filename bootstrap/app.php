@@ -19,6 +19,7 @@ use App\Http\Middleware\SanitizeApiResponse;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetPermissionContext;
 use App\Http\Traits\ApiErrorResponse;
+use App\Services\TrustedHosts;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
@@ -45,10 +46,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withEvents(discover: false)
     ->withMiddleware(function (Middleware $middleware): void {
-        // Configure trusted proxies for proper IP address detection
-        // In production, specify actual proxy IPs instead of '*'
+        $middleware->trustHosts(at: fn (): array => app(TrustedHosts::class)->patterns(), subdomains: false);
+
+        // The proxies are in config/trustedproxy.php: the environment file is not loaded yet when this runs
         $middleware->trustProxies(
-            at: env('TRUSTED_PROXIES', '*'),
             headers: Request::HEADER_X_FORWARDED_FOR |
                     Request::HEADER_X_FORWARDED_HOST |
                     Request::HEADER_X_FORWARDED_PORT |

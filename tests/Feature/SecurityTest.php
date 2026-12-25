@@ -554,6 +554,8 @@ class SecurityTest extends TestCase
                 'password' => Hash::make('password123'),
             ]);
 
+        config(['trustedproxy.proxies' => '127.0.0.1']);
+
         // Simulate suspicious activity (login from unusual location)
         $response = $this->postJson('/api/v1/auth/login', [
             'email' => $user->email,

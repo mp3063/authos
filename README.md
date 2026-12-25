@@ -245,6 +245,13 @@ herd composer test:coverage
 APP_NAME=AuthOS
 APP_URL=http://authos.test
 
+# Behind a proxy or load balancer: its addresses, comma-separated (IP or CIDR). Without it
+# X-Forwarded-* is ignored: every visitor has the address of the proxy, and https is not seen
+TRUSTED_PROXIES=
+# Further host names to answer, comma-separated, e.g. one a health check uses. APP_URL and verified
+# custom domains are always answered, everything else gets 400 (not in the local environment)
+TRUSTED_HOSTS=
+
 # Reset page for users without panel access; must call POST /api/v1/auth/password/reset
 # (defaults to APP_URL/reset-password, which AuthOS itself does not serve)
 PASSWORD_RESET_URL=
