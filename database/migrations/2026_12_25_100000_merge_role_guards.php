@@ -105,6 +105,17 @@ return new class extends Migration
     }
 
     /**
+     * A link without an organization counts everywhere, so it wins over the same link with one.
+     *
+     * @param  list<string>  $identity
+     */
+    private function keepLinksWithoutOrganization(string $table, string $column, int $from, int $to, array $identity): void
+    {
+        DB::table($table)->where($column, $from)->whereNull('organization_id')->get($identity)
+            ->each(fn (object $link) => DB::table($table)->where([$column => $to, ...(array) $link])->update(['organization_id' => null]));
+    }
+
+    /**
      * @param  list<string>  $identity
      * @param  list<string>  $extra
      */
@@ -123,6 +134,10 @@ return new class extends Migration
 
         foreach ($links->chunk(500) as $chunk) {
             DB::table($table)->insert($chunk->map(fn (object $link): array => [$column => $to, ...(array) $link])->values()->all());
+        }
+
+        if ($extra !== []) {
+            $this->keepLinksWithoutOrganization($table, $column, $from, $to, $identity);
         }
 
         DB::table($table)->where($column, $from)->delete();

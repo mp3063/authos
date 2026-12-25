@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -254,6 +255,32 @@ class EmailConfirmationTest extends IntegrationTestCase
 
         $this->post($link, ['password' => self::PASSWORD])->assertSessionHasErrors('password');
         $this->assertNull($this->member()->email_verified_at);
+    }
+
+    #[Test]
+    public function a_stranger_cannot_use_up_the_attempts_of_a_member(): void
+    {
+        $member = $this->registeredMember();
+        $link = $this->linkSentTo($member);
+        foreach (range(1, 6) as $attempt) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->post(route('email.confirm.store', ['user' => $member->id, 'hash' => 'guess']), ['password' => 'x']);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])->post($link, ['password' => self::PASSWORD])->assertSessionHasNoErrors();
+
+        $this->assertNotNull($member->fresh()->email_verified_at);
+    }
+
+    #[Test]
+    public function the_link_in_the_mail_leads_to_this_application_whatever_host_the_request_names(): void
+    {
+        $member = $this->registeredMember();
+        config(['app.url' => 'https://auth.example.com']);
+        Route::get('/link-probe', fn () => EmailConfirmation::link($member));
+
+        $link = $this->get('http://evil.example/link-probe', ['X-Forwarded-Host' => 'evil.example'])->getContent();
+
+        $this->assertStringStartsWith("https://auth.example.com/email/confirm/{$member->id}/", $link);
     }
 
     #[Test]

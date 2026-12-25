@@ -127,6 +127,22 @@ class MergeRoleGuardsMigrationTest extends IntegrationTestCase
         $this->assertFalse($administrator->fresh()->isSuperAdmin());
     }
 
+    #[Test]
+    public function the_link_without_an_organization_wins_when_a_user_holds_both_copies(): void
+    {
+        $web = $this->role('Super Admin', 'web', [], null);
+        $api = $this->role('Super Admin', 'api', [], null);
+        $superAdmin = $this->member();
+        foreach ([[$web, $this->organization->id], [$api, null]] as [$role, $organizationId]) {
+            DB::table('model_has_roles')->insert(['role_id' => $role->id, 'model_type' => $superAdmin->getMorphClass(), 'model_id' => $superAdmin->id, 'organization_id' => $organizationId]);
+        }
+
+        $this->migrate();
+
+        $this->assertTrue($superAdmin->fresh()->isSuperAdmin());
+        $this->assertSame(1, DB::table('model_has_roles')->count());
+    }
+
     private function migrate(): void
     {
         (require database_path('migrations/2026_12_25_100000_merge_role_guards.php'))->up();

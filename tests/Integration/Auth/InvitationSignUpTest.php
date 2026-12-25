@@ -189,6 +189,20 @@ class InvitationSignUpTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_member_does_not_accept_an_invitation_that_is_cancelled_at_the_same_moment(): void
+    {
+        $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL], 'User');
+        $invitation = $this->invite('User Manager');
+        $this->actingAsApiUserWithToken($member);
+        $this->whenTheNextTransactionBegins(fn () => Invitation::whereKey($invitation->id)->update(['status' => 'cancelled']));
+
+        $this->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertStatus(400);
+
+        $this->assertNotSame('accepted', $invitation->fresh()->status);
+        $this->assertSame(['User'], $this->roleNames($member));
+    }
+
+    #[Test]
     public function a_member_signs_in_and_accepts(): void
     {
         $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL, 'password' => self::PASSWORD], 'User');
@@ -588,7 +602,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     public function an_invitation_submitted_twice_at_the_same_time_is_refused_the_second_time(bool $api): void
     {
         $invitation = $this->invite('User');
-        $this->whenTheAccountIsAboutToBeMade(function () use ($invitation): void {
+        $this->whenTheNextTransactionBegins(function () use ($invitation): void {
             User::factory()->create(['email' => self::EMAIL, 'organization_id' => $this->organization->id]);
             Invitation::whereKey($invitation->id)->update(['status' => 'accepted']);
         });
@@ -673,7 +687,7 @@ class InvitationSignUpTest extends IntegrationTestCase
         return Invitation::sole();
     }
 
-    private function whenTheAccountIsAboutToBeMade(Closure $callback): void
+    private function whenTheNextTransactionBegins(Closure $callback): void
     {
         $waiting = true;
         $level = DB::transactionLevel();

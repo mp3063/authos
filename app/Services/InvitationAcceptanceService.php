@@ -43,7 +43,7 @@ class InvitationAcceptanceService
         }
 
         return DB::transaction(function () use ($invitation, $user) {
-            // Accept the invitation
+            $invitation = $this->claim($invitation);
             $invitation->accept($user);
 
             // Assign the role to the user if they don't already have it

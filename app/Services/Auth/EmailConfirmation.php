@@ -28,7 +28,10 @@ class EmailConfirmation
 
     public static function link(User $user): string
     {
-        return url(URL::temporarySignedRoute('email.confirm', now()->addHours(self::LINK_HOURS), ['user' => $user->id, 'hash' => self::hash($user)], absolute: false));
+        $path = URL::temporarySignedRoute('email.confirm', now()->addHours(self::LINK_HOURS), ['user' => $user->id, 'hash' => self::hash($user)], absolute: false);
+
+        // The host of the current request can be forged
+        return rtrim((string) config('app.url'), '/').$path;
     }
 
     public static function hash(User $user): string

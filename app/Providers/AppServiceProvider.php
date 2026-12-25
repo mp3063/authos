@@ -161,7 +161,7 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         RateLimiter::for('confirm-email', fn (Request $request) => [
-            Limit::perMinute(5)->by('confirm-email:'.$request->route('user'))->response($this->hostedTooManyAttempts('password')),
+            Limit::perMinute(5)->by('confirm-email:'.($request->hasValidRelativeSignature() ? $request->route('user') : 'invalid|'.$request->ip()))->response($this->hostedTooManyAttempts('password')),
             Limit::perMinute(20)->by('confirm-email-ip:'.$request->ip())->response($this->hostedTooManyAttempts('password')),
         ]);
 
