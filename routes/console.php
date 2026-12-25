@@ -39,6 +39,10 @@ Schedule::command('audit-exports:purge-files')
 Schedule::command('exports:purge-orphans')
     ->dailyAt('04:20');
 
+Schedule::command('users:purge-unconfirmed')
+    ->dailyAt('04:30')
+    ->onOneServer();
+
 Schedule::command('model:prune', ['--model' => [SSOSession::class]])
     ->daily()
     ->onOneServer();
