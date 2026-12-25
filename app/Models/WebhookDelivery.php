@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\WebhookDeliveryStatus;
 use App\Models\Concerns\HasDeliveryRetries;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,8 @@ class WebhookDelivery extends Model
 {
     use HasDeliveryRetries;
     use HasFactory;
+
+    private const int MAX_TEXT_BYTES = 10000;
 
     protected $fillable = [
         'webhook_id',
@@ -104,8 +107,8 @@ class WebhookDelivery extends Model
         $this->update([
             'status' => WebhookDeliveryStatus::SUCCESS,
             'http_status_code' => $httpStatus,
-            'response_body' => substr($responseBody, 0, 10000), // Limit to 10KB
-            'response_headers' => $headers,
+            'response_body' => $responseBody,
+            'response_headers' => array_map(fn (array $values): array => array_map(mb_scrub(...), $values), $headers),
             'request_duration_ms' => $durationMs,
             'completed_at' => now(),
             'error_message' => null,
@@ -118,16 +121,32 @@ class WebhookDelivery extends Model
             'status' => WebhookDeliveryStatus::FAILED,
             'http_status_code' => $httpStatus,
             'error_message' => $error,
-            'response_body' => $responseBody ? substr($responseBody, 0, 10000) : null,
+            'response_body' => $responseBody,
             'completed_at' => now(),
         ]);
     }
 
     /**
-     * Truncate response body for storage
+     * @return Attribute<string|null, string|null>
      */
-    public function setResponseBodyAttribute($value): void
+    protected function responseBody(): Attribute
     {
-        $this->attributes['response_body'] = $value ? substr($value, 0, 10000) : null;
+        return Attribute::set(fn (?string $body): ?string => $body ? self::storable($body) : null);
+    }
+
+    /**
+     * @return Attribute<string|null, string|null>
+     */
+    protected function errorMessage(): Attribute
+    {
+        return Attribute::set(fn (?string $message): ?string => $message === null ? null : self::storable($message));
+    }
+
+    /**
+     * PostgreSQL refuses text that is not UTF-8 or contains a null character.
+     */
+    private static function storable(string $text): string
+    {
+        return str_replace("\0", '', mb_scrub(mb_strcut($text, 0, self::MAX_TEXT_BYTES)));
     }
 }
