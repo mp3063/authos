@@ -17,7 +17,7 @@ class AttachUserToRoleTest extends IntegrationTestCase
     {
         $organization = $this->createOrganization();
         $user = User::factory()->create(['organization_id' => $organization->id]);
-        $role = Role::where('organization_id', $organization->id)->where('guard_name', 'web')->where('name', 'Organization Admin')->sole();
+        $role = Role::where('organization_id', $organization->id)->where('name', 'Organization Admin')->sole();
         $this->actingAs($this->createSuperAdmin());
 
         Livewire::test(UsersRelationManager::class, ['ownerRecord' => $role, 'pageClass' => EditRole::class])
@@ -33,7 +33,7 @@ class AttachUserToRoleTest extends IntegrationTestCase
     {
         $organization = $this->createOrganization();
         $stranger = User::factory()->create(['organization_id' => $this->createOrganization()->id]);
-        $role = Role::where('organization_id', $organization->id)->where('guard_name', 'web')->where('name', 'Organization Admin')->sole();
+        $role = Role::where('organization_id', $organization->id)->where('name', 'Organization Admin')->sole();
         $this->actingAs($this->createSuperAdmin());
 
         Livewire::test(UsersRelationManager::class, ['ownerRecord' => $role, 'pageClass' => EditRole::class])

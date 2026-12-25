@@ -98,7 +98,7 @@ class CacheWarmingServiceTest extends IntegrationTestCase
     {
         Permission::create(['name' => 'view-dashboard', 'guard_name' => 'web']);
         Permission::create(['name' => 'manage-users', 'guard_name' => 'web']);
-        Permission::create(['name' => 'api-access', 'guard_name' => 'api']);
+        Permission::create(['name' => 'api-access', 'guard_name' => 'web']);
 
         $role = Role::create(['name' => 'admin', 'guard_name' => 'web']);
         $role->givePermissionTo('view-dashboard');
@@ -110,25 +110,6 @@ class CacheWarmingServiceTest extends IntegrationTestCase
         // Verify caches
         $this->assertNotNull(Cache::get('permissions:all'));
         $this->assertNotNull(Cache::get('roles:all'));
-        $this->assertNotNull(Cache::get('permissions:guard:web'));
-        $this->assertNotNull(Cache::get('roles:guard:web'));
-    }
-
-    #[Test]
-    public function it_caches_permissions_by_guard(): void
-    {
-        Permission::create(['name' => 'web-permission', 'guard_name' => 'web']);
-        Permission::create(['name' => 'api-permission', 'guard_name' => 'api']);
-
-        $this->service->warmPermissionCaches();
-
-        $webPerms = Cache::get('permissions:guard:web');
-        $apiPerms = Cache::get('permissions:guard:api');
-
-        $this->assertCount(1, $webPerms);
-        $this->assertCount(1, $apiPerms);
-        $this->assertEquals('web-permission', $webPerms[0]['name']);
-        $this->assertEquals('api-permission', $apiPerms[0]['name']);
     }
 
     #[Test]

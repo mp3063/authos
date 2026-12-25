@@ -198,7 +198,7 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
 
     private function organizationRole(User $caller, Organization $organization, string $name): Role
     {
-        return $this->userRoleService->findAssignableRole($caller, $organization->id, $name, 'api')
+        return $this->userRoleService->findAssignableRole($caller, $organization->id, $name)
             ?? throw new InvalidArgumentException("Role '{$name}' does not exist for organization {$organization->id}");
     }
 

@@ -47,7 +47,7 @@ class OrganizationScopingTest extends IntegrationTestCase
     public function it_shows_no_rows_to_a_non_super_admin_without_an_organization(string $resource, string $model): void
     {
         $model::factory()->create();
-        $user = $this->createUser([], 'Organization Owner', 'web');
+        $user = $this->createUser([], 'Organization Owner');
         $user->update(['organization_id' => null]);
         $this->actingAs($user);
         Filament::setCurrentPanel(Filament::getPanel('admin'));
@@ -70,7 +70,7 @@ class OrganizationScopingTest extends IntegrationTestCase
     #[Test]
     public function it_lists_only_own_organization_invitations(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $own = Invitation::factory()->create(['organization_id' => $owner->organization_id]);
         $foreign = Invitation::factory()->create();
         $this->actingAs($owner);
@@ -83,7 +83,7 @@ class OrganizationScopingTest extends IntegrationTestCase
     #[Test]
     public function it_lists_only_own_organization_social_accounts(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $own = SocialAccount::factory()->create(['user_id' => $owner->id]);
         $foreign = SocialAccount::factory()->create();
         $this->actingAs($owner);
@@ -96,7 +96,7 @@ class OrganizationScopingTest extends IntegrationTestCase
     #[Test]
     public function it_lists_only_own_organization_holders_of_a_global_role(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $foreignMember = User::factory()->create();
         $globalRole = Role::create(['name' => 'Shared Role', 'guard_name' => 'web']);
         $owner->assignRole($globalRole);
@@ -111,7 +111,7 @@ class OrganizationScopingTest extends IntegrationTestCase
     #[Test]
     public function it_lists_security_incidents_by_own_organization_or_own_organization_user(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $ownUser = User::factory()->create(['organization_id' => $owner->organization_id]);
         $foreignUser = User::factory()->create();
         $own = SecurityIncident::factory()->create(['organization_id' => $owner->organization_id, 'user_id' => null]);
@@ -127,7 +127,7 @@ class OrganizationScopingTest extends IntegrationTestCase
     #[Test]
     public function it_excludes_other_organizations_from_navigation_badges(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $foreignUser = User::factory()->create();
         SecurityIncident::factory()->count(3)->create([
             'organization_id' => $foreignUser->organization_id,

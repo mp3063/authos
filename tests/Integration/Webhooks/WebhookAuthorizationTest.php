@@ -35,7 +35,7 @@ class WebhookAuthorizationTest extends IntegrationTestCase
     public function it_refuses_roles_without_webhook_permissions(string $method, string $url): void
     {
         foreach (['Application Manager', 'Auditor', 'User'] as $role) {
-            $user = $this->createUser([], $role, 'api');
+            $user = $this->createUser([], $role);
             $webhook = Webhook::factory()->create(['organization_id' => $user->organization_id]);
             $this->actingAsApiUserWithToken($user);
 
@@ -64,7 +64,7 @@ class WebhookAuthorizationTest extends IntegrationTestCase
     public function it_refuses_the_roles_without_webhook_permissions_on_the_collection(): void
     {
         foreach (['Application Manager', 'Auditor', 'User'] as $role) {
-            $this->actingAsApiUserWithToken($this->createUser([], $role, 'api'));
+            $this->actingAsApiUserWithToken($this->createUser([], $role));
 
             $this->getJson('/api/v1/webhooks')->assertForbidden();
             $this->postJson('/api/v1/webhooks', [
@@ -117,7 +117,7 @@ class WebhookAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_retrying_a_delivery_to_roles_without_webhooks_update(): void
     {
-        $user = $this->createUser([], 'Auditor', 'api');
+        $user = $this->createUser([], 'Auditor');
         $delivery = $this->createFailedDelivery($user->organization_id);
         $this->actingAsApiUserWithToken($user);
 

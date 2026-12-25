@@ -76,9 +76,9 @@ class AuthenticationFlowsTest extends EndToEndTestCase
         $this->assertEquals($this->defaultOrganization->id, $user->organization_id);
 
         $this->assertSame(
-            [['User', 'api', $this->defaultOrganization->id]],
+            [['User', $this->defaultOrganization->id]],
             Role::whereKey(app(UserRoleService::class)->assignedRoleIds($user))
-                ->get()->map(fn ($role) => [$role->name, $role->guard_name, $role->organization_id])->all()
+                ->get()->map(fn ($role) => [$role->name, $role->organization_id])->all()
         );
         $this->assertFalse($user->hasOrganizationPermission('users.read'));
         $this->assertEquals('Full-stack developer with a passion for authentication systems', $user->profile['bio']);
@@ -769,7 +769,7 @@ class AuthenticationFlowsTest extends EndToEndTestCase
             'password' => Hash::make('Password123!'),
             'organization_id' => $this->defaultOrganization->id,
             'email_verified_at' => now(),
-        ], 'Organization Admin', 'api'); // Give admin role to access users API
+        ], 'Organization Admin'); // Give admin role to access users API
 
         $org2User = $this->createUser([
             'name' => 'Org2 User',
@@ -777,7 +777,7 @@ class AuthenticationFlowsTest extends EndToEndTestCase
             'password' => Hash::make('Password123!'),
             'organization_id' => $this->enterpriseOrganization->id,
             'email_verified_at' => now(),
-        ], 'Organization Admin', 'api'); // Give admin role to access users API
+        ], 'Organization Admin'); // Give admin role to access users API
 
         // Login as org1 user
         $loginResponse = $this->postJson('/api/v1/auth/login', [

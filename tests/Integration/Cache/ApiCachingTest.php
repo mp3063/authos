@@ -46,13 +46,13 @@ class ApiCachingTest extends IntegrationTestCase
             'email' => 'user1@cache-test.com',
             'email_verified_at' => now(),
             'organization_id' => $this->org1->id,
-        ], 'Auditor', 'api');
+        ], 'Auditor');
 
         $this->user2 = $this->createUser([
             'email' => 'user2@cache-test.com',
             'email_verified_at' => now(),
             'organization_id' => $this->org2->id,
-        ], 'Auditor', 'api');
+        ], 'Auditor');
     }
 
     #[Test]
@@ -215,7 +215,7 @@ class ApiCachingTest extends IntegrationTestCase
         $user2Org1 = $this->createUser([
             'email' => 'user2@org1.com',
             'organization_id' => $this->org1->id,
-        ], 'Auditor', 'api');
+        ], 'Auditor');
 
         // ACT: Make request as user1 in org1
         $response1 = $this->actingAsApiUserWithToken($user1Org1)
@@ -344,12 +344,12 @@ class ApiCachingTest extends IntegrationTestCase
         $adminUser = $this->createUser([
             'email' => 'admin@test.com',
             'organization_id' => $this->org1->id,
-        ], 'Super Admin', 'api');
+        ], 'Super Admin');
 
         $regularUser = $this->createUser([
             'email' => 'regular@test.com',
             'organization_id' => $this->org1->id,
-        ], 'Auditor', 'api');
+        ], 'Auditor');
 
         // ACT: Make request as admin
         $adminResponse = $this->actingAsApiUserWithToken($adminUser)

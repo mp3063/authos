@@ -60,9 +60,9 @@ class CompleteUserJourneyTest extends EndToEndTestCase
         $this->assertEquals($this->defaultOrganization->id, $user->organization_id);
 
         $this->assertSame(
-            [['User', 'api', $this->defaultOrganization->id]],
+            [['User', $this->defaultOrganization->id]],
             Role::whereKey(app(UserRoleService::class)->assignedRoleIds($user))
-                ->get()->map(fn ($role) => [$role->name, $role->guard_name, $role->organization_id])->all()
+                ->get()->map(fn ($role) => [$role->name, $role->organization_id])->all()
         );
         $this->assertFalse($user->hasOrganizationPermission('users.read'));
 

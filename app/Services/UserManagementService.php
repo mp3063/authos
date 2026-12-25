@@ -49,7 +49,6 @@ class UserManagementService extends BaseService implements UserManagementService
             $this->permissionRegistrar->setPermissionsTeamId($organization->id);
 
             // Assign roles if provided
-            // Guard is handled by User model's getDefaultGuardName() method
             if (! empty($userData['roles'])) {
                 $user->syncRoles($userData['roles']);
             } elseif ($roleId) {

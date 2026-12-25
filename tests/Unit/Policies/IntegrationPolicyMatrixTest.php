@@ -101,7 +101,7 @@ class IntegrationPolicyMatrixTest extends TestCase
     #[Test]
     public function it_lets_a_plain_member_manage_their_own_sso_session_in_any_organization(): void
     {
-        $member = $this->createUser([], 'User', 'web');
+        $member = $this->createUser([], 'User');
         $session = SSOSession::factory()->create([
             'user_id' => $member->id,
             'application_id' => Application::factory()->create(['organization_id' => Organization::factory()->create()->id])->id,
@@ -115,7 +115,7 @@ class IntegrationPolicyMatrixTest extends TestCase
     #[Test]
     public function it_lets_a_plain_member_manage_only_their_own_social_account(): void
     {
-        $member = $this->createUser([], 'User', 'web');
+        $member = $this->createUser([], 'User');
         $own = SocialAccount::factory()->create(['user_id' => $member->id]);
         $colleague = SocialAccount::factory()->create(['user_id' => User::factory()->create(['organization_id' => $member->organization_id])->id]);
 
@@ -129,7 +129,7 @@ class IntegrationPolicyMatrixTest extends TestCase
     #[Test]
     public function it_denies_a_webhook_delivery_whose_webhook_is_missing(): void
     {
-        $actor = $this->createUser([], 'Organization Owner', 'web');
+        $actor = $this->createUser([], 'Organization Owner');
         $delivery = new WebhookDelivery(['webhook_id' => null]);
 
         $this->assertFalse(Gate::forUser($actor)->allows('view', $delivery));
@@ -226,14 +226,14 @@ class IntegrationPolicyMatrixTest extends TestCase
     private function actor(string $role): User
     {
         if ($role === 'no organization') {
-            $user = $this->createUser([], 'Organization Owner', 'web');
+            $user = $this->createUser([], 'Organization Owner');
             $user->update(['organization_id' => null]);
 
             return $user;
         }
 
         if (str_starts_with($role, 'custom:')) {
-            $user = $this->createUser([], 'User', 'web');
+            $user = $this->createUser([], 'User');
             CustomRole::factory()->forOrganization($user->organization)
                 ->create(['permissions' => [substr($role, strlen('custom:'))]])
                 ->assignToUser($user);
@@ -241,7 +241,7 @@ class IntegrationPolicyMatrixTest extends TestCase
             return $user;
         }
 
-        return $this->createUser([], $role, 'web');
+        return $this->createUser([], $role);
     }
 
     /**

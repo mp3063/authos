@@ -8,7 +8,6 @@ use App\Notifications\IpBlockedNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 class IpBlocklistService
 {
@@ -78,13 +77,8 @@ class IpBlocklistService
         ]);
 
         // Notify admins about IP blocking
-        try {
-            $admins = User::role('Super Admin')->get();
-            foreach ($admins as $admin) {
-                $admin->notify(new IpBlockedNotification($block));
-            }
-        } catch (RoleDoesNotExist $e) {
-            // Role may not exist in test environment
+        foreach (User::query()->superAdmin()->get() as $admin) {
+            $admin->notify(new IpBlockedNotification($block));
         }
 
         $this->clearCache();

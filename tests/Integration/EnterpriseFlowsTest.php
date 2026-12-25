@@ -52,7 +52,7 @@ class EnterpriseFlowsTest extends TestCase
             ],
         ]);
 
-        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'api']);
+        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']);
 
         $this->adminUser = $this->createApiOrganizationAdmin([
             'organization_id' => $this->organization->id,

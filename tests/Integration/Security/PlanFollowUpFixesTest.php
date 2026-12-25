@@ -4,18 +4,12 @@ namespace Tests\Integration\Security;
 
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Resources\OrganizationResource\Pages\ListOrganizations;
-use App\Imports\UsersImport;
 use App\Models\Organization;
-use App\Models\Role;
 use App\Models\SSOSession;
-use App\Models\User;
 use App\Notifications\PasswordResetNotification;
 use App\Services\Auth0\DTOs\Auth0OrganizationDTO;
 use App\Services\Auth0\Migration\Importers\OrganizationImporter;
-use App\Services\InvitationService;
-use App\Services\UserRoleService;
 use Illuminate\Hashing\HashManager;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -41,29 +35,6 @@ class PlanFollowUpFixesTest extends IntegrationTestCase
             ['acme-corp', 'acme-corp-2'],
             Organization::orderBy('id')->pluck('slug')->all()
         );
-    }
-
-    #[Test]
-    public function it_resolves_user_import_roles_on_the_api_guard_only(): void
-    {
-        $organization = $this->createOrganization();
-        $admin = $this->createSuperAdmin();
-        Role::create(['name' => 'Reviewer', 'guard_name' => 'web', 'organization_id' => $organization->id]);
-        $apiRole = Role::create(['name' => 'Reviewer', 'guard_name' => 'api', 'organization_id' => $organization->id]);
-
-        $import = new UsersImport(
-            $organization,
-            $admin,
-            false,
-            'Reviewer',
-            false,
-            app(InvitationService::class),
-            app(UserRoleService::class)
-        );
-        $import->collection(new Collection([collect(['email' => 'new@example.com', 'name' => 'New User', 'role' => 'Reviewer', 'password' => 'Str0ng-Passw0rd!'])]));
-
-        $user = User::where('email', 'new@example.com')->firstOrFail();
-        $this->assertSame([$apiRole->id], $user->roles()->pluck('roles.id')->all());
     }
 
     #[Test]

@@ -70,7 +70,7 @@ class WebSessionsEndTest extends IntegrationTestCase
     #[Test]
     public function it_ends_the_panel_session(): void
     {
-        $owner = $this->createUser(['password' => Hash::make('password123')], 'Organization Owner', 'web');
+        $owner = $this->createUser(['password' => Hash::make('password123')], 'Organization Owner');
         $this->signIn($owner);
         $this->visit('/admin')->assertOk();
 

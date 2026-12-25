@@ -99,7 +99,7 @@ class PanelPasswordPolicyTest extends IntegrationTestCase
 
     private function reset(Organization $organization, string $password): Testable
     {
-        $user = $this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'web');
+        $user = $this->createUser(['organization_id' => $organization->id], 'Organization Owner');
         Cache::flush();
 
         return Livewire::withQueryParams(['token' => Password::broker()->createToken($user), 'email' => $user->email])
@@ -110,7 +110,7 @@ class PanelPasswordPolicyTest extends IntegrationTestCase
 
     private function profile(Organization $organization, string $password): Testable
     {
-        $this->actingAs($this->createUser(['organization_id' => $organization->id, 'password' => Hash::make(self::CURRENT)], 'Organization Owner', 'web'), 'web');
+        $this->actingAs($this->createUser(['organization_id' => $organization->id, 'password' => Hash::make(self::CURRENT)], 'Organization Owner'), 'web');
 
         return Livewire::test(Filament::getPanel('admin')->getProfilePage())
             ->fillForm(['password' => $password, 'passwordConfirmation' => $password, 'currentPassword' => self::CURRENT])

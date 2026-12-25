@@ -189,6 +189,15 @@ trait InteractsWithOrganizationRoles
         return $query->whereNotIn($this->getQualifiedKeyName(), $this->superAdminIds());
     }
 
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeSuperAdmin(Builder $query): Builder
+    {
+        return $query->whereIn($this->getQualifiedKeyName(), $this->superAdminIds());
+    }
+
     private function superAdminIds(): QueryBuilder
     {
         return DB::table('model_has_roles')

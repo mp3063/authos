@@ -196,7 +196,7 @@ class SocialSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_account_that_exists_is_signed_in_and_stays_as_it_is(): void
     {
-        $owner = $this->createUser(['email' => self::EMAIL], 'Organization Owner', 'web');
+        $owner = $this->createUser(['email' => self::EMAIL], 'Organization Owner');
         $roles = app(UserRoleService::class)->assignedRoleIds($owner)->all();
 
         $this->returnToThePanel($this->clickSignUp(['organization' => 'alaska']))->assertRedirect('/admin');
@@ -210,7 +210,7 @@ class SocialSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_account_that_exists_needs_no_terms_in_the_api(): void
     {
-        $member = $this->createUser(['email' => self::EMAIL], 'User', 'api');
+        $member = $this->createUser(['email' => self::EMAIL], 'User');
 
         $this->returnToTheApi($this->startAtTheApi([]))->assertOk()->assertJsonPath('data.user.id', $member->id);
     }
@@ -292,7 +292,7 @@ class SocialSignUpTest extends IntegrationTestCase
     {
         return Invitation::factory()->create([
             'organization_id' => $this->organization->id,
-            'inviter_id' => $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin', 'api')->id,
+            'inviter_id' => $this->createUser(['organization_id' => $this->organization->id], 'Organization Admin')->id,
             'email' => self::EMAIL,
             'role' => $role,
         ]);

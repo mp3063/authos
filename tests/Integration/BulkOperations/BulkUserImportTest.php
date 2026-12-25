@@ -41,8 +41,8 @@ class BulkUserImportTest extends IntegrationTestCase
         ]);
 
         // Ensure roles exist
-        Role::firstOrCreate(['name' => 'User', 'guard_name' => 'api']);
-        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'api']);
+        Role::firstOrCreate(['name' => 'User', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']);
 
         $this->adminUser = $this->createApiOrganizationAdmin([
             'organization_id' => $this->organization->id,

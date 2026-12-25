@@ -322,7 +322,7 @@ class UsersImport implements ToCollection, WithHeadingRow
 
     protected function findRole(string $role): ?Role
     {
-        return $this->userRoleService->findAssignableRole($this->currentUser, $this->organization->id, $role, 'api');
+        return $this->userRoleService->findAssignableRole($this->currentUser, $this->organization->id, $role);
     }
 
     protected function findCustomRole(string $customRole): ?CustomRole

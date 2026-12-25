@@ -278,7 +278,7 @@ class AuthorizationTest extends TestCase
 
         $registrar = app(PermissionRegistrar::class);
         $registrar->setPermissionsTeamId($org2->id);
-        $user1->assignRole(Role::where('name', 'Organization Owner')->where('guard_name', 'web')->where('organization_id', $org2->id)->firstOrFail());
+        $user1->assignRole(Role::where('name', 'Organization Owner')->where('organization_id', $org2->id)->firstOrFail());
 
         $this->actingAs($user1);
         $this->assertTrue(Gate::allows('users.read'));

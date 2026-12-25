@@ -30,11 +30,11 @@ trait ManagesOrganizationRoles
     /**
      * Create a new role for this organization
      */
-    public function createRole(string $name, array $permissions = [], string $guard = 'web'): Role
+    public function createRole(string $name, array $permissions = []): Role
     {
         $role = Role::firstOrCreate([
             'name' => $name,
-            'guard_name' => $guard,
+            'guard_name' => 'web',
             'organization_id' => $this->id,
         ]);
 
@@ -48,11 +48,11 @@ trait ManagesOrganizationRoles
     /**
      * Create a new permission for this organization
      */
-    public function createPermission(string $name, string $guardName = 'web'): Permission
+    public function createPermission(string $name): Permission
     {
         return Permission::create([
             'name' => $name,
-            'guard_name' => $guardName,
+            'guard_name' => 'web',
             'organization_id' => $this->id,
         ]);
     }
@@ -120,46 +120,36 @@ trait ManagesOrganizationRoles
 
         $now = now();
 
-        foreach (['web', 'api'] as $guard) {
-            $existing = Permission::where('guard_name', $guard)
-                ->where('organization_id', $this->id)
-                ->whereIn('name', $permissionNames)
-                ->pluck('name');
+        $existing = Permission::where('organization_id', $this->id)
+            ->whereIn('name', $permissionNames)
+            ->pluck('name');
 
-            Permission::insert($permissionNames->diff($existing)->map(fn (string $name): array => [
-                'name' => $name,
-                'guard_name' => $guard,
-                'organization_id' => $this->id,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ])->values()->all());
-        }
+        Permission::insert($permissionNames->diff($existing)->map(fn (string $name): array => [
+            'name' => $name,
+            'guard_name' => 'web',
+            'organization_id' => $this->id,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ])->values()->all());
 
-        foreach (['web', 'api'] as $guard) {
-            $existingRoles = Role::where('guard_name', $guard)
-                ->where('organization_id', $this->id)
-                ->whereIn('name', array_keys($defaultRoles))
-                ->pluck('name');
-            $missingRoles = collect($defaultRoles)->except($existingRoles->all());
+        $existingRoles = Role::where('organization_id', $this->id)
+            ->whereIn('name', array_keys($defaultRoles))
+            ->pluck('name');
+        $missingRoles = collect($defaultRoles)->except($existingRoles->all());
 
-            if ($missingRoles->isEmpty()) {
-                continue;
-            }
-
+        if ($missingRoles->isNotEmpty()) {
             Role::insert($missingRoles->keys()->map(fn (string $name): array => [
                 'name' => $name,
-                'guard_name' => $guard,
+                'guard_name' => 'web',
                 'organization_id' => $this->id,
                 'created_at' => $now,
                 'updated_at' => $now,
             ])->all());
 
-            $roleIds = Role::where('guard_name', $guard)
-                ->where('organization_id', $this->id)
+            $roleIds = Role::where('organization_id', $this->id)
                 ->whereIn('name', $missingRoles->keys())
                 ->pluck('id', 'name');
-            $permissionIds = Permission::where('guard_name', $guard)
-                ->where('organization_id', $this->id)
+            $permissionIds = Permission::where('organization_id', $this->id)
                 ->whereIn('name', $permissionNames)
                 ->pluck('id', 'name');
 

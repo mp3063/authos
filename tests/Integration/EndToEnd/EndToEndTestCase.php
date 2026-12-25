@@ -178,30 +178,6 @@ abstract class EndToEndTestCase extends TestCase
             'organization_id' => $this->defaultOrganization->id,
             'email_verified_at' => now(),
         ], 'User');
-
-        // Setup API guard roles for API testing
-        $this->setupApiGuardRoles();
-    }
-
-    /**
-     * Setup roles for API guard to support API route testing
-     */
-    protected function setupApiGuardRoles(): void
-    {
-        $roles = ['Super Admin', 'Organization Owner', 'Organization Admin', 'User'];
-
-        foreach ($roles as $roleName) {
-            // For Super Admin, use null organization (global)
-            if ($roleName === 'Super Admin') {
-                $this->setupRoleWithPermissions($roleName, 'api', null);
-            } else {
-                // Create for default organization
-                $this->setupRoleWithPermissions($roleName, 'api', $this->defaultOrganization->id);
-
-                // Also create for enterprise organization
-                $this->setupRoleWithPermissions($roleName, 'api', $this->enterpriseOrganization->id);
-            }
-        }
     }
 
     /**

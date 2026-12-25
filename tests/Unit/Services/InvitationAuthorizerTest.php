@@ -16,7 +16,7 @@ class InvitationAuthorizerTest extends TestCase
     public function it_lets_owners_and_admins_manage_invitations_without_an_ambient_team(): void
     {
         foreach (['Organization Owner', 'Organization Admin'] as $role) {
-            $user = $this->withoutAmbientTeam($this->createUser([], $role, 'web'));
+            $user = $this->withoutAmbientTeam($this->createUser([], $role));
 
             $this->assertInvitationAccess(true, $user);
         }
@@ -25,7 +25,7 @@ class InvitationAuthorizerTest extends TestCase
     #[Test]
     public function it_lets_a_custom_role_with_users_create_manage_invitations(): void
     {
-        $user = $this->createUser([], 'User', 'web');
+        $user = $this->createUser([], 'User');
         CustomRole::factory()->forOrganization($user->organization)
             ->create(['permissions' => ['users.create']])
             ->assignToUser($user);
@@ -36,7 +36,7 @@ class InvitationAuthorizerTest extends TestCase
     #[Test]
     public function it_denies_a_member_without_users_create(): void
     {
-        $this->assertInvitationAccess(false, $this->withoutAmbientTeam($this->createUser([], 'User', 'web')));
+        $this->assertInvitationAccess(false, $this->withoutAmbientTeam($this->createUser([], 'User')));
     }
 
     private function assertInvitationAccess(bool $expected, User $user): void

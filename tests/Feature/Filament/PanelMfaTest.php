@@ -278,7 +278,7 @@ class PanelMfaTest extends IntegrationTestCase
 
         $this->actingAs($registrant);
         $registrant->forceFill(['email_verified_at' => now()])->save();
-        $this->setupRoleWithPermissions('Organization Admin', 'web', $organization->id);
+        $this->setupRoleWithPermissions('Organization Admin', $organization->id);
         $registrant->assignOrganizationRole('Organization Admin', $organization->id);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
 

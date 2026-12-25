@@ -39,7 +39,7 @@ class RoleActionAuthorizationTest extends IntegrationTestCase
     public function it_hides_and_forbids_duplicate_for_a_role_without_the_permission(): void
     {
         $this->actingAsOwner();
-        $role = Role::where('organization_id', $this->organization->id)->where('guard_name', 'web')->firstOrFail();
+        $role = Role::where('organization_id', $this->organization->id)->firstOrFail();
         $before = Role::count();
 
         $component = Livewire::test(ListRoles::class)->assertTableActionHidden('duplicate', $role);
@@ -73,13 +73,13 @@ class RoleActionAuthorizationTest extends IntegrationTestCase
     public function it_hides_and_forbids_assign_to_role_for_a_role_without_the_permission(): void
     {
         $this->actingAsOwner();
-        $permission = Permission::where('organization_id', $this->organization->id)->where('guard_name', 'web')->firstOrFail();
+        $permission = Permission::where('organization_id', $this->organization->id)->firstOrFail();
 
         $component = Livewire::test(ListPermissions::class)
             ->assertTableActionHidden('assign_to_role', $permission)
             ->assertTableBulkActionHidden('assign_to_role');
         $before = $permission->roles()->count();
-        $role = Role::where('organization_id', $this->organization->id)->where('guard_name', 'web')->whereDoesntHave('permissions', fn ($q) => $q->whereKey($permission->id))->firstOrFail();
+        $role = Role::where('organization_id', $this->organization->id)->whereDoesntHave('permissions', fn ($q) => $q->whereKey($permission->id))->firstOrFail();
         $this->forceTableAction($component, 'assign_to_role', $permission, ['role' => $role->id]);
 
         $this->assertSame($before, $permission->roles()->count());
@@ -105,7 +105,7 @@ class RoleActionAuthorizationTest extends IntegrationTestCase
     public function a_super_admin_bulk_deleting_roles_keeps_the_protected_ones(): void
     {
         $this->actingAs($this->createSuperAdmin());
-        $protected = Role::where('name', 'Super Admin')->where('guard_name', 'web')->whereNull('organization_id')->firstOrFail();
+        $protected = Role::where('name', 'Super Admin')->whereNull('organization_id')->firstOrFail();
         $deletable = Role::create(['name' => 'Temporary Role', 'guard_name' => 'web']);
 
         Livewire::test(ListRoles::class)
@@ -119,7 +119,7 @@ class RoleActionAuthorizationTest extends IntegrationTestCase
     public function a_super_admin_bulk_deleting_permissions_keeps_the_protected_ones(): void
     {
         $this->actingAs($this->createSuperAdmin());
-        $protected = Permission::where('name', 'admin.access')->where('guard_name', 'web')->whereNull('organization_id')->firstOrFail();
+        $protected = Permission::where('name', 'admin.access')->whereNull('organization_id')->firstOrFail();
         $deletable = Permission::create(['name' => 'temporary.permission', 'guard_name' => 'web']);
 
         Livewire::test(ListPermissions::class)
@@ -133,7 +133,7 @@ class RoleActionAuthorizationTest extends IntegrationTestCase
     public function it_hides_and_forbids_attach_and_detach_on_role_relations_for_a_role_without_the_permission(): void
     {
         $this->actingAsOwner();
-        $role = Role::where('organization_id', $this->organization->id)->where('guard_name', 'web')->firstOrFail();
+        $role = Role::where('organization_id', $this->organization->id)->firstOrFail();
         $permission = $role->permissions()->firstOrFail();
 
         $component = Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $role, 'pageClass' => EditRole::class])
@@ -153,7 +153,7 @@ class RoleActionAuthorizationTest extends IntegrationTestCase
     public function a_super_admin_can_detach_a_permission_from_a_role(): void
     {
         $this->actingAs($this->createSuperAdmin());
-        $role = Role::where('organization_id', $this->organization->id)->where('guard_name', 'web')->firstOrFail();
+        $role = Role::where('organization_id', $this->organization->id)->firstOrFail();
         $permission = $role->permissions()->firstOrFail();
 
         Livewire::test(PermissionsRelationManager::class, ['ownerRecord' => $role, 'pageClass' => EditRole::class])

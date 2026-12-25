@@ -50,8 +50,8 @@ class RoleAndPermissionPolicyMatrixTest extends TestCase
     #[Test]
     public function it_lets_anyone_holding_permissions_read_view_a_global_permission(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
-        $member = $this->createUser([], 'User', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
+        $member = $this->createUser([], 'User');
         $permission = Permission::create(['name' => 'global.'.uniqid(), 'guard_name' => 'web', 'organization_id' => null]);
 
         $this->assertTrue(Gate::forUser($admin)->allows('view', $permission));
@@ -61,8 +61,8 @@ class RoleAndPermissionPolicyMatrixTest extends TestCase
     #[Test]
     public function it_lets_anyone_holding_roles_read_view_a_global_role(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
-        $member = $this->createUser([], 'User', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
+        $member = $this->createUser([], 'User');
         $globalRole = Role::create(['name' => 'Global '.uniqid(), 'guard_name' => 'web', 'organization_id' => null]);
 
         $this->assertTrue(Gate::forUser($admin)->allows('view', $globalRole));
@@ -177,14 +177,14 @@ class RoleAndPermissionPolicyMatrixTest extends TestCase
     private function actor(string $role): User
     {
         if ($role === 'no organization') {
-            $user = $this->createUser([], 'Organization Owner', 'web');
+            $user = $this->createUser([], 'Organization Owner');
             $user->update(['organization_id' => null]);
 
             return $user;
         }
 
         if (str_starts_with($role, 'custom:')) {
-            $user = $this->createUser([], 'User', 'web');
+            $user = $this->createUser([], 'User');
             CustomRole::factory()->forOrganization($user->organization)
                 ->create(['permissions' => [substr($role, strlen('custom:'))]])
                 ->assignToUser($user);
@@ -192,7 +192,7 @@ class RoleAndPermissionPolicyMatrixTest extends TestCase
             return $user;
         }
 
-        return $this->createUser([], $role, 'web');
+        return $this->createUser([], $role);
     }
 
     /**

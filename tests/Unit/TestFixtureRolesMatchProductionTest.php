@@ -11,23 +11,19 @@ use Tests\TestCase;
 class TestFixtureRolesMatchProductionTest extends TestCase
 {
     #[Test]
-    public function it_gives_organization_roles_the_production_permissions_on_both_guards(): void
+    public function it_gives_organization_roles_the_production_permissions(): void
     {
-        foreach (['web', 'api'] as $guard) {
-            $user = $this->createUser([], 'Organization Owner', $guard);
-            $organization = $user->organization;
+        $organization = $this->createUser([], 'Organization Owner')->organization;
 
-            foreach ($organization->getDefaultRoles() as $roleName => $expected) {
-                $this->createUser(['organization_id' => $organization->id], $roleName, $guard);
+        foreach ($organization->getDefaultRoles() as $roleName => $expected) {
+            $this->createUser(['organization_id' => $organization->id], $roleName);
 
-                $actual = Role::where('name', $roleName)
-                    ->where('guard_name', $guard)
-                    ->where('organization_id', $organization->id)
-                    ->firstOrFail()
-                    ->permissions->pluck('name')->all();
+            $actual = Role::where('name', $roleName)
+                ->where('organization_id', $organization->id)
+                ->sole()
+                ->permissions->pluck('name')->all();
 
-                $this->assertEqualsCanonicalizing($expected, $actual, "{$roleName} on {$guard}");
-            }
+            $this->assertEqualsCanonicalizing($expected, $actual, $roleName);
         }
     }
 
@@ -36,16 +32,11 @@ class TestFixtureRolesMatchProductionTest extends TestCase
     {
         $constants = (new ReflectionClass(RolePermissionSeeder::class))->getConstants();
 
-        $this->createUser([], 'Super Admin', 'web');
-        $this->createUser([], 'Super Admin', 'api');
+        $this->createUser([], 'Super Admin');
 
         $this->assertEqualsCanonicalizing(
             $constants['GLOBAL_PERMISSIONS'],
-            $this->globalRolePermissions('Super Admin', 'web')
-        );
-        $this->assertEqualsCanonicalizing(
-            $constants['GLOBAL_PERMISSIONS'],
-            $this->globalRolePermissions('Super Admin', 'api')
+            $this->globalRolePermissions('Super Admin')
         );
     }
 
@@ -54,20 +45,19 @@ class TestFixtureRolesMatchProductionTest extends TestCase
     {
         $constants = (new ReflectionClass(RolePermissionSeeder::class))->getConstants();
 
-        $this->createUser([], 'Super Admin', 'web');
+        $this->createUser([], 'Super Admin');
 
         $this->assertEqualsCanonicalizing(
             $constants['SYSTEM_ADMINISTRATOR_PERMISSIONS'],
-            $this->globalRolePermissions('System Administrator', 'web')
+            $this->globalRolePermissions('System Administrator')
         );
     }
 
-    private function globalRolePermissions(string $name, string $guard): array
+    private function globalRolePermissions(string $name): array
     {
         return Role::where('name', $name)
-            ->where('guard_name', $guard)
             ->whereNull('organization_id')
-            ->firstOrFail()
+            ->sole()
             ->permissions->pluck('name')->all();
     }
 }

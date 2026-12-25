@@ -169,10 +169,9 @@ class UserRoleService
      * @param  list<string>  $names
      * @return EloquentCollection<int, Role>
      */
-    public function assignableApiRolesByName(User $caller, ?int $organizationId, array $names): EloquentCollection
+    public function assignableRolesByName(User $caller, ?int $organizationId, array $names): EloquentCollection
     {
         return Role::query()
-            ->where('guard_name', 'api')
             ->whereIn('name', $names)
             ->where(fn (Builder $query) => $this->scopeToAssignableRoles($query, $caller, $organizationId))
             ->get();
@@ -181,11 +180,10 @@ class UserRoleService
     /**
      * The role with this name (case-insensitive) that the caller may grant to a member of the organization, if any.
      */
-    public function findAssignableRole(User $caller, ?int $organizationId, string $name, ?string $guard = null): ?Role
+    public function findAssignableRole(User $caller, ?int $organizationId, string $name): ?Role
     {
         return Role::query()
             ->whereRaw('LOWER(name) = LOWER(?)', [$name])
-            ->when($guard !== null, fn (Builder $query) => $query->where('guard_name', $guard))
             ->where(fn (Builder $query) => $this->scopeToAssignableRoles($query, $caller, $organizationId))
             ->orderByRaw('CASE WHEN name = ? THEN 0 ELSE 1 END', [$name])
             ->first();
@@ -199,9 +197,9 @@ class UserRoleService
     /**
      * The role with this name that the caller may grant to a new member of the organization, if any.
      */
-    public function grantableRole(User $caller, ?int $organizationId, string $name, ?string $guard = null): ?Role
+    public function grantableRole(User $caller, ?int $organizationId, string $name): ?Role
     {
-        $role = $this->findAssignableRole($caller, $organizationId, $name, $guard);
+        $role = $this->findAssignableRole($caller, $organizationId, $name);
 
         return $role !== null && $this->roleChangeDenial($caller, null, new EloquentCollection([$role])) === null
             ? $role

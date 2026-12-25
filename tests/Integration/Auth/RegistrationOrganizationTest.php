@@ -82,8 +82,8 @@ class RegistrationOrganizationTest extends IntegrationTestCase
     public function an_organization_whose_default_role_opens_the_panel_lets_the_new_member_in_after_the_confirmation(): void
     {
         $organization = Organization::factory()->openToSignUp()->create();
-        $organization->roles()->where('name', 'User')->where('guard_name', 'api')->sole()
-            ->givePermissionTo($organization->permissions()->where('name', 'admin.access')->where('guard_name', 'api')->sole());
+        $organization->roles()->where('name', 'User')->sole()
+            ->givePermissionTo($organization->permissions()->where('name', 'admin.access')->sole());
 
         $this->registerInThePanel($organization)->assertHasNoErrors()->assertRedirect(route('filament.admin.auth.login'));
         $this->assertGuest();
@@ -254,7 +254,7 @@ class RegistrationOrganizationTest extends IntegrationTestCase
     public function the_panel_shows_the_sign_up_link_only_while_sign_up_is_open(): void
     {
         $organization = Organization::factory()->openToSignUp()->create(['slug' => 'alaska']);
-        $this->actingAs($this->createUser(['organization_id' => $organization->id], 'Organization Owner', 'web'));
+        $this->actingAs($this->createUser(['organization_id' => $organization->id], 'Organization Owner'));
 
         $this->get("/admin/organizations/{$organization->id}")->assertOk()->assertSee('/admin/register?organization=alaska');
 

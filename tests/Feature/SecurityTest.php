@@ -37,10 +37,10 @@ class SecurityTest extends TestCase
         // Seed roles and permissions
         $this->artisan('db:seed', ['--class' => 'RolePermissionSeeder']);
 
-        // Create API guard roles that might be missing
-        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'api']);
-        Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'api']);
-        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'api']);
+        // Create roles that might be missing
+        Role::firstOrCreate(['name' => 'user', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Super Admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']);
 
         $this->user1 = User::factory()->forOrganization($this->organization1)->create();
         $this->user2 = User::factory()->forOrganization($this->organization2)->create();
@@ -49,8 +49,8 @@ class SecurityTest extends TestCase
 
     public function test_organization_boundary_enforcement_in_user_access(): void
     {
-        // Give user1 the necessary permission to read users (API guard)
-        $permission = Permission::firstOrCreate(['name' => 'users.read', 'guard_name' => 'api']);
+        // Give user1 the necessary permission to read users
+        $permission = Permission::firstOrCreate(['name' => 'users.read', 'guard_name' => 'web']);
 
         // Set team context before giving permission (important for organization-scoped permissions)
         $this->user1->setPermissionsTeamId($this->user1->organization_id);
@@ -75,8 +75,8 @@ class SecurityTest extends TestCase
         $app1 = Application::factory()->forOrganization($this->organization1)->create();
         $app2 = Application::factory()->forOrganization($this->organization2)->create();
 
-        // Give user1 the necessary permission to read applications (API guard)
-        $permission = Permission::firstOrCreate(['name' => 'applications.read', 'guard_name' => 'api']);
+        // Give user1 the necessary permission to read applications
+        $permission = Permission::firstOrCreate(['name' => 'applications.read', 'guard_name' => 'web']);
 
         // Set team context before giving permission (important for organization-scoped permissions)
         $this->user1->setPermissionsTeamId($this->user1->organization_id);
@@ -372,14 +372,10 @@ class SecurityTest extends TestCase
             'organization_id' => $this->user1->organization_id,
         ]);
 
-        // Create role for both guards and assign
-        $orgAdminRoleApi = Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'api']);
-        $orgAdminRoleWeb = Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']);
-        $orgAdmin->assignRole($orgAdminRoleApi);
-        $orgAdmin->assignRole($orgAdminRoleWeb);
+        $orgAdmin->assignRole(Role::firstOrCreate(['name' => 'Organization Admin', 'guard_name' => 'web']));
 
         // Give basic role assignment permission but not super admin privileges
-        $permission = Permission::firstOrCreate(['name' => 'users.assign_roles', 'guard_name' => 'api']);
+        $permission = Permission::firstOrCreate(['name' => 'users.assign_roles', 'guard_name' => 'web']);
         $orgAdmin->givePermissionTo($permission);
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
         $orgAdmin = $orgAdmin->fresh();
@@ -524,7 +520,7 @@ class SecurityTest extends TestCase
     public function test_file_upload_validation_prevents_malicious_files(): void
     {
         // Use API admin from the same organization to avoid boundary issues
-        $apiAdmin = $this->createUser(['organization_id' => $this->organization1->id], 'Super Admin', 'api');
+        $apiAdmin = $this->createUser(['organization_id' => $this->organization1->id], 'Super Admin');
 
         Passport::actingAs($apiAdmin, ['write']);
 

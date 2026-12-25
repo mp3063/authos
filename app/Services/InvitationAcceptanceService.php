@@ -47,7 +47,7 @@ class InvitationAcceptanceService
 
             // Assign the role to the user if they don't already have it
             if ($invitation->role) {
-                $this->assignInvitedRole($user, $invitation, $user->getDefaultGuardName());
+                $this->assignInvitedRole($user, $invitation);
             }
 
             $this->notifyInviter($invitation, $user);
@@ -71,7 +71,7 @@ class InvitationAcceptanceService
             throw new SignUpRefused(SignUpRefused::INVITATION_INVALID, 'This invitation has already been used or has expired.');
         }
 
-        $hasInvitedRole = $this->assignInvitedRole($user, $invitation, 'api');
+        $hasInvitedRole = $this->assignInvitedRole($user, $invitation);
         $invitation->accept($user);
         DB::afterCommit(fn () => $this->notifyInviter($invitation, $user));
 
@@ -81,9 +81,8 @@ class InvitationAcceptanceService
     /**
      * @throws SignUpRefused when the role carries permissions the inviter can no longer grant
      */
-    private function assignInvitedRole(User $user, Invitation $invitation, string $guard): bool
+    private function assignInvitedRole(User $user, Invitation $invitation): bool
     {
-
         $inviter = $invitation->inviter;
 
         if ($inviter instanceof User && $inviter->isDeactivated()) {
@@ -91,7 +90,7 @@ class InvitationAcceptanceService
         }
 
         $role = $inviter
-            ? $this->userRoles->findAssignableRole($inviter, $invitation->organization_id, $invitation->role, $guard)
+            ? $this->userRoles->findAssignableRole($inviter, $invitation->organization_id, $invitation->role)
             : null;
 
         if (! $role) {

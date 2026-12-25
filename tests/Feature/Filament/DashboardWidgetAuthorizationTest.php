@@ -46,12 +46,12 @@ class DashboardWidgetAuthorizationTest extends IntegrationTestCase
 
     private function member(string $role, ?Organization $organization = null): User
     {
-        return $this->createUser(['organization_id' => ($organization ?? $this->organization)->id], $role, 'web');
+        return $this->createUser(['organization_id' => ($organization ?? $this->organization)->id], $role);
     }
 
     private function withoutPermissions(): User
     {
-        $user = $this->createUser(['organization_id' => $this->organization->id], '', 'web');
+        $user = $this->createUser(['organization_id' => $this->organization->id], '');
         CustomRole::factory()->forOrganization($this->organization)->create(['permissions' => ['profile.read']])->assignToUser($user);
 
         return $user;
@@ -275,7 +275,7 @@ class DashboardWidgetAuthorizationTest extends IntegrationTestCase
     {
         $application = Application::factory()->create(['organization_id' => $this->organization->id]);
         $target = $this->member('User');
-        $manager = $this->createUser(['organization_id' => $this->organization->id], '', 'web');
+        $manager = $this->createUser(['organization_id' => $this->organization->id], '');
         CustomRole::factory()->forOrganization($this->organization)->create(['permissions' => ['applications.update', 'users.create']])->assignToUser($manager);
 
         $this->actingAs($manager);
@@ -309,7 +309,7 @@ class DashboardWidgetAuthorizationTest extends IntegrationTestCase
         $ownLog = AuthenticationLog::factory()->create(['user_id' => $this->member('User')->id, 'event' => 'login_success', 'created_at' => now()]);
         WebhookDelivery::factory()->create(['webhook_id' => Webhook::factory()->create(['organization_id' => $this->organization->id])->id]);
 
-        $user = $this->createUser(['organization_id' => $this->organization->id], '', 'web');
+        $user = $this->createUser(['organization_id' => $this->organization->id], '');
         $user->update(['organization_id' => null]);
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $user->givePermissionTo(['auth_logs.read', 'webhooks.read', 'users.read']);

@@ -28,7 +28,7 @@ class ImportRoles
 
         if (! array_key_exists($name, $this->grantable)) {
             $this->grantable[$name] = $this->userRoles
-                ->grantableRole($this->creator, $this->organizationId, $name, (new User)->getDefaultGuardName());
+                ->grantableRole($this->creator, $this->organizationId, $name);
         }
 
         return $this->grantable[$name];

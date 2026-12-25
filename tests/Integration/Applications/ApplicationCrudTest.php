@@ -37,10 +37,10 @@ class ApplicationCrudTest extends IntegrationTestCase
         parent::setUp();
 
         // Create permissions if they don't exist
-        Permission::firstOrCreate(['name' => 'applications.create', 'guard_name' => 'api']);
-        Permission::firstOrCreate(['name' => 'applications.read', 'guard_name' => 'api']);
-        Permission::firstOrCreate(['name' => 'applications.update', 'guard_name' => 'api']);
-        Permission::firstOrCreate(['name' => 'applications.delete', 'guard_name' => 'api']);
+        Permission::firstOrCreate(['name' => 'applications.create', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'applications.read', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'applications.update', 'guard_name' => 'web']);
+        Permission::firstOrCreate(['name' => 'applications.delete', 'guard_name' => 'web']);
 
         $this->organization = $this->createOrganization();
         $this->user = $this->createApiOrganizationOwner([
@@ -474,13 +474,11 @@ class ApplicationCrudTest extends IntegrationTestCase
         $user1 = $this->createApiUser(['organization_id' => $org1->id]);
         $user2 = $this->createApiUser(['organization_id' => $org2->id]);
 
-        $permissions = Permission::where('guard_name', 'api')
-            ->whereIn('name', ['applications.create', 'applications.read', 'applications.update', 'applications.delete'])
+        $permissions = Permission::whereIn('name', ['applications.create', 'applications.read', 'applications.update', 'applications.delete'])
             ->get();
         $user1->givePermissionTo($permissions);
 
-        $readPerm = Permission::where('guard_name', 'api')
-            ->where('name', 'applications.read')
+        $readPerm = Permission::where('name', 'applications.read')
             ->first();
         $user2->givePermissionTo($readPerm);
 
@@ -619,7 +617,7 @@ class ApplicationCrudTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_a_javascript_redirect_uri_in_the_panel(): void
     {
-        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'web'), 'web');
+        $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'), 'web');
 
         Livewire::test(CreateApplication::class)
             ->fillForm([

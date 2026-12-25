@@ -322,7 +322,7 @@ class HostedSocialLoginTest extends IntegrationTestCase
     #[Test]
     public function it_keeps_panel_social_login_unchanged(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $owner->unsetRelation('roles')->unsetRelation('permissions');
         $state = $this->stateFromProviderRedirect($this->get('/auth/social/google'));

@@ -31,7 +31,7 @@ class SamlCertificateManagementTest extends IntegrationTestCase
     public function it_hides_another_organizations_configuration_with_404(string $method, string $suffix, array $payload): void
     {
         $config = $this->createSamlConfiguration($this->createUser());
-        $otherOwner = $this->createUser([], 'Organization Owner', 'api');
+        $otherOwner = $this->createUser([], 'Organization Owner');
 
         $response = $this->actingAsApiUserWithToken($otherOwner, ['sso'])
             ->json($method, "/api/v1/sso/saml/certificates/{$config->id}{$suffix}", $payload);
@@ -56,7 +56,7 @@ class SamlCertificateManagementTest extends IntegrationTestCase
     #[Test]
     public function it_lets_the_organization_owner_replace_the_idp_certificate(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'api');
+        $owner = $this->createUser([], 'Organization Owner');
         $config = $this->createSamlConfiguration($owner);
 
         $response = $this->actingAsApiUserWithToken($owner, ['sso'])

@@ -568,7 +568,6 @@ class OrganizationInvitationsTest extends IntegrationTestCase
         $member = $this->createApiUser(['organization_id' => $this->organization->id]);
         $memberRole = Role::where('name', 'Organization Member')
             ->where('organization_id', $this->organization->id)
-            ->where('guard_name', 'api')
             ->firstOrFail();
         $invitation = Invitation::factory()->create([
             'organization_id' => $this->organization->id,
@@ -726,7 +725,7 @@ class OrganizationInvitationsTest extends IntegrationTestCase
     #[Test]
     public function a_user_manager_cannot_invite_someone_as_organization_owner(): void
     {
-        $userManager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api');
+        $userManager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
 
         $this->actingAs($userManager, 'api')
             ->postJson("/api/v1/organizations/{$this->organization->id}/invitations", [
@@ -745,8 +744,8 @@ class OrganizationInvitationsTest extends IntegrationTestCase
         $invitation = Invitation::factory()->forOrganization($this->organization)->create(['inviter_id' => $this->admin->id]);
         $token = $invitation->token;
         $url = "/api/v1/organizations/{$this->organization->id}/invitations/{$invitation->id}/resend";
-        $auditor = $this->createUser(['organization_id' => $this->organization->id], 'Auditor', 'api');
-        $userManager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api');
+        $auditor = $this->createUser(['organization_id' => $this->organization->id], 'Auditor');
+        $userManager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
 
         $this->actingAs($auditor, 'api')->postJson($url)->assertForbidden();
         $this->assertSame($token, $invitation->fresh()->token);

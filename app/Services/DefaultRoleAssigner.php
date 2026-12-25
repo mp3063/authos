@@ -12,7 +12,6 @@ class DefaultRoleAssigner
     public function assign(User $user): void
     {
         $defaultRoles = Role::query()
-            ->where('guard_name', 'api')
             ->whereRaw('LOWER(name) = ?', ['user']);
 
         $role = (clone $defaultRoles)->where('organization_id', $user->organization_id)->first()

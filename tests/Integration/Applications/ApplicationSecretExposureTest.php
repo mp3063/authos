@@ -21,7 +21,7 @@ class ApplicationSecretExposureTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        $this->owner = $this->createUser([], 'Organization Owner', 'api');
+        $this->owner = $this->createUser([], 'Organization Owner');
     }
 
     #[Test]
@@ -99,7 +99,7 @@ class ApplicationSecretExposureTest extends IntegrationTestCase
     #[Test]
     public function it_shows_the_secret_once_in_the_panel_after_create(): void
     {
-        $this->actingAs($this->createUser(['organization_id' => $this->owner->organization_id], 'Organization Owner', 'web'), 'web');
+        $this->actingAs($this->createUser(['organization_id' => $this->owner->organization_id], 'Organization Owner'), 'web');
 
         Livewire::test(CreateApplication::class)
             ->fillForm(['name' => 'Panel App', 'redirect_uris' => ['https://panel.example.com/cb']])
@@ -119,7 +119,7 @@ class ApplicationSecretExposureTest extends IntegrationTestCase
     #[Test]
     public function it_shows_no_secret_after_creating_a_public_app_in_the_panel(): void
     {
-        $this->actingAs($this->createUser(['organization_id' => $this->owner->organization_id], 'Organization Owner', 'web'), 'web');
+        $this->actingAs($this->createUser(['organization_id' => $this->owner->organization_id], 'Organization Owner'), 'web');
 
         Livewire::test(CreateApplication::class)
             ->fillForm([

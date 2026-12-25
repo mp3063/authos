@@ -150,7 +150,7 @@ class UserController extends BaseController
     public function store(StoreUserRequest $request): JsonResponse
     {
         $organization = Organization::findOrFail($request->organization_id);
-        $roles = $this->userRoleService->assignableApiRolesByName($request->user(), $organization->id, $request->getRoles());
+        $roles = $this->userRoleService->assignableRolesByName($request->user(), $organization->id, $request->getRoles());
 
         if ($request->has('roles') && $denial = $this->userRoleService->roleChangeDenial($request->user(), null, $roles)) {
             return $this->forbiddenResponse($denial);

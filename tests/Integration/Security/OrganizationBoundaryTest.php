@@ -57,18 +57,18 @@ class OrganizationBoundaryTest extends IntegrationTestCase
         $this->userA = $this->createUser([
             'email' => 'user-a@example.com',
             'organization_id' => $this->organizationA->id,
-        ], 'Organization Admin', 'api');
+        ], 'Organization Admin');
 
         $this->userB = $this->createUser([
             'email' => 'user-b@example.com',
             'organization_id' => $this->organizationB->id,
-        ], 'Organization Admin', 'api');
+        ], 'Organization Admin');
 
         // Create a Super Admin (no organization)
         $this->superAdmin = $this->createUser([
             'email' => 'super-admin@example.com',
             'organization_id' => $this->organizationA->id, // Can belong to any org
-        ], 'Super Admin', 'api');
+        ], 'Super Admin');
 
         // Create applications in each organization
         $this->applicationA = Application::factory()->create([
@@ -106,7 +106,7 @@ class OrganizationBoundaryTest extends IntegrationTestCase
         $userA2 = $this->createUser([
             'email' => 'user-a2@example.com',
             'organization_id' => $this->organizationA->id,
-        ], 'User', 'api');
+        ], 'User');
 
         Passport::actingAs($this->userA);
 
@@ -241,12 +241,12 @@ class OrganizationBoundaryTest extends IntegrationTestCase
         $userA2 = $this->createUser([
             'email' => 'user-a2@example.com',
             'organization_id' => $this->organizationA->id,
-        ], 'User', 'api');
+        ], 'User');
 
         $userB2 = $this->createUser([
             'email' => 'user-b2@example.com',
             'organization_id' => $this->organizationB->id,
-        ], 'User', 'api');
+        ], 'User');
 
         Passport::actingAs($this->userA);
 

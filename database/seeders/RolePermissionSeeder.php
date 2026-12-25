@@ -78,23 +78,17 @@ class RolePermissionSeeder extends Seeder
     {
         foreach (self::GLOBAL_PERMISSIONS as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web', 'organization_id' => null]);
-            Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'api', 'organization_id' => null]);
         }
     }
 
     private function createGlobalRoles(): void
     {
-        $this->globalRole('Super Admin', 'web')->givePermissionTo(self::GLOBAL_PERMISSIONS);
-        $this->globalRole('Super Admin', 'api')->givePermissionTo(
-            Permission::where('guard_name', 'api')->where('organization_id', null)->pluck('name')
-        );
-
-        $this->globalRole('System Administrator', 'web')->givePermissionTo(self::SYSTEM_ADMINISTRATOR_PERMISSIONS);
-        $this->globalRole('System Administrator', 'api')->givePermissionTo(self::SYSTEM_ADMINISTRATOR_PERMISSIONS);
+        $this->globalRole('Super Admin')->givePermissionTo(self::GLOBAL_PERMISSIONS);
+        $this->globalRole('System Administrator')->givePermissionTo(self::SYSTEM_ADMINISTRATOR_PERMISSIONS);
     }
 
-    private function globalRole(string $name, string $guard): Role
+    private function globalRole(string $name): Role
     {
-        return Role::firstOrCreate(['name' => $name, 'guard_name' => $guard, 'organization_id' => null]);
+        return Role::firstOrCreate(['name' => $name, 'guard_name' => 'web', 'organization_id' => null]);
     }
 }

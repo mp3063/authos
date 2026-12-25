@@ -26,7 +26,7 @@ class DetachRevokesTokensTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         $this->actingAs($owner);
         $this->application = Application::factory()->create(['organization_id' => $owner->organization_id]);
         $this->member = User::factory()->create(['organization_id' => $owner->organization_id]);

@@ -43,14 +43,14 @@ class CacheClearTest extends IntegrationTestCase
             'email' => 'admin@cache-clear-test.com',
             'email_verified_at' => now(),
             'organization_id' => $this->organization->id,
-        ], 'Super Admin', 'api');
+        ], 'Super Admin');
 
         // Create regular user (should not have access to clear cache)
         $this->regularUser = $this->createUser([
             'email' => 'user@cache-clear-test.com',
             'email_verified_at' => now(),
             'organization_id' => $this->organization->id,
-        ], 'User', 'api');
+        ], 'User');
     }
 
     #[Test]
@@ -89,8 +89,8 @@ class CacheClearTest extends IntegrationTestCase
     public function it_clears_user_specific_cache(): void
     {
         // ARRANGE: Create user-specific cache entries
-        $user1 = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
-        $user2 = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $user1 = $this->createUser(['organization_id' => $this->organization->id], 'User');
+        $user2 = $this->createUser(['organization_id' => $this->organization->id], 'User');
 
         // Set up user-specific caches
         Cache::put("user_{$user1->id}_profile", 'user1_data', 3600);
@@ -154,7 +154,7 @@ class CacheClearTest extends IntegrationTestCase
     public function it_clears_api_endpoint_cache(): void
     {
         // ARRANGE: Set up API endpoint caches using the middleware pattern
-        $user = $this->createUser(['organization_id' => $this->organization->id], 'User', 'api');
+        $user = $this->createUser(['organization_id' => $this->organization->id], 'User');
 
         // Create cache keys that match ApiResponseCache middleware pattern
         $cacheKey1 = sprintf(
@@ -263,7 +263,7 @@ class CacheClearTest extends IntegrationTestCase
         $user = $this->createUser([
             'email' => 'permanent@test.com',
             'organization_id' => $this->organization->id,
-        ], 'User', 'api');
+        ], 'User');
 
         // Cache user data
         Cache::put("user_{$user->id}_cached", $user->toArray(), 3600);

@@ -21,7 +21,7 @@ class ScopedExistsRulesTest extends IntegrationTestCase
 
     private function role(string $name, ?int $organizationId): Role
     {
-        return Role::create(['name' => $name, 'guard_name' => 'api', 'organization_id' => $organizationId]);
+        return Role::create(['name' => $name, 'guard_name' => 'web', 'organization_id' => $organizationId]);
     }
 
     #[Test]

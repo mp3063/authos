@@ -60,10 +60,10 @@ class BulkAccessAuthorizationTest extends TestCase
     public function a_caller_without_roles_assign_cannot_revoke_all_roles_with_403(): void
     {
         $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
-        $caller = $this->createUser(['organization_id' => $this->organization->id], 'Updater', 'api');
+        $caller = $this->createUser(['organization_id' => $this->organization->id], 'Updater');
         Role::where('name', 'Updater')->firstOrFail()->givePermissionTo(
             collect(['users.update', 'organizations.read', 'applications.update'])
-                ->map(fn (string $name) => Permission::firstOrCreate(['name' => $name, 'guard_name' => 'api']))
+                ->map(fn (string $name) => Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']))
                 ->all()
         );
         $target = $this->createApiUser(['organization_id' => $this->organization->id]);
@@ -101,7 +101,7 @@ class BulkAccessAuthorizationTest extends TestCase
     public function a_super_admin_with_an_organization_keeps_the_super_admin_role(): void
     {
         $owner = $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
-        $superAdmin = $this->createUser(['organization_id' => $this->organization->id], 'Super Admin', 'api');
+        $superAdmin = $this->createUser(['organization_id' => $this->organization->id], 'Super Admin');
         $before = $this->roleIds($superAdmin);
 
         $this->revokeAllRoles($owner, [$superAdmin->id])->assertOk();
@@ -117,7 +117,7 @@ class BulkAccessAuthorizationTest extends TestCase
         $peer = $this->createApiOrganizationOwner(['organization_id' => $this->organization->id]);
         $foreignRole = Role::create([
             'name' => 'Foreign Role',
-            'guard_name' => 'api',
+            'guard_name' => 'web',
             'organization_id' => Organization::factory()->create()->id,
         ]);
         DB::table('model_has_roles')->insert([

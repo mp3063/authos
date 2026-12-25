@@ -38,7 +38,7 @@ class BulkUserGuardsTest extends IntegrationTestCase
     {
         $caller = $this->createApiOrganizationAdmin(['organization_id' => $this->organization->id]);
         $caller->givePermissionTo('users.delete');
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $peer = $this->createApiOrganizationAdmin(['organization_id' => $this->organization->id]);
         $member = User::factory()->create(['organization_id' => $this->organization->id]);
         $ids = [$caller->id, $owner->id, $peer->id, $member->id];
@@ -88,7 +88,7 @@ class BulkUserGuardsTest extends IntegrationTestCase
     {
         $caller = $this->createApiOrganizationAdmin(['organization_id' => $this->organization->id]);
         $caller->givePermissionTo('users.delete');
-        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
         $peer = $this->createApiOrganizationAdmin(['organization_id' => $this->organization->id]);
         $member = User::factory()->create(['organization_id' => $this->organization->id]);
 
@@ -110,7 +110,7 @@ class BulkUserGuardsTest extends IntegrationTestCase
     public function it_skips_users_exceeding_the_caller_in_users_bulk_activate(): void
     {
         $caller = $this->createApiOrganizationAdmin(['organization_id' => $this->organization->id]);
-        $owner = $this->createUser(['organization_id' => $this->organization->id, 'is_active' => false], 'Organization Owner', 'api');
+        $owner = $this->createUser(['organization_id' => $this->organization->id, 'is_active' => false], 'Organization Owner');
         $member = User::factory()->create(['organization_id' => $this->organization->id, 'is_active' => false]);
 
         $this->actingAs($caller, 'api')

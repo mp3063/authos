@@ -6,7 +6,6 @@ use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Notifications\SecurityIncidentAlert;
 use Illuminate\Support\Facades\Log;
-use Spatie\Permission\Exceptions\RoleDoesNotExist;
 
 class SecurityIncidentService
 {
@@ -115,28 +114,19 @@ class SecurityIncidentService
      */
     protected function notifyAdmins(SecurityIncident $incident): void
     {
-        try {
-            $admins = User::role('Super Admin')->get();
+        $admins = User::query()->superAdmin()->get();
 
-            foreach ($admins as $admin) {
-                $admin->notify(new SecurityIncidentAlert($incident));
-            }
-
-            Log::channel('security')->critical('CRITICAL SECURITY INCIDENT - Admin notifications sent', [
-                'incident_id' => $incident->id,
-                'type' => $incident->type,
-                'ip_address' => $incident->ip_address,
-                'description' => $incident->description,
-                'admin_count' => $admins->count(),
-            ]);
-        } catch (RoleDoesNotExist $e) {
-            Log::channel('security')->critical('CRITICAL SECURITY INCIDENT - Unable to notify admins (role not found)', [
-                'incident_id' => $incident->id,
-                'type' => $incident->type,
-                'ip_address' => $incident->ip_address,
-                'description' => $incident->description,
-            ]);
+        foreach ($admins as $admin) {
+            $admin->notify(new SecurityIncidentAlert($incident));
         }
+
+        Log::channel('security')->critical('CRITICAL SECURITY INCIDENT - Admin notifications sent', [
+            'incident_id' => $incident->id,
+            'type' => $incident->type,
+            'ip_address' => $incident->ip_address,
+            'description' => $incident->description,
+            'admin_count' => $admins->count(),
+        ]);
     }
 
     /**

@@ -86,7 +86,7 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
         // ASSERT: Verify all users have the role
         foreach ($users as $user) {
             $user->refresh();
-            $this->assertSame([Role::where('name', 'Organization Member')->where('organization_id', $this->organization->id)->where('guard_name', 'api')->firstOrFail()->id], $this->assignedRolesNamed($user, 'Organization Member')->pluck('id')->all());
+            $this->assertSame([Role::where('name', 'Organization Member')->where('organization_id', $this->organization->id)->firstOrFail()->id], $this->assignedRolesNamed($user, 'Organization Member')->pluck('id')->all());
         }
     }
 
@@ -283,7 +283,7 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
         $userIds = $users->pluck('id')->toArray();
 
         // ACT: Bulk delete users
-        $response = $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner', 'api'), 'api')
+        $response = $this->actingAs($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'), 'api')
             ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", [
                 'user_ids' => $userIds,
                 'reason' => 'Account cleanup',
@@ -586,10 +586,10 @@ class OrganizationBulkOpsTest extends IntegrationTestCase
     public function bulk_assign_roles_checks_the_role_that_is_actually_assigned(): void
     {
         $member = $this->createApiUser(['organization_id' => $this->organization->id]);
-        $harmless = Role::query()->create(['name' => 'escalator', 'guard_name' => 'api', 'organization_id' => $this->organization->id]);
-        $harmless->givePermissionTo(Permission::where('name', 'users.read')->where('guard_name', 'api')->where('organization_id', $this->organization->id)->firstOrFail());
-        $powerful = Role::query()->create(['name' => 'Escalator', 'guard_name' => 'api', 'organization_id' => $this->organization->id]);
-        $powerful->givePermissionTo(Permission::where('name', 'users.delete')->where('guard_name', 'api')->where('organization_id', $this->organization->id)->firstOrFail());
+        $harmless = Role::query()->create(['name' => 'escalator', 'guard_name' => 'web', 'organization_id' => $this->organization->id]);
+        $harmless->givePermissionTo(Permission::where('name', 'users.read')->where('organization_id', $this->organization->id)->firstOrFail());
+        $powerful = Role::query()->create(['name' => 'Escalator', 'guard_name' => 'web', 'organization_id' => $this->organization->id]);
+        $powerful->givePermissionTo(Permission::where('name', 'users.delete')->where('organization_id', $this->organization->id)->firstOrFail());
 
         $response = $this->actingAs($this->admin, 'api')
             ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", [

@@ -41,7 +41,7 @@ class UserRoleServiceTest extends TestCase
     #[Test]
     public function it_resolves_effective_permissions_in_the_users_organization_without_an_ambient_team(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         CustomRole::factory()->forOrganization($owner->organization)
             ->create(['permissions' => ['auth_logs.export']])
             ->assignToUser($owner);
@@ -61,10 +61,10 @@ class UserRoleServiceTest extends TestCase
     #[Test]
     public function it_treats_a_super_admin_target_as_exceeding_every_other_caller(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
-        $superAdmin = $this->createUser(['organization_id' => $owner->organization_id], 'Super Admin', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
+        $superAdmin = $this->createUser(['organization_id' => $owner->organization_id], 'Super Admin');
         $otherSuperAdmin = $this->createSuperAdmin();
-        $member = $this->createUser(['organization_id' => $owner->organization_id], 'User', 'web');
+        $member = $this->createUser(['organization_id' => $owner->organization_id], 'User');
         $service = app(UserRoleService::class);
 
         $this->assertTrue($service->exceedsPermissionsOf($owner, $superAdmin));
@@ -76,7 +76,6 @@ class UserRoleServiceTest extends TestCase
     {
         return Role::where('name', 'Organization Member')
             ->where('organization_id', $organizationId)
-            ->where('guard_name', 'api')
             ->firstOrFail();
     }
 }

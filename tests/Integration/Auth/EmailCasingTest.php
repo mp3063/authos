@@ -48,7 +48,7 @@ class EmailCasingTest extends IntegrationTestCase
     #[Test]
     public function it_signs_in_with_a_differently_cased_email_on_the_panel(): void
     {
-        $owner = $this->createUser(['email' => 'alice@example.com', 'password' => Hash::make(self::PASSWORD)], 'Organization Owner', 'web');
+        $owner = $this->createUser(['email' => 'alice@example.com', 'password' => Hash::make(self::PASSWORD)], 'Organization Owner');
         Filament::setCurrentPanel('admin');
 
         Livewire::test(Login::class)
@@ -155,7 +155,7 @@ class EmailCasingTest extends IntegrationTestCase
     public function it_sends_a_panel_reset_link_for_a_differently_cased_email(): void
     {
         Notification::fake();
-        $owner = $this->createUser(['email' => 'alice@example.com'], 'Organization Owner', 'web');
+        $owner = $this->createUser(['email' => 'alice@example.com'], 'Organization Owner');
         Filament::setCurrentPanel('admin');
 
         Livewire::test(RequestPasswordReset::class)

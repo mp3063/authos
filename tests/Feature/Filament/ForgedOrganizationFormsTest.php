@@ -45,7 +45,7 @@ class ForgedOrganizationFormsTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        $this->owner = $this->createUser([], 'Organization Owner', 'web');
+        $this->owner = $this->createUser([], 'Organization Owner');
         $this->otherOrganization = Organization::factory()->create();
         $this->actingAs($this->owner);
     }

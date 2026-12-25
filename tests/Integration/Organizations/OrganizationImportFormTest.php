@@ -146,7 +146,7 @@ class OrganizationImportFormTest extends IntegrationTestCase
     public function a_role_that_differs_only_in_case_from_another_is_the_one_that_was_named(string $named): void
     {
         foreach (['support', 'Support'] as $name) {
-            $this->organization->roles()->create(['name' => $name, 'guard_name' => 'api']);
+            $this->organization->roles()->create(['name' => $name, 'guard_name' => 'web']);
         }
 
         $this->import("email,name,password,role\nann@example.org,Ann,Password123!,{$named}\n")->assertCreated();

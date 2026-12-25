@@ -27,7 +27,7 @@ class UserAndOrganizationPolicyMatrixTest extends TestCase
         $actor = $this->actor($role);
 
         $this->assertAbility($expected, $actor, $ability, User::class,
-            fn (int $organizationId) => $this->createUser(['organization_id' => $organizationId], 'User', 'web'), $sameOrg);
+            fn (int $organizationId) => $this->createUser(['organization_id' => $organizationId], 'User'), $sameOrg);
     }
 
     #[Test]
@@ -63,8 +63,8 @@ class UserAndOrganizationPolicyMatrixTest extends TestCase
     #[Test]
     public function it_lets_a_plain_member_view_and_update_themselves_but_never_delete_themselves(): void
     {
-        $member = $this->createUser([], 'User', 'web');
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $member = $this->createUser([], 'User');
+        $owner = $this->createUser([], 'Organization Owner');
 
         $this->assertTrue(Gate::forUser($member)->allows('view', $member));
         $this->assertTrue(Gate::forUser($member)->allows('update', $member));
@@ -75,11 +75,11 @@ class UserAndOrganizationPolicyMatrixTest extends TestCase
     #[Test]
     public function it_denies_updating_or_deleting_a_user_whose_permissions_exceed_the_callers(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
         $customRole = CustomRole::factory()->forOrganization($admin->organization)->create(['permissions' => ['users.delete']]);
         $customRole->assignToUser($admin);
-        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner', 'web');
-        $peerAdmin = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Admin', 'web');
+        $owner = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Owner');
+        $peerAdmin = $this->createUser(['organization_id' => $admin->organization_id], 'Organization Admin');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $admin = $admin->fresh();
 
@@ -93,8 +93,8 @@ class UserAndOrganizationPolicyMatrixTest extends TestCase
     #[Test]
     public function it_denies_an_owner_updating_or_deleting_a_super_admin_of_their_organization(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
-        $superAdmin = $this->createUser(['organization_id' => $owner->organization_id], 'Super Admin', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
+        $superAdmin = $this->createUser(['organization_id' => $owner->organization_id], 'Super Admin');
 
         $this->assertFalse(Gate::forUser($owner)->allows('update', $superAdmin));
         $this->assertFalse(Gate::forUser($owner)->allows('delete', $superAdmin));
@@ -103,8 +103,8 @@ class UserAndOrganizationPolicyMatrixTest extends TestCase
     #[Test]
     public function it_checks_a_target_in_its_organization_whatever_the_ambient_team(): void
     {
-        $admin = $this->createUser([], 'Organization Admin', 'web');
-        $member = $this->createUser(['organization_id' => $admin->organization_id], 'User', 'web');
+        $admin = $this->createUser([], 'Organization Admin');
+        $member = $this->createUser(['organization_id' => $admin->organization_id], 'User');
         $member->setRelation('roles', Role::whereKey(app(UserRoleService::class)->assignedRoleIds($member))->get());
         $otherOrganization = Organization::factory()->create();
         app(PermissionRegistrar::class)->setPermissionsTeamId($otherOrganization->id);
@@ -267,14 +267,14 @@ class UserAndOrganizationPolicyMatrixTest extends TestCase
     private function actor(string $role): User
     {
         if ($role === 'no organization') {
-            $user = $this->createUser([], 'Organization Owner', 'web');
+            $user = $this->createUser([], 'Organization Owner');
             $user->update(['organization_id' => null]);
 
             return $user;
         }
 
         if (str_starts_with($role, 'custom:')) {
-            $user = $this->createUser([], 'User', 'web');
+            $user = $this->createUser([], 'User');
             CustomRole::factory()->forOrganization($user->organization)
                 ->create(['permissions' => [substr($role, strlen('custom:'))]])
                 ->assignToUser($user);
@@ -282,7 +282,7 @@ class UserAndOrganizationPolicyMatrixTest extends TestCase
             return $user;
         }
 
-        return $this->createUser([], $role, 'web');
+        return $this->createUser([], $role);
     }
 
     /**

@@ -32,7 +32,7 @@ class UserApplicationsAuthorizationTest extends TestCase
     #[Test]
     public function an_application_manager_can_grant_access_through_applications_update(): void
     {
-        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager', 'api');
+        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager');
         Passport::actingAs($manager, ['applications.update']);
 
         $response = $this->postJson("/api/v1/users/{$this->member->id}/applications", [
@@ -50,7 +50,7 @@ class UserApplicationsAuthorizationTest extends TestCase
     #[Test]
     public function a_user_manager_without_applications_update_cannot_grant_access(): void
     {
-        $userManager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager', 'api');
+        $userManager = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
         Passport::actingAs($userManager, ['applications.update']);
 
         $response = $this->postJson("/api/v1/users/{$this->member->id}/applications", [
@@ -65,7 +65,7 @@ class UserApplicationsAuthorizationTest extends TestCase
     #[Test]
     public function a_foreign_user_id_on_single_grant_is_refused(): void
     {
-        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager', 'api');
+        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager');
         $foreignUser = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
         Passport::actingAs($manager, ['applications.update']);
 
@@ -81,7 +81,7 @@ class UserApplicationsAuthorizationTest extends TestCase
     #[Test]
     public function a_foreign_user_id_on_single_revoke_is_refused(): void
     {
-        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager', 'api');
+        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager');
         $foreignOrganization = Organization::factory()->create();
         $foreignApplication = Application::factory()->create(['organization_id' => $foreignOrganization->id]);
         $foreignUser = User::factory()->create(['organization_id' => $foreignOrganization->id]);
@@ -100,7 +100,7 @@ class UserApplicationsAuthorizationTest extends TestCase
     #[Test]
     public function an_application_manager_can_list_another_users_applications(): void
     {
-        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager', 'api');
+        $manager = $this->createUser(['organization_id' => $this->organization->id], 'Application Manager');
         $this->member->applications()->attach($this->application->id, ['granted_at' => now()]);
         Passport::actingAs($manager, ['applications.read']);
 

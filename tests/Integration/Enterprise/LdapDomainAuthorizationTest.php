@@ -104,7 +104,7 @@ class LdapDomainAuthorizationTest extends IntegrationTestCase
     public function it_refuses_ldap_management_to_roles_without_organizations_update(): void
     {
         foreach (['Organization Admin', 'Auditor', 'User'] as $role) {
-            $user = $this->createUser([], $role, 'api');
+            $user = $this->createUser([], $role);
             $this->actingAsApiUserWithToken($user);
 
             $this->postJson('/api/v1/enterprise/ldap/configure', $this->ldapPayload())->assertForbidden();
@@ -198,7 +198,7 @@ class LdapDomainAuthorizationTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_an_auditor_the_ldap_users_with_a_configuration(): void
     {
-        $auditor = $this->createUser([], 'Auditor', 'api');
+        $auditor = $this->createUser([], 'Auditor');
         LdapConfiguration::factory()->create(['organization_id' => $auditor->organization_id, 'is_active' => true]);
         $this->actingAsApiUserWithToken($auditor);
 

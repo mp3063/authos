@@ -114,7 +114,7 @@ class SocialAccountLinkingTest extends IntegrationTestCase
     #[Test]
     public function it_refuses_an_unverified_email_match_on_the_panel(): void
     {
-        $owner = $this->createUser([], 'Organization Owner', 'web');
+        $owner = $this->createUser([], 'Organization Owner');
         app(PermissionRegistrar::class)->setPermissionsTeamId(null);
         $this->signInThroughFakedSocialiteAs('google', 'google-attacker', $owner->email, ['email_verified' => false]);
 
