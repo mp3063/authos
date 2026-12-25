@@ -9,10 +9,13 @@ use App\Jobs\SyncLdapUsersJob;
 use App\Models\CustomDomain;
 use App\Models\LdapConfiguration;
 use App\Models\Organization;
+use App\Services\DomainVerificationService;
 use App\Services\LdapAuthService;
 use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
 use Tests\Integration\IntegrationTestCase;
 
@@ -100,15 +103,21 @@ class DirectoryActionAuthorizationTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function an_owner_can_verify_a_domain(): void
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function a_domain_is_verified_only_when_the_dns_record_is_there(bool $recordExists): void
     {
         $this->actingAsRole('Organization Owner');
         $domain = CustomDomain::factory()->create(['organization_id' => $this->organization->id]);
+        $dns = Mockery::mock(DomainVerificationService::class)->makePartial();
+        $dns->shouldReceive('checkDnsTxtRecord')->with($domain->domain, $domain->verification_code)->once()->andReturn($recordExists);
+        $this->app->instance(DomainVerificationService::class, $dns);
 
         Livewire::test(ListCustomDomains::class)
             ->assertTableActionVisible('verify_domain', $domain)
-            ->callTableAction('verify_domain', $domain);
+            ->callTableAction('verify_domain', $domain)
+            ->assertNotified($recordExists ? 'Domain Verified' : 'Domain Not Verified');
 
-        $this->assertNotNull($domain->fresh()->verified_at);
+        $this->assertSame([$recordExists, $recordExists], [$domain->fresh()->isVerified(), $domain->fresh()->is_active]);
     }
 }

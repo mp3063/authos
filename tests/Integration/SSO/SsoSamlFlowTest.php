@@ -837,6 +837,7 @@ class SsoSamlFlowTest extends IntegrationTestCase
     #[Test]
     public function the_host_of_the_request_does_not_decide_where_the_provider_answers(): void
     {
+        config(['trustedproxy.proxies' => '*']);
         [$user, $app, $config] = $this->spInitiatedSetup();
         Route::get('/flow-probe', fn () => $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id));
 
@@ -849,6 +850,7 @@ class SsoSamlFlowTest extends IntegrationTestCase
     #[Test]
     public function the_host_of_the_request_does_not_decide_who_the_answer_is_for(): void
     {
+        config(['trustedproxy.proxies' => '*']);
         [$user, $app, $config] = $this->spInitiatedSetup();
         $state = $this->ssoService->initiateSSOFlow($user->id, $app->id, $config->id)['state'];
         $requestId = SSOSession::where('external_session_id', $state)->value('metadata')['saml_request_id'];

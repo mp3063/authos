@@ -216,6 +216,7 @@ class SamlSingleLogoutTest extends IntegrationTestCase
     #[Test]
     public function the_host_of_the_request_does_not_decide_who_a_logout_request_is_for(): void
     {
+        config(['trustedproxy.proxies' => '*']);
         $user = $this->createUser();
         $session = $this->createActiveSession($user, $this->createSamlApplication($user));
         $foreign = $this->logoutRequestXml($user->email, options: ['destination' => 'http://evil.example/api/v1/sso/saml/slo']);

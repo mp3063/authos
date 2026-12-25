@@ -22,7 +22,7 @@ class ForgedHostTest extends IntegrationTestCase
     {
         parent::setUp();
 
-        config(['app.url' => self::APP_URL]);
+        config(['app.url' => self::APP_URL, 'trustedproxy.proxies' => '*']);
         $this->admin = $this->createSuperAdmin(['email' => 'victim@example.com']);
     }
 

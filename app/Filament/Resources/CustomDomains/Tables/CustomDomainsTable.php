@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\CustomDomains\Tables;
 
+use App\Models\CustomDomain;
+use App\Services\DomainVerificationService;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
@@ -98,14 +100,13 @@ class CustomDomainsTable
                         ->label('Verify Domain')
                         ->icon('heroicon-o-check-badge')
                         ->color('success')
-                        ->action(function ($record) {
-                            // Mock verification - in production, this would check DNS
-                            $record->update(['verified_at' => now()]);
+                        ->action(function (CustomDomain $record, DomainVerificationService $domains): void {
+                            $result = $domains->verifyDomain($record);
 
                             Notification::make()
-                                ->success()
-                                ->title('Domain Verified')
-                                ->body('Your domain has been successfully verified!')
+                                ->status($result['verified'] ? 'success' : 'danger')
+                                ->title($result['verified'] ? 'Domain Verified' : 'Domain Not Verified')
+                                ->body($result['message'])
                                 ->send();
                         })
                         ->requiresConfirmation()

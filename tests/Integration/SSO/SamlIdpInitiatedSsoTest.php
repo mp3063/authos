@@ -377,6 +377,7 @@ class SamlIdpInitiatedSsoTest extends IntegrationTestCase
     #[Test]
     public function the_host_of_the_request_does_not_decide_who_an_assertion_is_for(): void
     {
+        config(['trustedproxy.proxies' => '*']);
         $user = $this->createUser();
         $this->createSamlApplication($user, $this->samlIdpCertificate(), allowIdpInitiated: true);
         $foreign = $this->signSamlResponse($this->responseXml($user->email, ['recipient' => 'http://evil.example/api/v1/sso/saml/acs']));
