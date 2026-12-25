@@ -24,7 +24,7 @@ class PasswordChangedNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject('Password Changed - '.config('app.name'))
-            ->greeting('Hello '.$notifiable->name.',')
+            ->greeting($notifiable->mailGreeting())
             ->line('Your password was changed successfully.')
             ->line('IP Address: '.$this->ipAddress)
             ->line('If you did not make this change, please contact support immediately and reset your password.')

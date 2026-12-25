@@ -1,7 +1,7 @@
 <x-mail::message>
 # Multi-Factor Authentication Enabled
 
-Hello {{ $userName }},
+{{ $greeting }}
 
 Multi-factor authentication has been successfully enabled on your account using the following method(s): **{{ implode(', ', array_map('strtoupper', $methods)) }}**.
 

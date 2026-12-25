@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Auth\Register;
 use App\Filament\Pages\Auth\ResetPassword;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
+use App\Mail\MfaSetupConfirmation;
 use App\Mail\WelcomeEmail;
 use App\Models\Application;
 use App\Models\Invitation;
@@ -16,7 +17,11 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Notifications\EmailConfirmationNotification;
+use App\Notifications\NewDeviceLoginAlert;
+use App\Notifications\PasswordChangedNotification;
 use App\Notifications\PasswordResetNotification;
+use App\Notifications\SocialAccountLinkedNotification;
+use App\Notifications\SocialAccountUnlinkedNotification;
 use App\Services\Auth\EmailConfirmation;
 use App\Services\LdapAuthService;
 use Filament\Notifications\Notification as PanelNotification;
@@ -369,9 +374,18 @@ class EmailConfirmationTest extends IntegrationTestCase
         $this->postJson('/api/v1/auth/password/email', ['email' => self::EMAIL])->assertOk();
         $member = $this->member();
 
-        foreach ([EmailConfirmationNotification::class, PasswordResetNotification::class] as $notification) {
-            $mail = Notification::sent($member, $notification)->sole()->toMail($member)->render();
-            $this->assertStringNotContainsString('evil.example', (string) $mail);
+        $mails = [
+            Notification::sent($member, EmailConfirmationNotification::class)->sole()->toMail($member),
+            Notification::sent($member, PasswordResetNotification::class)->sole()->toMail($member),
+            (new PasswordChangedNotification)->toMail($member),
+            (new SocialAccountLinkedNotification('google'))->toMail($member),
+            (new SocialAccountUnlinkedNotification('google'))->toMail($member),
+            (new NewDeviceLoginAlert('203.0.113.7', 'Visit https://evil.example/x'))->toMail($member),
+            new MfaSetupConfirmation($member),
+        ];
+
+        foreach ($mails as $mail) {
+            $this->assertStringNotContainsString('evil.example', (string) $mail->render());
         }
     }
 

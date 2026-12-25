@@ -143,6 +143,14 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return Attribute::set(fn (?string $email): ?string => $email === null ? null : self::normalizeEmail($email));
     }
 
+    /**
+     * The owner of an unconfirmed address may be somebody else, so their mail does not repeat what the user wrote.
+     */
+    public function mailGreeting(): string
+    {
+        return $this->email_verified_at === null ? 'Hello,' : "Hello {$this->name},";
+    }
+
     public function scopeForEmail(Builder $query, ?string $email): Builder
     {
         return $query->where('email', self::normalizeEmail((string) $email));
