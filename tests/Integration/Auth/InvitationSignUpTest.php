@@ -511,6 +511,32 @@ class InvitationSignUpTest extends IntegrationTestCase
     }
 
     #[Test]
+    #[TestWith(['edit'])]
+    #[TestWith(['resend'])]
+    public function who_takes_an_invitation_over_does_not_vouch_for_its_custom_role(string $way): void
+    {
+        $inviter = $this->createUser(['organization_id' => $this->organization->id], 'User Manager');
+        $invitation = $this->invite('User', $inviter);
+        $invitation->update(['metadata' => ['note' => 'kept', 'custom_role_id' => $this->customRole(['applications.read'])->id]]);
+
+        if ($way === 'edit') {
+            $this->actingAs($this->admin);
+            Livewire::test(EditInvitation::class, ['record' => $invitation->id])
+                ->fillForm(['role' => 'User Manager'])->call('save')->assertHasNoFormErrors();
+        } else {
+            $inviter->update(['is_active' => false]);
+            $this->actingAsApiUserWithToken($this->admin)
+                ->postJson("/api/v1/organizations/{$this->organization->id}/invitations/{$invitation->id}/resend")->assertOk();
+        }
+        $this->app['auth']->forgetGuards();
+
+        $invitation->refresh();
+        $this->assertSame([$this->admin->id, ['note' => 'kept']], [$invitation->inviter_id, $invitation->metadata]);
+        $this->registerThroughTheApi($invitation->token)->assertCreated();
+        $this->assertSame(0, User::where('email', self::EMAIL)->sole()->customRoles()->count());
+    }
+
+    #[Test]
     #[TestWith(['inactive'])]
     #[TestWith(['deleted'])]
     #[TestWith(['foreign'])]
