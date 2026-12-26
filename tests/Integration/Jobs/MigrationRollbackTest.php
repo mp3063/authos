@@ -238,17 +238,39 @@ class MigrationRollbackTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function the_command_rolls_back_a_user_who_signed_in_and_keeps_the_audit_trail(): void
+    public function the_rollback_service_deletes_what_has_log_entries_and_keeps_the_audit_trail(): void
     {
         $user = $this->importedUserWithTraces();
         $logs = AuthenticationLog::where('user_id', $user->id)->pluck('id');
         $this->assertNotEmpty($logs);
         $users = new ImportResult;
         $users->addSuccess('auth0|1', $user->id);
+        $application = Application::factory()->create(['organization_id' => $this->organization->id, 'settings' => ['auth0' => ['client_id' => 'client-1']]]);
+        $log = AuthenticationLog::factory()->create(['user_id' => null, 'application_id' => $application->id]);
+        $applications = new ImportResult;
+        $applications->addSuccess('client-1', $application->id);
 
-        (new RollbackService)->rollback(new MigrationResult(users: $users, applications: new ImportResult, roles: new ImportResult, organizations: new ImportResult));
+        (new RollbackService)->rollback(new MigrationResult(users: $users, applications: $applications, roles: new ImportResult, organizations: new ImportResult));
 
         $this->assertUserGoneAndTracesKept($user, $logs);
+        $this->assertDatabaseMissing('applications', ['id' => $application->id]);
+        $this->assertDatabaseHas('authentication_logs', ['id' => $log->id, 'application_id' => null]);
+    }
+
+    #[Test]
+    public function the_roles_an_imported_administrator_made_and_granted_stay(): void
+    {
+        $imported = User::factory()->create(['organization_id' => $this->organization->id]);
+        $colleague = User::factory()->create(['organization_id' => $this->organization->id]);
+        $made = CustomRole::factory()->create(['organization_id' => $this->organization->id, 'created_by' => $imported->id]);
+        $granted = CustomRole::factory()->create(['organization_id' => $this->organization->id, 'created_by' => $colleague->id]);
+        $colleague->customRoles()->attach([$made->id, $granted->id], ['granted_at' => now(), 'granted_by' => $imported->id]);
+
+        $this->completedJobWithCreatedIds(['users' => [$imported->id]])->rollback();
+
+        $this->assertDatabaseMissing('users', ['id' => $imported->id]);
+        $this->assertDatabaseHas('custom_roles', ['id' => $made->id, 'created_by' => null]);
+        $this->assertEqualsCanonicalizing([$made->id, $granted->id], $colleague->customRoles()->pluck('custom_roles.id')->all());
     }
 
     #[Test]

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserApplication;
 use App\Services\Contracts\BulkOperationServiceInterface;
 use Exception;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Spatie\Activitylog\Models\Activity;
@@ -64,12 +65,14 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
             'failed' => [],
         ];
 
-        return DB::transaction(function () use ($users, $roles, $customRoleIds, $action, $organization, $currentUser, &$results) {
+        $revocable = $action === 'assign' || $roles === [] ? new Collection : $this->userRoleService->manageableRoles($currentUser, $organization->id);
+
+        return DB::transaction(function () use ($users, $roles, $customRoleIds, $action, $organization, $currentUser, $revocable, &$results) {
             foreach ($users as $user) {
                 try {
                     if ($action === 'assign') {
                         $this->assignRolesToUser($user, $roles, $customRoleIds, $organization, $currentUser);
-                    } elseif (! $this->revokeRolesFromUser($user, $roles, $customRoleIds, $organization, $currentUser)) {
+                    } elseif (! $this->revokeRolesFromUser($user, $roles, $customRoleIds, $revocable)) {
                         $results['failed'][] = $this->formatErrorResult($user, 'This user holds none of these roles, or you may not revoke them');
 
                         continue;
@@ -206,16 +209,18 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
 
     /**
      * Revoke roles from a user; false when nothing was taken away
+     *
+     * @param  Collection<int, Role>  $revocable
      */
-    private function revokeRolesFromUser(User $user, array $roles, array $customRoleIds, Organization $organization, User $currentUser): bool
+    private function revokeRolesFromUser(User $user, array $roles, array $customRoleIds, Collection $revocable): bool
     {
         $revoked = 0;
 
         foreach ($roles as $name) {
-            $named = $this->userRoleService->revocableRolesNamed($currentUser, $organization->id, $name);
+            $named = $this->rolesNamed($revocable, $name);
 
             if ($named->isEmpty()) {
-                throw new InvalidArgumentException("Role '{$name}' does not exist for organization {$organization->id}");
+                throw new InvalidArgumentException("There is no role '{$name}' to revoke");
             }
 
             foreach ($named as $role) {
@@ -226,6 +231,21 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         $revoked += $user->customRoles()->detach($customRoleIds);
 
         return $revoked > 0;
+    }
+
+    /**
+     * Other spellings of the name count only when none matches exactly
+     *
+     * @param  Collection<int, Role>  $roles
+     * @return Collection<int, Role>
+     */
+    private function rolesNamed(Collection $roles, string $name): Collection
+    {
+        $exact = $roles->whereStrict('name', $name);
+
+        return $exact->isEmpty()
+            ? $roles->filter(fn (Role $role): bool => mb_strtolower($role->name) === mb_strtolower($name))
+            : $exact;
     }
 
     /**

@@ -286,7 +286,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /**
-     * Delete the account for good and keep its log entries, incidents and lockouts without the user.
+     * Delete the account for good; its log entries, incidents and lockouts and the roles it made or granted stay without it.
      */
     public function forceDeleteKeepingTraces(): bool
     {
@@ -294,6 +294,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             foreach ([AuthenticationLog::class, SecurityIncident::class, AccountLockout::class] as $trace) {
                 $trace::query()->where('user_id', $this->id)->update(['user_id' => null]);
             }
+
+            CustomRole::withTrashed()->where('created_by', $this->id)->update(['created_by' => null]);
+            DB::table('user_custom_roles')->where('granted_by', $this->id)->update(['granted_by' => null]);
 
             $this->notifications()->delete();
 

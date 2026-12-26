@@ -6,6 +6,7 @@ use App\Filament\Resources\PermissionResource\Pages\CreatePermission;
 use App\Filament\Resources\RoleResource\Pages\CreateRole;
 use App\Filament\Resources\RoleResource\Pages\EditRole;
 use App\Filament\Resources\RoleResource\Pages\ListRoles;
+use App\Models\CustomRole;
 use App\Models\FailedLoginAttempt;
 use App\Models\Organization;
 use App\Models\Permission;
@@ -127,6 +128,18 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_bulk_revoke_of_an_unknown_role_fails_and_leaves_the_custom_roles(): void
+    {
+        $member = $this->memberWithRoles();
+        $customRole = CustomRole::factory()->create(['organization_id' => $this->organization->id]);
+        $member->customRoles()->attach($customRole, ['granted_at' => now()]);
+
+        $this->bulkRevoke($this->createApiSuperAdmin(), [$member], 'No Such Role', [$customRole->id])->assertJsonPath('data.failed_count', 1);
+
+        $this->assertSame([$customRole->id], $member->customRoles()->pluck('custom_roles.id')->all());
+    }
+
+    #[Test]
     public function a_bulk_revoke_leaves_a_role_whose_name_differs_in_case(): void
     {
         $named = $this->organization->createRole('Night Shift');
@@ -235,11 +248,12 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
 
     /**
      * @param  list<User>  $members
+     * @param  list<int>  $customRoleIds
      */
-    private function bulkRevoke(User $caller, array $members, string $role): TestResponse
+    private function bulkRevoke(User $caller, array $members, string $role, array $customRoleIds = []): TestResponse
     {
         return $this->actingAsApiUserWithToken($caller)
-            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => array_column($members, 'id'), 'role' => $role, 'action' => 'revoke'])
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => array_column($members, 'id'), 'role' => $role, 'action' => 'revoke', ...($customRoleIds === [] ? [] : ['custom_roles' => $customRoleIds])])
             ->assertOk();
     }
 
