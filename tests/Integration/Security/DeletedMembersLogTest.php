@@ -123,13 +123,18 @@ class DeletedMembersLogTest extends IntegrationTestCase
     {
         $incident = SecurityIncident::factory()->create(['user_id' => $this->member->id, 'organization_id' => $this->organization->id]);
         $lockout = AccountLockout::factory()->active()->create(['user_id' => $this->member->id]);
+        $foreign = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
+        $foreignLockout = AccountLockout::factory()->active()->create(['user_id' => $foreign->id]);
+        $foreign->delete();
         $this->actingAs($this->owner->fresh(), 'web');
         $link = route('filament.admin.resources.users.view', $this->member);
 
         Livewire::test(ListSecurityIncidents::class)->assertCanSeeTableRecords([$incident])->assertSee('Gone Member');
         Livewire::test(ViewSecurityIncident::class, ['record' => $incident->getRouteKey()])->assertSee('Gone Member');
-        Livewire::test(ListAccountLockouts::class)->assertCanSeeTableRecords([$lockout])->assertSee('Gone Member')->assertDontSee($link);
+        Livewire::test(ListAccountLockouts::class)->assertCanSeeTableRecords([$lockout])->assertCanNotSeeTableRecords([$foreignLockout])->assertSee('Gone Member')->assertDontSee($link);
         Livewire::test(ViewAccountLockout::class, ['record' => $lockout->getRouteKey()])->assertSee('Gone Member')->assertDontSee($link);
+        $this->assertFalse($this->owner->can('view', $foreignLockout->fresh()));
+        $this->assertFalse($this->owner->can('update', $foreignLockout->fresh()));
     }
 
     #[Test]

@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
@@ -234,6 +235,22 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
 
         $this->assertCount(0, app(UserRoleService::class)->assignedRoleIds($unrecorded));
         $this->assertCount(1, app(UserRoleService::class)->assignedRoleIds($other));
+    }
+
+    #[Test]
+    #[TestWith([['abc']])]
+    #[TestWith([[['id'], ['id']]])]
+    #[TestWith([[null]])]
+    public function custom_roles_that_are_no_ids_are_refused(array $customRoles): void
+    {
+        $id = CustomRole::factory()->create(['organization_id' => $this->organization->id])->id;
+        array_walk_recursive($customRoles, function (mixed &$value) use ($id): void {
+            $value = $value === 'id' ? $id : $value;
+        });
+
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin())
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => [$this->memberWithRoles()->id], 'custom_roles' => $customRoles])
+            ->assertUnprocessable()->assertJsonValidationErrors('custom_roles.0');
     }
 
     #[Test]

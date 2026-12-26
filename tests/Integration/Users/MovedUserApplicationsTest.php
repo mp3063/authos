@@ -20,6 +20,7 @@ use Livewire\Livewire;
 use Mockery\MockInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
@@ -163,15 +164,22 @@ class MovedUserApplicationsTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function security_incidents_do_not_show_the_previous_organization_who_the_user_is_now(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function security_incidents_do_not_show_the_previous_organization_who_the_user_is_now(bool $deleted): void
     {
         $incident = SecurityIncident::factory()->create(['user_id' => $this->member->id, 'organization_id' => $this->previousOwner->organization_id]);
         $this->move($this->owner->organization_id);
         $this->member->update(['name' => 'Name after the move', 'email' => 'after@example.com']);
+        if ($deleted) {
+            $this->member->delete();
+        }
         $this->actingAs($this->previousOwner);
 
         foreach ([Livewire::test(ListSecurityIncidents::class), Livewire::test(ViewSecurityIncident::class, ['record' => $incident->getRouteKey()])] as $page) {
-            $page->assertSee('Former member')->assertDontSee('Name after the move')->assertDontSee('after@example.com');
+            foreach ([$page, $page->refresh()] as $shown) {
+                $shown->assertSee('Former member')->assertDontSee('Name after the move')->assertDontSee('after@example.com');
+            }
         }
         Livewire::test(ListSecurityIncidents::class)->searchTable('Name after the move')->assertCanNotSeeTableRecords([$incident]);
     }

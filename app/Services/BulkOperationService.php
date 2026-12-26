@@ -111,9 +111,9 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
      *
      * @param  array<int, int|string>  $applicationIds
      */
-    public function bulkRevokeAccess(array $userIds, array $applicationIds, Organization $organization, User $caller): array
+    public function bulkRevokeAccess(array $userIds, array $applicationIds, Organization $organization, User $caller, ?string $reason = null): array
     {
-        return $this->bulkRevokeAccessExtended($userIds, ['application_ids' => $applicationIds], $organization, $caller);
+        return $this->bulkRevokeAccessExtended($userIds, ['application_ids' => $applicationIds, 'reason' => $reason], $organization, $caller);
     }
 
     /**
@@ -128,6 +128,7 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         $users = User::whereIn('id', $userIds)->get();
         $applicationIds = $options['application_ids'] ?? [];
         $revokeAllAccess = $options['revoke_all_access'] ?? false;
+        $reason = $options['reason'] ?? null;
 
         $results = [
             'successful' => [],
@@ -136,16 +137,17 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
 
         foreach ($users as $user) {
             try {
-                DB::transaction(function () use ($user, $organization, $applicationIds, $revokeAllAccess, $currentUser): void {
+                DB::transaction(function () use ($user, $organization, $applicationIds, $revokeAllAccess, $currentUser, $reason): void {
                     $revoked = $revokeAllAccess
                         ? $this->revokeAllUserAccess($user, $organization)
                         : $this->revokeSpecificUserAccess($user, $organization, $applicationIds);
 
                     if ($revoked !== []) {
-                        $this->authenticationLogs->logAuthenticationEvent($user, 'application_access_revoked', [
+                        $this->authenticationLogs->logAuthenticationEvent($user, 'application_access_revoked', array_filter([
                             'application_ids' => $revoked,
                             'revoked_by' => $currentUser->id,
-                        ]);
+                            'reason' => $reason,
+                        ]));
                     }
                 });
 
@@ -158,7 +160,7 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         }
 
         // Each revocation is recorded already, so a missing summary is only reported
-        rescue(fn () => $this->logBulkRevocationActivity($organization, $currentUser, $results, $applicationIds, $revokeAllAccess, $options['reason'] ?? null));
+        rescue(fn () => $this->logBulkRevocationActivity($organization, $currentUser, $results, $applicationIds, $revokeAllAccess, $reason));
 
         return $results;
     }

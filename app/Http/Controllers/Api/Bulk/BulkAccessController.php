@@ -100,7 +100,8 @@ class BulkAccessController extends BaseController
                 $userIds,
                 $applicationIds,
                 $organization,
-                $request->user()
+                $request->user(),
+                $request->input('reason')
             );
 
             // The service returns the result directly, not wrapped in success/data structure

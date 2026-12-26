@@ -13,6 +13,7 @@ use Laravel\Passport\Token;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
+use Spatie\Activitylog\Models\Activity;
 use Tests\Integration\IntegrationTestCase;
 
 class BulkAccessRevocationTest extends IntegrationTestCase
@@ -102,9 +103,6 @@ class BulkAccessRevocationTest extends IntegrationTestCase
         $this->assertNotNull($keptToken->fresh());
     }
 
-    /**
-     * @return Collection<int, Application>
-     */
     #[Test]
     public function every_member_is_counted_once_and_strangers_are_named(): void
     {
@@ -126,10 +124,12 @@ class BulkAccessRevocationTest extends IntegrationTestCase
         [$application] = $this->grantedApplications(1);
         $other = User::factory()->create(['organization_id' => $this->organization->id]);
 
-        $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/revoke-access", ['user_ids' => [$this->member->id, $other->id], 'application_ids' => [$application->id]])->assertOk();
+        $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/revoke-access", ['user_ids' => [$this->member->id, $other->id], 'application_ids' => [$application->id], 'reason' => 'left the company'])->assertOk();
 
         $entry = AuthenticationLog::where('event', 'application_access_revoked')->sole();
         $this->assertSame([$this->member->id, [$application->id], auth()->id()], [$entry->user_id, $entry->metadata['application_ids'], $entry->metadata['revoked_by']]);
+        $this->assertSame('left the company', $entry->metadata['reason']);
+        $this->assertSame('left the company', Activity::where('description', 'Bulk application access revocation')->sole()->properties['reason']);
     }
 
     #[Test]
@@ -155,6 +155,9 @@ class BulkAccessRevocationTest extends IntegrationTestCase
         $this->assertSame([1, 0], [$left($this->member), $left($other)]);
     }
 
+    /**
+     * @return Collection<int, Application>
+     */
     private function grantedApplications(int $count): Collection
     {
         return Application::factory()->count($count)->create(['organization_id' => $this->organization->id])

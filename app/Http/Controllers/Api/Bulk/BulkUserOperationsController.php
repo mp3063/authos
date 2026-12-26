@@ -134,7 +134,7 @@ class BulkUserOperationsController extends BaseController
             'user_ids' => 'required|array|min:1|max:100',
             'user_ids.*' => 'required|integer', // Allow non-existent IDs for error handling
             'custom_roles' => 'sometimes|array|min:1',
-            'custom_roles.*' => [Rule::exists('custom_roles', 'id')->where(fn (QueryBuilder $customRoles) => $customRoles
+            'custom_roles.*' => ['integer', Rule::exists('custom_roles', 'id')->where(fn (QueryBuilder $customRoles) => $customRoles
                 ->where('organization_id', $organization->id)
                 ->whereNull('deleted_at')
                 ->when($request->input('action', 'assign') === 'assign', fn (QueryBuilder $assignable) => $assignable->where('is_active', true)))],

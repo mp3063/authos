@@ -17,6 +17,7 @@ use Filament\Actions\DeleteBulkAction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Queue;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
@@ -152,8 +153,9 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
     {
         Exceptions::fake();
         $member = User::factory()->create(['organization_id' => $this->organization->id]);
-        Webhook::factory()->create(['organization_id' => $this->organization->id, 'events' => ['user.deleted'], 'is_active' => true]);
-        WebhookDelivery::creating(fn () => throw new RuntimeException('queue is down'));
+        [$broken, $working] = Webhook::factory()->count(2)->create(['organization_id' => $this->organization->id, 'events' => ['user.deleted'], 'is_active' => true]);
+        WebhookDelivery::creating(fn (WebhookDelivery $delivery) => $delivery->webhook_id === $broken->id ? throw new RuntimeException('queue is down') : null);
+        Queue::fake();
 
         $this->actingAsApiUserWithToken($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'))
             ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$member->id]])
@@ -162,6 +164,7 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
             ->assertJsonPath('data.failed', []);
 
         $this->assertSoftDeleted($member);
+        $this->assertSame([$working->id], WebhookDelivery::pluck('webhook_id')->all());
         Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'queue is down');
     }
 
