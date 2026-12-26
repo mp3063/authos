@@ -22,6 +22,7 @@ use Laravel\Passport\Client;
 use Laravel\Passport\Token;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class ApplicationOAuthClientSyncTest extends IntegrationTestCase
@@ -379,16 +380,14 @@ class ApplicationOAuthClientSyncTest extends IntegrationTestCase
     public function it_keeps_the_client_when_the_application_delete_fails(): void
     {
         $application = Application::factory()->withGrantTypes(['client_credentials'])->create();
-        AuthenticationLog::factory()->create(['application_id' => $application->id]);
+        $log = AuthenticationLog::factory()->create(['application_id' => $application->id]);
         $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)->assertOk();
+        Application::deleted(fn () => throw new RuntimeException('stuck'));
 
-        try {
-            $application->delete();
-            $this->fail('Deleting an application with authentication logs should fail.');
-        } catch (QueryException) {
-        }
+        $this->assertThrows(fn () => $application->delete(), RuntimeException::class, 'stuck');
 
         $this->assertNotNull(Application::find($application->id));
+        $this->assertSame($application->id, $log->fresh()->application_id);
         $this->assertNotNull(Client::find($application->client_id));
         $this->assertSame(1, Token::where('client_id', $application->client_id)->count());
         $this->requestClientCredentialsToken($application->client_id, $application->plainSecret)->assertOk();

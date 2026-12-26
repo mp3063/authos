@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\AuthenticationLog;
 use App\Models\CustomRole;
 use App\Models\Invitation;
 use App\Models\Organization;
@@ -267,13 +266,9 @@ class UserManagementService extends BaseService implements UserManagementService
      */
     private function cleanupUserRelations(User $user): void
     {
-        // Nullify invitations where user is inviter, accepted_by, or cancelled_by
-        Invitation::where('inviter_id', $user->id)->update(['inviter_id' => null]);
+        // Nullify invitations where user is accepted_by or cancelled_by
         Invitation::where('accepted_by', $user->id)->update(['accepted_by' => null]);
         Invitation::where('cancelled_by', $user->id)->update(['cancelled_by' => null]);
-
-        // Delete authentication logs
-        AuthenticationLog::where('user_id', $user->id)->delete();
 
         // Delete oauth access tokens
         DB::table('oauth_access_tokens')->where('user_id', $user->id)->delete();

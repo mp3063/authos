@@ -67,7 +67,7 @@ class RollbackService
             return;
         }
 
-        Application::whereIn('id', $applicationIds)->whereNotNull('settings->auth0')->get()->each(fn (Application $application) => $application->deleteKeepingTraces());
+        Application::whereIn('id', $applicationIds)->whereNotNull('settings->auth0')->get()->each(fn (Application $application) => $application->delete());
     }
 
     /**

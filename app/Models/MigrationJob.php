@@ -101,7 +101,7 @@ class MigrationJob extends Model
             Application::where('organization_id', $this->organization_id)
                 ->whereIn('id', $createdIds['applications'] ?? [])
                 ->get()
-                ->each(fn (Application $application) => $application->deleteKeepingTraces());
+                ->each(fn (Application $application) => $application->delete());
 
             CustomRole::withTrashed()
                 ->where('organization_id', $this->organization_id)
