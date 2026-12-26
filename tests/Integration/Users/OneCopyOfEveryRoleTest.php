@@ -6,6 +6,7 @@ use App\Filament\Resources\PermissionResource\Pages\CreatePermission;
 use App\Filament\Resources\RoleResource\Pages\CreateRole;
 use App\Filament\Resources\RoleResource\Pages\EditRole;
 use App\Filament\Resources\RoleResource\Pages\ListRoles;
+use App\Models\AuthenticationLog;
 use App\Models\CustomRole;
 use App\Models\FailedLoginAttempt;
 use App\Models\Organization;
@@ -14,8 +15,10 @@ use App\Models\Role;
 use App\Models\User;
 use App\Notifications\IpBlockedNotification;
 use App\Notifications\SecurityIncidentAlert;
+use App\Services\CacheInvalidationService;
 use App\Services\UserRoleService;
 use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -152,6 +155,55 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function one_member_who_cannot_be_changed_does_not_spoil_a_bulk_assignment(): void
+    {
+        [$first, $broken, $last] = [$this->memberWithRoles(), $this->memberWithRoles(), $this->memberWithRoles()];
+        $this->app->instance(UserRoleService::class, new class(app(CacheInvalidationService::class), $broken->id) extends UserRoleService
+        {
+            public function __construct(CacheInvalidationService $caches, private readonly int $brokenId)
+            {
+                parent::__construct($caches);
+            }
+
+            public function assignRole(User $user, string $roleId): bool
+            {
+                return $user->id === $this->brokenId ? DB::statement('select * from no_such_table') : parent::assignRole($user, $roleId);
+            }
+        });
+
+        $this->bulk($this->createApiSuperAdmin(), [$first, $broken, $last], 'Auditor', 'assign')
+            ->assertJsonPath('data.success_count', 2)
+            ->assertJsonPath('data.failed.0.user_id', $broken->id);
+
+        $this->assertCount(1, app(UserRoleService::class)->assignedRoleIds($first));
+        $this->assertCount(0, app(UserRoleService::class)->assignedRoleIds($broken));
+        $this->assertCount(1, app(UserRoleService::class)->assignedRoleIds($last));
+    }
+
+    #[Test]
+    public function the_answer_to_a_bulk_remove_names_it_and_counts_every_member_once(): void
+    {
+        $member = $this->memberWithRoles($this->organization->createRole('Night Shift')->id);
+
+        $this->bulk($this->createApiSuperAdmin(), [$member, $member], 'Night Shift', 'remove')
+            ->assertJsonPath('message', 'Bulk role revoke completed: 1 successful, 0 failed')
+            ->assertJsonPath('data.summary.total_assignments', 1)
+            ->assertJsonPath('data.summary.success_rate', 100);
+    }
+
+    #[Test]
+    public function a_role_already_held_is_assigned_without_an_audit_entry(): void
+    {
+        $role = $this->organization->createRole('Night Shift');
+        $holder = $this->memberWithRoles($role->id);
+        $other = $this->memberWithRoles();
+
+        $this->bulk($this->createApiSuperAdmin(), [$holder, $other], 'Night Shift', 'assign')->assertJsonPath('data.success_count', 2);
+
+        $this->assertSame([$other->id], AuthenticationLog::where('event', 'bulk_role_assignment')->pluck('user_id')->all());
+    }
+
+    #[Test]
     public function every_super_admin_hears_of_an_attack(): void
     {
         Notification::fake();
@@ -252,8 +304,17 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
      */
     private function bulkRevoke(User $caller, array $members, string $role, array $customRoleIds = []): TestResponse
     {
+        return $this->bulk($caller, $members, $role, 'revoke', $customRoleIds);
+    }
+
+    /**
+     * @param  list<User>  $members
+     * @param  list<int>  $customRoleIds
+     */
+    private function bulk(User $caller, array $members, string $role, string $action, array $customRoleIds = []): TestResponse
+    {
         return $this->actingAsApiUserWithToken($caller)
-            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => array_column($members, 'id'), 'role' => $role, 'action' => 'revoke', ...($customRoleIds === [] ? [] : ['custom_roles' => $customRoleIds])])
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => array_column($members, 'id'), 'role' => $role, 'action' => $action, ...($customRoleIds === [] ? [] : ['custom_roles' => $customRoleIds])])
             ->assertOk();
     }
 

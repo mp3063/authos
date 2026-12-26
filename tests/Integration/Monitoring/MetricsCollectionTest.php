@@ -297,6 +297,20 @@ class MetricsCollectionTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function only_a_sign_in_makes_a_user_active(): void
+    {
+        [$signedIn, $deleted] = User::factory()->count(2)->create(['organization_id' => $this->organization->id]);
+        AuthenticationLog::query()->delete();
+        AuthenticationLog::factory()->create(['user_id' => $signedIn->id, 'event' => 'login_success', 'success' => true, 'created_at' => now()->subHour()]);
+        AuthenticationLog::factory()->create(['user_id' => $deleted->id, 'event' => 'user_deleted_by_admin', 'success' => true, 'created_at' => now()->subHour()]);
+
+        $this->actingAsApiUserWithToken($this->user)
+            ->getJson('/api/v1/monitoring/metrics/users')
+            ->assertOk()
+            ->assertJsonPath('active_users', ['last_24_hours' => 1, 'last_7_days' => 1]);
+    }
+
+    #[Test]
     public function organization_metrics_show_organization_statistics(): void
     {
         // ARRANGE: Create multiple organizations with varying user counts

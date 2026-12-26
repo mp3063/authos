@@ -12,7 +12,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Illuminate\Database\QueryException;
+use PDOException;
 
 class ViewMigrationJob extends ViewRecord
 {
@@ -62,10 +62,10 @@ class ViewMigrationJob extends ViewRecord
                 ->action(function () {
                     try {
                         $this->record->rollback();
-                    } catch (QueryException) {
+                    } catch (PDOException) {
                         Notification::make()
                             ->title('Rollback failed')
-                            ->body("Migration #{$this->record->id} could not be rolled back because other records still reference what it created. Nothing was deleted.")
+                            ->body("Migration #{$this->record->id} could not be rolled back because the database refused it. Nothing was deleted.")
                             ->danger()
                             ->send();
 

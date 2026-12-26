@@ -11,6 +11,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Rules\MemberPassword;
+use App\Services\AuthenticationLogService;
 use App\Services\BulkOperationService;
 use App\Services\UserRoleService;
 use Exception;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -29,7 +31,8 @@ class BulkUserOperationsController extends BaseController
 
     public function __construct(
         protected BulkOperationService $bulkOperationService,
-        protected UserRoleService $userRoleService
+        protected UserRoleService $userRoleService,
+        private readonly AuthenticationLogService $authenticationLogs
     ) {
         $this->middleware('auth:api');
     }
@@ -138,7 +141,7 @@ class BulkUserOperationsController extends BaseController
             'action' => 'sometimes|string|in:assign,revoke,remove',
         ]);
 
-        $userIds = $request->input('user_ids');
+        $userIds = array_values(array_unique($request->input('user_ids')));
         $customRoleIds = $request->input('custom_roles', []);
         $action = $request->input('action', 'assign');
 
@@ -200,11 +203,11 @@ class BulkUserOperationsController extends BaseController
                 $failed[] = ['user_id' => $invalidId, 'reason' => 'User not found or not in organization'];
             }
 
-            $totalAssignments = count($request->input('user_ids'));
+            $totalAssignments = count($userIds);
             $successfulCount = count($successful);
             $failedCount = count($failed);
 
-            $actionText = $action === 'revoke' ? 'revoke' : 'assign';
+            $actionText = $action === 'assign' ? 'assign' : 'revoke';
             $message = sprintf(
                 'Bulk role %s completed: %d successful, %d failed',
                 $actionText,
@@ -216,9 +219,9 @@ class BulkUserOperationsController extends BaseController
             $jobId = (string) Str::uuid();
 
             // Create audit trail for bulk role assignment
-            foreach ($successful as $changed) {
+            foreach (array_diff(array_column($successful, 'user_id'), $result['unchanged']) as $changedUserId) {
                 AuthenticationLog::create([
-                    'user_id' => $changed['user_id'],
+                    'user_id' => $changedUserId,
                     'event' => 'bulk_role_assignment',
                     'ip_address' => request()->ip(),
                     'user_agent' => request()->userAgent(),
@@ -283,8 +286,13 @@ class BulkUserOperationsController extends BaseController
                     continue;
                 }
 
-                // Soft delete the user
-                $user->delete();
+                DB::transaction(function () use ($request, $caller, $user): void {
+                    $this->authenticationLogs->logAuthenticationEvent($user, 'user_deleted_by_admin', array_filter([
+                        'performed_by' => $caller->id,
+                        'reason' => $request->input('reason'),
+                    ]), $request);
+                    $user->delete();
+                });
                 $deletedCount++;
             }
 

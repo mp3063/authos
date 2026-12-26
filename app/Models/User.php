@@ -291,6 +291,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     public function forceDeleteKeepingTraces(): bool
     {
         return DB::transaction(function (): bool {
+            self::withTrashed()->whereKey($this->id)->lockForUpdate()->first();
+
             foreach ([AuthenticationLog::class, SecurityIncident::class, AccountLockout::class] as $trace) {
                 $trace::query()->where('user_id', $this->id)->update(['user_id' => null]);
             }

@@ -8,8 +8,11 @@ use App\Models\AuthenticationLog;
 use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\User;
+use Closure;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -89,6 +92,62 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
 
         $this->assertSoftDeleted($member);
         $this->assertDatabaseHas('invitations', ['id' => $invitation->id, 'inviter_id' => $member->id]);
+    }
+
+    #[Test]
+    public function a_bulk_delete_records_every_deletion(): void
+    {
+        [$first, $second] = User::factory()->count(2)->create(['organization_id' => $this->organization->id]);
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
+
+        $this->actingAsApiUserWithToken($owner)
+            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$first->id, $second->id, $owner->id]])
+            ->assertOk()
+            ->assertJsonPath('data.deleted_count', 2);
+
+        $entries = AuthenticationLog::where('event', 'user_deleted_by_admin')->orderBy('user_id')->get();
+        $this->assertSame([$first->id, $second->id], $entries->pluck('user_id')->all());
+        $this->assertSame([$owner->id], $entries->pluck('metadata.performed_by')->unique()->all());
+    }
+
+    #[Test]
+    public function an_organization_with_more_applications_than_one_page_can_be_deleted_for_good(): void
+    {
+        $columns = Arr::except(Application::factory()->create(['organization_id' => $this->organization->id])->getAttributes(), ['id']);
+        $rows = array_map(fn (int $number): array => [...$columns, 'client_id' => "bulk-{$number}", 'passport_client_id' => null], range(1, 1000));
+        foreach (array_chunk($rows, 100) as $chunk) {
+            DB::table('applications')->insert($chunk);
+        }
+        $last = Application::query()->latest('id')->firstOrFail();
+        $log = AuthenticationLog::factory()->create(['user_id' => null, 'application_id' => $last->id]);
+
+        $this->organization->forceDelete();
+
+        $this->assertApplicationGoneAndLogKept($last, $log);
+    }
+
+    #[Test]
+    public function the_row_is_locked_before_its_traces_are_detached(): void
+    {
+        [$application] = $this->applicationWithLog();
+        $user = User::factory()->create(['organization_id' => $this->organization->id]);
+
+        $this->assertLockedFirst('applications', fn () => $application->delete());
+        $this->assertLockedFirst('users', fn () => $user->forceDeleteKeepingTraces());
+    }
+
+    private function assertLockedFirst(string $table, Closure $delete): void
+    {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $delete();
+        $first = DB::getQueryLog()[0]['query'];
+        DB::disableQueryLog();
+
+        $this->assertStringStartsWith("select * from \"{$table}\"", $first);
+        if (DB::getDriverName() === 'pgsql') {
+            $this->assertStringEndsWith('for update', $first);
+        }
     }
 
     /**
