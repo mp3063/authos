@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,9 +53,23 @@ class AuthenticationLog extends Model
         return $this->event;
     }
 
+    /**
+     * The user, also after they were deleted.
+     */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
+    }
+
+    /**
+     * The entries of the organization's members, deleted ones included.
+     *
+     * @param  Builder<AuthenticationLog>  $query
+     * @return Builder<AuthenticationLog>
+     */
+    public function scopeForOrganization(Builder $query, int $organizationId): Builder
+    {
+        return $query->whereIn('user_id', User::withTrashed()->where('organization_id', $organizationId)->select('id'));
     }
 
     public function application(): BelongsTo

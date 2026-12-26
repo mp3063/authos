@@ -74,7 +74,7 @@ class AuthenticationLogResource extends Resource
                 ->searchable()
                 ->sortable()
                 ->placeholder('System')
-                ->url(fn ($record) => $record->user ? route('filament.admin.resources.users.view', $record->user) : null),
+                ->url(fn ($record) => $record->user && ! $record->user->trashed() ? route('filament.admin.resources.users.view', $record->user) : null),
 
             TextColumn::make('user.email')->label('Email')->searchable()->placeholder('N/A')->toggleable(),
 

@@ -379,7 +379,7 @@ class OrganizationReportingService
      */
     private function memberLogs(int $organizationId): Builder
     {
-        return AuthenticationLog::query()->whereIn('user_id', $this->members($organizationId)->select('id'));
+        return AuthenticationLog::query()->forOrganization($organizationId);
     }
 
     /**

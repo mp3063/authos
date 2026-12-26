@@ -6,7 +6,6 @@ use App\Exports\AuditLogsExport;
 use App\Jobs\ProcessAuditExportJob;
 use App\Models\AuditExport;
 use App\Models\AuthenticationLog;
-use App\Models\User;
 use Exception;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -93,12 +92,7 @@ class AuditExportService
      */
     private function getFilteredLogs(AuditExport $export)
     {
-        // Get user IDs for this organization
-        $userIds = User::where('organization_id', $export->organization_id)
-            ->pluck('id')
-            ->toArray();
-
-        $query = AuthenticationLog::whereIn('user_id', $userIds);
+        $query = AuthenticationLog::query()->forOrganization($export->organization_id);
 
         $filters = $export->filters;
         if ($filters) {
