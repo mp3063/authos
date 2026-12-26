@@ -27,10 +27,13 @@ use Illuminate\Support\Facades\Cache;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Spatie\Permission\PermissionRegistrar;
+use Tests\Feature\Filament\Concerns\CallsHiddenActions;
 use Tests\Integration\IntegrationTestCase;
 
 class DashboardWidgetAuthorizationTest extends IntegrationTestCase
 {
+    use CallsHiddenActions;
+
     private Organization $organization;
 
     private Organization $otherOrganization;
@@ -164,8 +167,11 @@ class DashboardWidgetAuthorizationTest extends IntegrationTestCase
             ->assertCanSeeTableRecords([$ownLog])
             ->assertCanNotSeeTableRecords([$foreignLog]);
 
-        $this->actingAs($this->withoutPermissions());
+        $this->actingAs($this->createUserWithCustomPermissions($this->organization, ['admin.access', 'users.read']));
         $this->assertFalse(UserActivityWidget::canView());
+
+        $this->actingAs($this->createUserWithCustomPermissions($this->organization, ['admin.access', 'auth_logs.read']));
+        $this->assertTrue(UserActivityWidget::canView());
     }
 
     #[Test]
