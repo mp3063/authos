@@ -18,7 +18,6 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -279,25 +278,31 @@ class BulkUserOperationsController extends BaseController
         try {
             $caller = $request->user();
             $deletedCount = 0;
+            $failed = [];
             foreach ($users as $user) {
                 if (! $caller->can('delete', $user)) {
+                    $failed[] = ['user_id' => $user->id, 'reason' => 'You are not allowed to delete this user'];
+
                     continue;
                 }
 
                 $user->deletionReason = $request->input('reason');
 
                 try {
-                    DB::transaction(fn (): ?bool => $user->delete());
+                    $user->delete();
                     $deletedCount++;
                 } catch (Exception $e) {
                     report($e);
+                    $failed[] = ['user_id' => $user->id, 'reason' => 'Failed to delete this user'];
                 }
             }
 
             return $this->successResponse([
                 'deleted_count' => $deletedCount,
+                'failed_count' => count($failed),
+                'failed' => $failed,
                 'reason' => $request->input('reason'),
-            ], sprintf('Successfully deleted %d users', $deletedCount));
+            ], $failed === [] ? "Successfully deleted {$deletedCount} users" : sprintf('Deleted %d users, %d failed', $deletedCount, count($failed)));
         } catch (Exception $e) {
             report($e);
 

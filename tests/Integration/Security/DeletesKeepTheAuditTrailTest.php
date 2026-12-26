@@ -118,12 +118,27 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
         User::deleted(fn (User $user) => $user->is($stuck) ? throw new RuntimeException('stuck') : null);
 
         $this->actingAsApiUserWithToken($owner)
-            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$first->id, $stuck->id, $last->id]])
+            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$first->id, $stuck->id, $last->id, $owner->id]])
             ->assertOk()
-            ->assertJsonPath('data.deleted_count', 2);
+            ->assertJsonPath('message', 'Deleted 2 users, 2 failed')
+            ->assertJsonPath('data.deleted_count', 2)
+            ->assertJsonPath('data.failed_count', 2)
+            ->assertJsonPath('data.failed.*.user_id', [$stuck->id, $owner->id]);
 
         $this->assertNotSoftDeleted($stuck);
         $this->assertDeletionsRecorded([$first, $last], $owner);
+    }
+
+    #[Test]
+    public function a_user_is_not_deleted_when_the_deletion_cannot_be_recorded(): void
+    {
+        $member = User::factory()->create(['organization_id' => $this->organization->id]);
+        $this->actingAs($this->createSuperAdmin());
+        AuthenticationLog::creating(fn () => throw new RuntimeException('log is down'));
+
+        $this->assertThrows(fn () => Livewire::test(ListUsers::class)->callTableAction(DeleteAction::class, $member), RuntimeException::class, 'log is down');
+
+        $this->assertNotSoftDeleted($member);
     }
 
     #[Test]
