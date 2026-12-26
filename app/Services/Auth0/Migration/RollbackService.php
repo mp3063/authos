@@ -53,7 +53,7 @@ class RollbackService
             return;
         }
 
-        User::withTrashed()->whereIn('id', $userIds)->where('profile->imported_from_auth0', true)->get()->each(fn (User $user) => $user->forceDelete());
+        User::withTrashed()->whereIn('id', $userIds)->where('profile->imported_from_auth0', true)->get()->each(fn (User $user) => $user->forceDeleteKeepingTraces());
     }
 
     /**
@@ -67,7 +67,7 @@ class RollbackService
             return;
         }
 
-        Application::whereIn('id', $applicationIds)->whereNotNull('settings->auth0')->get()->each(fn (Application $application) => $application->delete());
+        Application::whereIn('id', $applicationIds)->whereNotNull('settings->auth0')->get()->each(fn (Application $application) => $application->deleteKeepingTraces());
     }
 
     /**

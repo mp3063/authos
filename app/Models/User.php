@@ -285,6 +285,22 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return ! $this->isDeactivated() && ($this->isSuperAdmin() || $this->hasOrganizationPermission('admin.access'));
     }
 
+    /**
+     * Delete the account for good and keep its log entries, incidents and lockouts without the user.
+     */
+    public function forceDeleteKeepingTraces(): bool
+    {
+        return DB::transaction(function (): bool {
+            foreach ([AuthenticationLog::class, SecurityIncident::class, AccountLockout::class] as $trace) {
+                $trace::query()->where('user_id', $this->id)->update(['user_id' => null]);
+            }
+
+            $this->notifications()->delete();
+
+            return (bool) $this->forceDelete();
+        });
+    }
+
     public function currentSessionVersion(): int
     {
         return (int) self::withTrashed()->whereKey($this->getKey())->value('session_version');

@@ -6,10 +6,13 @@ namespace Tests\Integration\Jobs;
 
 use App\Jobs\ProcessAuth0MigrationJob;
 use App\Jobs\ProcessOktaMigrationJob;
+use App\Models\AccountLockout;
 use App\Models\Application;
+use App\Models\AuthenticationLog;
 use App\Models\CustomRole;
 use App\Models\MigrationJob;
 use App\Models\Organization;
+use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Services\Auth0\Auth0Client;
 use App\Services\Auth0\DTOs\Auth0OrganizationDTO;
@@ -17,6 +20,8 @@ use App\Services\Auth0\Migration\Auth0MigrationService;
 use App\Services\Auth0\Migration\ImportResult;
 use App\Services\Auth0\Migration\MigrationPlan;
 use App\Services\Auth0\Migration\MigrationResult;
+use App\Services\Auth0\Migration\RollbackService;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Mockery;
 use PHPUnit\Framework\Attributes\Test;
@@ -218,6 +223,69 @@ class MigrationRollbackTest extends IntegrationTestCase
 
         $this->assertNotSame($createdUser->id, $reimportedUser->id);
         $this->assertNotSame($createdRole->id, $reimportedRole->id);
+    }
+
+    #[Test]
+    public function it_rolls_back_a_user_who_signed_in_and_keeps_the_audit_trail(): void
+    {
+        $user = $this->importedUserWithTraces();
+        $logs = AuthenticationLog::where('user_id', $user->id)->pluck('id');
+        $this->assertNotEmpty($logs);
+
+        $this->completedJobWithCreatedIds(['users' => [$user->id]])->rollback();
+
+        $this->assertUserGoneAndTracesKept($user, $logs);
+    }
+
+    #[Test]
+    public function the_command_rolls_back_a_user_who_signed_in_and_keeps_the_audit_trail(): void
+    {
+        $user = $this->importedUserWithTraces();
+        $logs = AuthenticationLog::where('user_id', $user->id)->pluck('id');
+        $this->assertNotEmpty($logs);
+        $users = new ImportResult;
+        $users->addSuccess('auth0|1', $user->id);
+
+        (new RollbackService)->rollback(new MigrationResult(users: $users, applications: new ImportResult, roles: new ImportResult, organizations: new ImportResult));
+
+        $this->assertUserGoneAndTracesKept($user, $logs);
+    }
+
+    #[Test]
+    public function it_rolls_back_an_application_with_log_entries_and_keeps_them(): void
+    {
+        $application = Application::factory()->create(['organization_id' => $this->organization->id]);
+        $log = AuthenticationLog::factory()->create(['user_id' => null, 'application_id' => $application->id]);
+
+        $this->completedJobWithCreatedIds(['applications' => [$application->id]])->rollback();
+
+        $this->assertDatabaseMissing('applications', ['id' => $application->id]);
+        $this->assertDatabaseHas('authentication_logs', ['id' => $log->id, 'application_id' => null]);
+    }
+
+    private function importedUserWithTraces(): User
+    {
+        $user = User::factory()->create([
+            'organization_id' => $this->organization->id,
+            'password' => 'Str0ng!Passw0rd#2026',
+            'profile' => ['imported_from_auth0' => true],
+        ]);
+        $this->postJson('/api/v1/auth/login', ['email' => $user->email, 'password' => 'Str0ng!Passw0rd#2026'])->assertOk();
+        SecurityIncident::factory()->create(['user_id' => $user->id, 'organization_id' => $this->organization->id]);
+        AccountLockout::factory()->create(['user_id' => $user->id]);
+
+        return $user;
+    }
+
+    /**
+     * @param  Collection<int, int>  $logs
+     */
+    private function assertUserGoneAndTracesKept(User $user, Collection $logs): void
+    {
+        $this->assertDatabaseMissing('users', ['id' => $user->id]);
+        $this->assertSame($logs->count(), AuthenticationLog::whereKey($logs)->whereNull('user_id')->count());
+        $this->assertDatabaseHas('security_incidents', ['organization_id' => $this->organization->id, 'user_id' => null]);
+        $this->assertSame(1, AccountLockout::whereNull('user_id')->count());
     }
 
     /**
