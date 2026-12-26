@@ -4,6 +4,7 @@ namespace Tests\Integration\BulkOperations;
 
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
 
@@ -138,8 +139,13 @@ class BulkUserGuardsTest extends IntegrationTestCase
         $foreignDelete = $this->deleteJson($deleteUrl, ['user_ids' => [$foreign->id]]);
         $missingDelete = $this->deleteJson($deleteUrl, ['user_ids' => [$missingId]])->assertOk();
 
+        $this->assertSame([$missingId], $missingDelete->json('data.failed.*.user_id'));
+        $this->assertSame([$foreign->id], $foreignDelete->json('data.failed.*.user_id'));
+        $withoutTheIdSent = fn (TestResponse $response): array => tap($response->json(), function (array &$answer): void {
+            unset($answer['data']['failed'][0]['user_id']);
+        });
         $this->assertSame($missingDelete->status(), $foreignDelete->status());
-        $this->assertSame($missingDelete->json(), $foreignDelete->json());
+        $this->assertSame($withoutTheIdSent($missingDelete), $withoutTheIdSent($foreignDelete));
         $this->assertNotSoftDeleted('users', ['id' => $foreign->id]);
     }
 }

@@ -6,11 +6,13 @@ use App\Http\Controllers\Api\Traits\ApiControllerHelpers;
 use App\Models\Organization;
 use App\Models\User;
 use App\Models\UserApplication;
+use App\Services\AuthenticationLogService;
 use App\Services\BulkOperationService;
 use App\Services\UserRoleService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
@@ -21,7 +23,7 @@ class BulkAccessController extends BaseController
 
     protected BulkOperationService $bulkOperationService;
 
-    public function __construct(BulkOperationService $bulkOperationService, protected UserRoleService $roleService)
+    public function __construct(BulkOperationService $bulkOperationService, protected UserRoleService $roleService, private readonly AuthenticationLogService $authenticationLogs)
     {
         $this->bulkOperationService = $bulkOperationService;
         $this->middleware('auth:api');
@@ -51,10 +53,12 @@ class BulkAccessController extends BaseController
             'reason' => 'sometimes|string|max:500',
         ]);
 
-        $userIds = User::whereIn('id', $request->input('user_ids'))
+        $requestedIds = array_values(array_unique($request->input('user_ids')));
+        $userIds = User::whereIn('id', $requestedIds)
             ->where('organization_id', $organization->id)
             ->pluck('id')
             ->all();
+        $unknownIds = array_diff($requestedIds, $userIds);
         $applicationIds = array_values(array_unique(array_filter([$request->input('application_id'), ...$request->input('application_ids', [])])));
 
         try {
@@ -64,7 +68,7 @@ class BulkAccessController extends BaseController
                 $failed = [];
 
                 foreach (User::whereIn('id', $userIds)->get() as $user) {
-                    $denial = $this->revokeOrganizationRoles($caller, $user, $organization);
+                    $denial = $this->revokeOrganizationRoles($caller, $user, $organization, $request->input('reason'));
 
                     if ($denial === null) {
                         $revoked[] = ['user_id' => $user->id, 'name' => $user->name];
@@ -73,7 +77,11 @@ class BulkAccessController extends BaseController
                     }
                 }
 
-                $total = count($request->input('user_ids'));
+                foreach ($unknownIds as $unknownId) {
+                    $failed[] = ['user_id' => $unknownId, 'error' => 'User not found or not in organization'];
+                }
+
+                $total = count($requestedIds);
 
                 return $this->successResponse([
                     'revoked_count' => count($revoked),
@@ -99,7 +107,11 @@ class BulkAccessController extends BaseController
             $successful = $result['successful'] ?? [];
             $failed = $result['failed'] ?? [];
 
-            $totalRevocations = count($request->input('user_ids'));
+            foreach ($unknownIds as $unknownId) {
+                $failed[] = ['user_id' => $unknownId, 'reason' => 'User not found or not in organization'];
+            }
+
+            $totalRevocations = count($requestedIds);
             $successfulCount = count($successful);
             $failedCount = count($failed);
 
@@ -127,7 +139,7 @@ class BulkAccessController extends BaseController
         }
     }
 
-    private function revokeOrganizationRoles(User $caller, User $target, Organization $organization): ?string
+    private function revokeOrganizationRoles(User $caller, User $target, Organization $organization, string $reason): ?string
     {
         if ($caller->is($target)) {
             return 'You cannot change your own roles.';
@@ -140,9 +152,26 @@ class BulkAccessController extends BaseController
         $organizationRoleIds = Role::query()->where('organization_id', $organization->id)->pluck('id');
 
         try {
-            $this->roleService->syncRolesAs($caller, $target, $this->roleService->assignedRoleIds($target)->diff($organizationRoleIds)->values());
+            DB::transaction(function () use ($caller, $target, $organization, $organizationRoleIds, $reason): void {
+                $held = $this->roleService->assignedRoleIds($target);
+                $kept = $held->diff($organizationRoleIds)->values();
+                $this->roleService->syncRolesAs($caller, $target, $kept);
+
+                if ($kept->count() < $held->count()) {
+                    $this->authenticationLogs->logAuthenticationEvent($target, 'bulk_role_assignment', [
+                        'organization_id' => $organization->id,
+                        'action' => 'revoke',
+                        'reason' => $reason,
+                        'performed_by' => $caller->id,
+                    ]);
+                }
+            });
         } catch (ValidationException $e) {
             return $e->validator->errors()->first();
+        } catch (\Exception $e) {
+            report($e);
+
+            return 'Failed to revoke the roles of this user';
         }
 
         return null;

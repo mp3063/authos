@@ -178,10 +178,10 @@ class ExceptionTextIsNotLeakedTest extends IntegrationTestCase
     {
         $user = $this->createUser();
 
-        $result = app(BulkOperationService::class)->bulkUserOperations([$user->id], 'bogus', $user->organization);
+        $result = app(BulkOperationService::class)->bulkAssignOrRevokeRoles([$user->id], ['bogus'], [], 'assign', $user->organization, $this->createSuperAdmin(), fn () => null);
 
-        $this->assertSame('Failed to apply the operation to this user', $result['failed'][0]['reason']);
-        Exceptions::assertReported(fn (InvalidArgumentException $e) => $e->getMessage() === 'Invalid operation: bogus');
+        $this->assertSame('Failed to update roles for this user', $result['failed'][0]['reason']);
+        Exceptions::assertReported(fn (InvalidArgumentException $e) => str_starts_with($e->getMessage(), "Role 'bogus' does not exist"));
     }
 
     #[Test]

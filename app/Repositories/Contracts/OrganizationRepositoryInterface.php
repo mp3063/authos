@@ -36,11 +36,6 @@ interface OrganizationRepositoryInterface extends BaseRepositoryInterface
     public function searchOrganizations(string $query, int $limit = 10): Collection;
 
     /**
-     * Get organization analytics data
-     */
-    public function getAnalyticsData(Organization $organization, string $startDate, string $endDate): array;
-
-    /**
      * Get organization settings
      */
     public function getSettings(Organization $organization): array;

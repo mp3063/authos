@@ -3,13 +3,16 @@
 namespace Tests\Integration\BulkOperations;
 
 use App\Models\Application;
+use App\Models\AuthenticationLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\UserRoleService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Passport\Token;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class BulkAccessRevocationTest extends IntegrationTestCase
@@ -102,6 +105,56 @@ class BulkAccessRevocationTest extends IntegrationTestCase
     /**
      * @return Collection<int, Application>
      */
+    #[Test]
+    public function every_member_is_counted_once_and_strangers_are_named(): void
+    {
+        [$application] = $this->grantedApplications(1);
+        $stranger = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
+        $userIds = [$this->member->id, $this->member->id, $stranger->id];
+
+        foreach ([['application_ids' => [$application->id]], ['reason' => 'left the company']] as $what) {
+            $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/revoke-access", ['user_ids' => $userIds, ...$what])
+                ->assertOk()
+                ->assertJsonPath('data.summary', ['total_revocations' => 2, 'successful' => 1, 'failed' => 1, 'success_rate' => 50])
+                ->assertJsonPath('data.failed.*.user_id', [$stranger->id]);
+        }
+    }
+
+    #[Test]
+    public function a_revocation_is_recorded_for_the_member_it_changed(): void
+    {
+        [$application] = $this->grantedApplications(1);
+        $other = User::factory()->create(['organization_id' => $this->organization->id]);
+
+        $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/revoke-access", ['user_ids' => [$this->member->id, $other->id], 'application_ids' => [$application->id]])->assertOk();
+
+        $entry = AuthenticationLog::where('event', 'application_access_revoked')->sole();
+        $this->assertSame([$this->member->id, [$application->id], auth()->id()], [$entry->user_id, $entry->metadata['application_ids'], $entry->metadata['revoked_by']]);
+    }
+
+    #[Test]
+    #[TestWith(['applications'])]
+    #[TestWith(['roles'])]
+    public function a_member_whose_revocation_cannot_be_recorded_keeps_access_and_the_others_lose_it(string $what): void
+    {
+        [$application] = $this->grantedApplications(1);
+        $role = $this->organization->createRole('Night Shift');
+        $other = User::factory()->create(['organization_id' => $this->organization->id]);
+        $other->applications()->attach($application, ['granted_at' => now()]);
+        foreach ([$this->member, $other] as $user) {
+            app(UserRoleService::class)->assignRole($user, (string) $role->id);
+        }
+        AuthenticationLog::creating(fn (AuthenticationLog $entry) => $entry->user_id === $this->member->id ? throw new RuntimeException('log is down') : null);
+
+        $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/revoke-access", [
+            'user_ids' => [$this->member->id, $other->id],
+            ...($what === 'roles' ? ['reason' => 'left the company'] : ['application_ids' => [$application->id]]),
+        ])->assertOk()->assertJsonPath('data.revoked_count', 1)->assertJsonPath('data.failed.*.user_id', [$this->member->id]);
+
+        $left = fn (User $user): int => $what === 'roles' ? app(UserRoleService::class)->assignedRoleIds($user)->count() : $user->applications()->count();
+        $this->assertSame([1, 0], [$left($this->member), $left($other)]);
+    }
+
     private function grantedApplications(int $count): Collection
     {
         return Application::factory()->count($count)->create(['organization_id' => $this->organization->id])

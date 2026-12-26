@@ -9,11 +9,14 @@ use App\Models\AuthenticationLog;
 use App\Models\Invitation;
 use App\Models\Organization;
 use App\Models\User;
+use App\Models\Webhook;
+use App\Models\WebhookDelivery;
 use Closure;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
@@ -127,6 +130,39 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
 
         $this->assertNotSoftDeleted($stuck);
         $this->assertDeletionsRecorded([$first, $last], $owner);
+    }
+
+    #[Test]
+    public function a_bulk_delete_names_unknown_users_once(): void
+    {
+        $member = User::factory()->create(['organization_id' => $this->organization->id]);
+        $stranger = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
+
+        $this->actingAsApiUserWithToken($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'))
+            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$member->id, $stranger->id, $stranger->id, 999999]])
+            ->assertOk()
+            ->assertJsonPath('message', 'Deleted 1 users, 2 failed')
+            ->assertJsonPath('data.failed.*.user_id', [$stranger->id, 999999]);
+
+        $this->assertNotSoftDeleted($stranger);
+    }
+
+    #[Test]
+    public function a_webhook_that_cannot_be_queued_does_not_make_a_deletion_fail(): void
+    {
+        Exceptions::fake();
+        $member = User::factory()->create(['organization_id' => $this->organization->id]);
+        Webhook::factory()->create(['organization_id' => $this->organization->id, 'events' => ['user.deleted'], 'is_active' => true]);
+        WebhookDelivery::creating(fn () => throw new RuntimeException('queue is down'));
+
+        $this->actingAsApiUserWithToken($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'))
+            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$member->id]])
+            ->assertOk()
+            ->assertJsonPath('data.deleted_count', 1)
+            ->assertJsonPath('data.failed', []);
+
+        $this->assertSoftDeleted($member);
+        Exceptions::assertReported(fn (RuntimeException $e): bool => $e->getMessage() === 'queue is down');
     }
 
     #[Test]

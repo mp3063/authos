@@ -15,6 +15,7 @@ use App\Services\BulkOperationService;
 use App\Services\UserRoleService;
 use Exception;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
@@ -133,13 +134,16 @@ class BulkUserOperationsController extends BaseController
             'user_ids' => 'required|array|min:1|max:100',
             'user_ids.*' => 'required|integer', // Allow non-existent IDs for error handling
             'custom_roles' => 'sometimes|array|min:1',
-            'custom_roles.*' => [Rule::exists('custom_roles', 'id')->where('organization_id', $organization->id)],
+            'custom_roles.*' => [Rule::exists('custom_roles', 'id')->where(fn (QueryBuilder $customRoles) => $customRoles
+                ->where('organization_id', $organization->id)
+                ->whereNull('deleted_at')
+                ->when($request->input('action', 'assign') === 'assign', fn (QueryBuilder $assignable) => $assignable->where('is_active', true)))],
             'role' => 'sometimes|string',
             'action' => 'sometimes|string|in:assign,revoke,remove',
         ]);
 
         $userIds = array_values(array_unique($request->input('user_ids')));
-        $customRoleIds = $request->input('custom_roles', []);
+        $customRoleIds = array_values(array_unique($request->input('custom_roles', [])));
         $action = $request->input('action', 'assign');
 
         // Validate that all users belong to the organization (filter out invalid ones)
@@ -178,13 +182,30 @@ class BulkUserOperationsController extends BaseController
             // Determine if we're using standard roles or custom roles
             $standardRoles = $request->has('role') ? [$request->input('role')] : [];
 
+            // Generate a job ID for tracking (for now using UUID, could be actual job queue ID)
+            $jobId = (string) Str::uuid();
+
             $result = $this->bulkOperationService->bulkAssignOrRevokeRoles(
                 $users->modelKeys(),
                 $standardRoles, // standard roles from 'role' input
                 $customRoleIds, // custom role IDs
                 $action,
                 $organization,
-                $request->user()
+                $request->user(),
+                fn (User $changed) => AuthenticationLog::create([
+                    'user_id' => $changed->id,
+                    'event' => 'bulk_role_assignment',
+                    'ip_address' => request()->ip(),
+                    'user_agent' => request()->userAgent(),
+                    'success' => true,
+                    'metadata' => [
+                        'organization_id' => $organization->id,
+                        'action' => $action,
+                        'role' => $request->input('role'),
+                        'job_id' => $jobId,
+                        'performed_by' => auth()->user()?->id,
+                    ],
+                ])
             );
 
             // The service returns the result directly, not wrapped in success/data structure
@@ -211,27 +232,6 @@ class BulkUserOperationsController extends BaseController
                 $successfulCount,
                 $failedCount
             );
-
-            // Generate a job ID for tracking (for now using UUID, could be actual job queue ID)
-            $jobId = (string) Str::uuid();
-
-            // Create audit trail for bulk role assignment
-            foreach (array_diff(array_column($successful, 'user_id'), $result['unchanged']) as $changedUserId) {
-                AuthenticationLog::create([
-                    'user_id' => $changedUserId,
-                    'event' => 'bulk_role_assignment',
-                    'ip_address' => request()->ip(),
-                    'user_agent' => request()->userAgent(),
-                    'success' => true,
-                    'metadata' => [
-                        'organization_id' => $organization->id,
-                        'action' => $action,
-                        'role' => $request->input('role'),
-                        'job_id' => $jobId,
-                        'performed_by' => auth()->user()?->id,
-                    ],
-                ]);
-            }
 
             return $this->successResponse([
                 'success_count' => $successfulCount,
@@ -268,7 +268,7 @@ class BulkUserOperationsController extends BaseController
             'reason' => 'sometimes|string|max:500',
         ]);
 
-        $userIds = $request->input('user_ids');
+        $userIds = array_values(array_unique($request->input('user_ids')));
 
         $users = User::with(['permissions', 'roles.permissions'])
             ->whereIn('id', $userIds)
@@ -295,6 +295,10 @@ class BulkUserOperationsController extends BaseController
                     report($e);
                     $failed[] = ['user_id' => $user->id, 'reason' => 'Failed to delete this user'];
                 }
+            }
+
+            foreach (array_diff($userIds, $users->modelKeys()) as $unknownId) {
+                $failed[] = ['user_id' => $unknownId, 'reason' => 'User not found or not in organization'];
             }
 
             return $this->successResponse([

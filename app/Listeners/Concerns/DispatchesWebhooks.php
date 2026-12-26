@@ -10,9 +10,14 @@ use Illuminate\Support\Str;
 trait DispatchesWebhooks
 {
     /**
-     * Dispatch webhooks for the given event
+     * Dispatch webhooks for the given event; what caused the event is done, so a failure here is only reported
      */
     protected function dispatchWebhooks(string $eventType, array $payload, ?int $organizationId): void
+    {
+        rescue(fn () => $this->queueWebhooks($eventType, $payload, $organizationId));
+    }
+
+    private function queueWebhooks(string $eventType, array $payload, ?int $organizationId): void
     {
         if ($organizationId === null) {
             return;
