@@ -298,11 +298,13 @@ class InvitationSignUpTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function a_member_gets_no_role_from_an_inviter_who_was_deactivated(): void
+    #[TestWith(['deactivated'])]
+    #[TestWith(['deleted'])]
+    public function a_member_gets_no_role_from_an_inviter_who_is_gone(string $how): void
     {
         $member = $this->createUser(['organization_id' => $this->organization->id, 'email' => self::EMAIL], 'User');
         $invitation = $this->invite('User Manager');
-        $this->admin->update(['is_active' => false]);
+        $this->endInviter($this->admin, $how);
 
         $this->actingAsApiUserWithToken($member)->postJson("/api/v1/invitations/{$invitation->token}/accept")->assertStatus(400);
 

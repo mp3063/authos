@@ -66,6 +66,19 @@ class EnforceRetentionPolicyTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function the_old_logs_of_a_deleted_member_go_too(): void
+    {
+        [, $user] = $this->makeOrgWithUser(['retention_period_days' => 30, 'auto_pruning_enabled' => true]);
+        AuthenticationLog::factory()->forUser($user)->create(['created_at' => now()->subDays(60)]);
+        $recent = AuthenticationLog::factory()->forUser($user)->create(['created_at' => now()->subDays(5)]);
+        $user->delete();
+
+        Artisan::call('compliance:enforce-retention');
+
+        $this->assertSame([$recent->id], AuthenticationLog::query()->where('user_id', $user->id)->pluck('id')->all());
+    }
+
+    #[Test]
     public function command_deletes_resolved_incidents_but_not_open(): void
     {
         [$org, $user] = $this->makeOrgWithUser([

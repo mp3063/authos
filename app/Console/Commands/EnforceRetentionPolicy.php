@@ -52,7 +52,7 @@ class EnforceRetentionPolicy extends Command
                     ?? config('compliance.default_retention_days', 365));
                 $cutoff = CarbonImmutable::now()->subDays($retentionDays);
 
-                $userIds = $organization->organizationUsers()->pluck('id');
+                $userIds = $organization->organizationUsers()->withTrashed()->pluck('id');
 
                 $logsCount = AuthenticationLog::query()
                     ->whereIn('user_id', $userIds)

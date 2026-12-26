@@ -131,7 +131,7 @@ class InvitationAcceptanceService
     {
         $inviter = $invitation->inviter;
 
-        if ($inviter instanceof User && $inviter->isDeactivated()) {
+        if (! $invitation->hasActiveInviter()) {
             throw new SignUpRefused(SignUpRefused::INVITATION_ROLE_REFUSED, self::ROLE_REFUSED_MESSAGE);
         }
 
