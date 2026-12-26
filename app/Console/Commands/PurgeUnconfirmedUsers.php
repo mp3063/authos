@@ -2,9 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\AccountLockout;
 use App\Models\AuthenticationLog;
-use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Services\Auth\EmailConfirmation;
 use Carbon\CarbonInterface;
@@ -76,16 +74,7 @@ class PurgeUnconfirmedUsers extends Command
     private function purge(int $userId, CarbonInterface $cutoff): bool
     {
         $user = $this->neverConfirmed($cutoff)->lockForUpdate()->find($userId);
-        if ($user === null) {
-            return false;
-        }
 
-        foreach ([AuthenticationLog::class, SecurityIncident::class, AccountLockout::class] as $trace) {
-            $trace::query()->where('user_id', $user->id)->update(['user_id' => null]);
-        }
-
-        $user->notifications()->delete();
-
-        return (bool) $user->forceDelete();
+        return $user !== null && $user->forceDeleteKeepingTraces();
     }
 }

@@ -96,12 +96,12 @@ class MigrationJob extends Model
                 ->where('organization_id', $this->organization_id)
                 ->whereIn('id', $createdIds['users'] ?? [])
                 ->get()
-                ->each(fn (User $user) => $user->forceDelete());
+                ->each(fn (User $user) => $user->forceDeleteKeepingTraces());
 
             Application::where('organization_id', $this->organization_id)
                 ->whereIn('id', $createdIds['applications'] ?? [])
                 ->get()
-                ->each(fn (Application $application) => $application->delete());
+                ->each(fn (Application $application) => $application->deleteKeepingTraces());
 
             CustomRole::withTrashed()
                 ->where('organization_id', $this->organization_id)
