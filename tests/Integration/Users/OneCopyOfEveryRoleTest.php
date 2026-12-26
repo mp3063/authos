@@ -167,7 +167,7 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
 
             public function assignRole(User $user, string $roleId): bool
             {
-                return $user->id === $this->brokenId ? DB::statement('select * from no_such_table') : parent::assignRole($user, $roleId);
+                return parent::assignRole($user, $roleId) && ($user->id !== $this->brokenId || DB::statement('select * from no_such_table'));
             }
         });
 
@@ -200,6 +200,24 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
 
         $this->bulk($this->createApiSuperAdmin(), [$holder, $other], 'Night Shift', 'assign')->assertJsonPath('data.success_count', 2);
 
+        $this->assertSame([$other->id], AuthenticationLog::where('event', 'bulk_role_assignment')->pluck('user_id')->all());
+    }
+
+    #[Test]
+    public function a_custom_role_already_held_keeps_who_granted_it(): void
+    {
+        $granter = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
+        $customRole = CustomRole::factory()->create(['organization_id' => $this->organization->id]);
+        $holder = $this->memberWithRoles();
+        $holder->customRoles()->attach($customRole, ['granted_at' => now()->subYear(), 'granted_by' => $granter->id]);
+        $other = $this->memberWithRoles();
+
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin())
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => [$holder->id, $other->id], 'custom_roles' => [$customRole->id]])
+            ->assertOk()->assertJsonPath('data.success_count', 2);
+
+        $this->assertDatabaseHas('user_custom_roles', ['user_id' => $holder->id, 'custom_role_id' => $customRole->id, 'granted_by' => $granter->id]);
+        $this->assertDatabaseHas('user_custom_roles', ['user_id' => $other->id, 'custom_role_id' => $customRole->id]);
         $this->assertSame([$other->id], AuthenticationLog::where('event', 'bulk_role_assignment')->pluck('user_id')->all());
     }
 

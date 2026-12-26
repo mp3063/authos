@@ -11,7 +11,6 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Rules\MemberPassword;
-use App\Services\AuthenticationLogService;
 use App\Services\BulkOperationService;
 use App\Services\UserRoleService;
 use Exception;
@@ -31,8 +30,7 @@ class BulkUserOperationsController extends BaseController
 
     public function __construct(
         protected BulkOperationService $bulkOperationService,
-        protected UserRoleService $userRoleService,
-        private readonly AuthenticationLogService $authenticationLogs
+        protected UserRoleService $userRoleService
     ) {
         $this->middleware('auth:api');
     }
@@ -175,7 +173,7 @@ class BulkUserOperationsController extends BaseController
                         'failed' => count($userIds),
                         'success_rate' => 0,
                     ],
-                ], 'Bulk role assignment completed with all failures');
+                ], sprintf('Bulk role %s completed with all failures', $action === 'assign' ? 'assignment' : 'revocation'));
             }
 
             // Determine if we're using standard roles or custom roles
@@ -286,14 +284,14 @@ class BulkUserOperationsController extends BaseController
                     continue;
                 }
 
-                DB::transaction(function () use ($request, $caller, $user): void {
-                    $this->authenticationLogs->logAuthenticationEvent($user, 'user_deleted_by_admin', array_filter([
-                        'performed_by' => $caller->id,
-                        'reason' => $request->input('reason'),
-                    ]), $request);
-                    $user->delete();
-                });
-                $deletedCount++;
+                $user->deletionReason = $request->input('reason');
+
+                try {
+                    DB::transaction(fn (): ?bool => $user->delete());
+                    $deletedCount++;
+                } catch (Exception $e) {
+                    report($e);
+                }
             }
 
             return $this->successResponse([

@@ -48,6 +48,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      */
     public $permissionsTeamId;
 
+    public ?string $deletionReason = null;
+
     protected $fillable = [
         'name',
         'email',

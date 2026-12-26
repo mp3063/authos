@@ -3,6 +3,7 @@
 namespace Tests\Integration\Security;
 
 use App\Filament\Resources\ApplicationResource\Pages\ListApplications;
+use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\Application;
 use App\Models\AuthenticationLog;
 use App\Models\Invitation;
@@ -15,6 +16,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
@@ -79,7 +81,7 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
 
         $this->assertSoftDeleted($member);
         $this->assertSame($logs->count(), AuthenticationLog::whereKey($logs)->where('user_id', $member->id)->count());
-        $this->assertDatabaseHas('authentication_logs', ['user_id' => $member->id, 'event' => 'user_deleted_by_admin', 'success' => true]);
+        $this->assertDeletionsRecorded([$member], auth()->user());
     }
 
     #[Test]
@@ -95,19 +97,48 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
     }
 
     #[Test]
+    public function a_delete_in_the_panel_records_who_did_it(): void
+    {
+        [$single, $first, $second] = User::factory()->count(3)->create(['organization_id' => $this->organization->id]);
+        $admin = $this->createSuperAdmin();
+        $this->actingAs($admin);
+
+        Livewire::test(ListUsers::class)
+            ->callTableAction(DeleteAction::class, $single)
+            ->callTableBulkAction(DeleteBulkAction::class, [$first, $second]);
+
+        $this->assertDeletionsRecorded([$single, $first, $second], $admin);
+    }
+
+    #[Test]
+    public function one_user_who_cannot_be_deleted_does_not_stop_a_bulk_delete(): void
+    {
+        [$first, $stuck, $last] = User::factory()->count(3)->create(['organization_id' => $this->organization->id]);
+        $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
+        User::deleted(fn (User $user) => $user->is($stuck) ? throw new RuntimeException('stuck') : null);
+
+        $this->actingAsApiUserWithToken($owner)
+            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$first->id, $stuck->id, $last->id]])
+            ->assertOk()
+            ->assertJsonPath('data.deleted_count', 2);
+
+        $this->assertNotSoftDeleted($stuck);
+        $this->assertDeletionsRecorded([$first, $last], $owner);
+    }
+
+    #[Test]
     public function a_bulk_delete_records_every_deletion(): void
     {
         [$first, $second] = User::factory()->count(2)->create(['organization_id' => $this->organization->id]);
         $owner = $this->createUser(['organization_id' => $this->organization->id], 'Organization Owner');
 
         $this->actingAsApiUserWithToken($owner)
-            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$first->id, $second->id, $owner->id]])
+            ->deleteJson("/api/v1/organizations/{$this->organization->id}/bulk/delete-users", ['user_ids' => [$first->id, $second->id, $owner->id], 'reason' => 'left the company'])
             ->assertOk()
             ->assertJsonPath('data.deleted_count', 2);
 
-        $entries = AuthenticationLog::where('event', 'user_deleted_by_admin')->orderBy('user_id')->get();
-        $this->assertSame([$first->id, $second->id], $entries->pluck('user_id')->all());
-        $this->assertSame([$owner->id], $entries->pluck('metadata.performed_by')->unique()->all());
+        $this->assertDeletionsRecorded([$first, $second], $owner);
+        $this->assertSame(['left the company'], AuthenticationLog::where('event', 'user_deleted_by_admin')->get()->pluck('metadata.reason')->unique()->all());
     }
 
     #[Test]
@@ -134,6 +165,17 @@ class DeletesKeepTheAuditTrailTest extends IntegrationTestCase
 
         $this->assertLockedFirst('applications', fn () => $application->delete());
         $this->assertLockedFirst('users', fn () => $user->forceDeleteKeepingTraces());
+    }
+
+    /**
+     * @param  list<User>  $deleted
+     */
+    private function assertDeletionsRecorded(array $deleted, User $by): void
+    {
+        $entries = AuthenticationLog::where('event', 'user_deleted_by_admin')->orderBy('user_id')->get();
+
+        $this->assertSame(array_column($deleted, 'id'), $entries->pluck('user_id')->all());
+        $this->assertSame([$by->id], $entries->pluck('metadata.performed_by')->unique()->all());
     }
 
     private function assertLockedFirst(string $table, Closure $delete): void

@@ -125,16 +125,6 @@ class UserManagementService extends BaseService implements UserManagementService
                 'logged_out_by' => auth()->id(),
             ]);
 
-            // Log user deletion event before cleanup
-            if (request()) {
-                $this->authLogService->logAuthenticationEvent(
-                    $user,
-                    'user_deleted_by_admin',
-                    [],
-                    request()
-                );
-            }
-
             // Handle foreign key constraints before deleting user
             $this->cleanupUserRelations($user);
 

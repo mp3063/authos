@@ -3363,7 +3363,7 @@ parameters:
 		-
 			message: '#^If condition is always true\.$#'
 			identifier: if.alwaysTrue
-			count: 3
+			count: 2
 			path: app/Services/UserManagementService.php
 
 		-

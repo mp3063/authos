@@ -10,6 +10,7 @@ use App\Models\Application;
 use App\Models\User;
 use App\Models\UserApplication;
 use App\Services\Auth\MfaEnforcementRevoker;
+use App\Services\AuthenticationLogService;
 use App\Services\CacheInvalidationService;
 use App\Services\SSO\SsoSessionManager;
 use App\Services\UserRoleService;
@@ -21,7 +22,7 @@ class UserObserver
 {
     protected CacheInvalidationService $cacheInvalidationService;
 
-    public function __construct(CacheInvalidationService $cacheInvalidationService, private MfaEnforcementRevoker $mfaEnforcementRevoker, private SsoSessionManager $ssoSessions, private UserRoleService $userRoles)
+    public function __construct(CacheInvalidationService $cacheInvalidationService, private MfaEnforcementRevoker $mfaEnforcementRevoker, private SsoSessionManager $ssoSessions, private UserRoleService $userRoles, private AuthenticationLogService $authenticationLogs)
     {
         $this->cacheInvalidationService = $cacheInvalidationService;
     }
@@ -141,6 +142,13 @@ class UserObserver
         $this->cacheInvalidationService->invalidateOrganizationCaches($user->organization_id);
 
         $this->mfaEnforcementRevoker->revokeAllForUser($user);
+
+        if (auth()->check() && ! $user->isForceDeleting()) {
+            $this->authenticationLogs->logAuthenticationEvent($user, 'user_deleted_by_admin', array_filter([
+                'performed_by' => auth()->id(),
+                'reason' => $user->deletionReason,
+            ]));
+        }
 
         UserDeletedEvent::dispatch($user);
     }

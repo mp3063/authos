@@ -11,10 +11,13 @@ use App\Services\AuditExportService;
 use App\Services\ComplianceReportService;
 use App\Services\OrganizationReportingService;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Integration\IntegrationTestCase;
 
 class DeletedMembersLogTest extends IntegrationTestCase
@@ -45,19 +48,38 @@ class DeletedMembersLogTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function the_audit_export_shows_who_was_deleted(): void
+    #[TestWith(['json'])]
+    #[TestWith(['csv'])]
+    public function the_audit_export_shows_who_was_deleted(string $format): void
     {
         Storage::fake('local');
         Queue::fake();
         $this->actingAsApiUserWithToken($this->owner, ['enterprise.audit.manage'])
-            ->postJson('/api/v1/enterprise/audit/export', ['format' => 'json', 'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->toDateString()])
+            ->postJson('/api/v1/enterprise/audit/export', ['format' => $format, 'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->toDateString()])
             ->assertCreated();
         $export = AuditExport::sole();
 
         app(AuditExportService::class)->processExport($export);
 
-        $entries = collect(Storage::disk('local')->json($export->fresh()->file_path));
+        $entries = $this->entriesIn($export->fresh()->file_path, $format);
         $this->assertEqualsCanonicalizing(['login_success', 'login_failed', 'user_deleted_by_admin'], $entries->pluck('event')->all());
+        $this->assertSame([['Gone Member', $this->member->email]], $entries->map(fn (array $entry): array => [$entry['user_name'], $entry['user_email']])->unique()->values()->all());
+        $this->assertArrayNotHasKey('user', $entries->first());
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function entriesIn(string $file, string $format): Collection
+    {
+        if ($format === 'json') {
+            return collect(Storage::disk('local')->json($file));
+        }
+
+        $rows = IOFactory::load(Storage::disk('local')->path($file))->getActiveSheet()->toArray(calculateFormulas: false);
+        $header = array_shift($rows);
+
+        return collect($rows)->map(fn (array $row): array => array_combine($header, $row));
     }
 
     #[Test]

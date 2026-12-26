@@ -196,16 +196,10 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         }
 
         // Assign custom roles
-        foreach ($customRoleIds as $customRoleId) {
-            $assigned += count($user->customRoles()->syncWithoutDetaching([
-                $customRoleId => [
-                    'granted_at' => now(),
-                    'granted_by' => $currentUser->id,
-                ],
-            ])['attached']);
-        }
+        $missing = array_diff($customRoleIds, $user->customRoles()->pluck('custom_roles.id')->all());
+        $user->customRoles()->attach($missing, ['granted_at' => now(), 'granted_by' => $currentUser->id]);
 
-        return $assigned > 0;
+        return $assigned > 0 || $missing !== [];
     }
 
     private function organizationRole(User $caller, Organization $organization, string $name): Role

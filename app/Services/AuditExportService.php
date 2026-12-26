@@ -114,7 +114,11 @@ class AuditExportService
             }
         }
 
-        return $query->orderBy('created_at', 'desc')->get();
+        return $query->with('user:id,name,email')->orderBy('created_at', 'desc')->get()
+            ->each(fn (AuthenticationLog $log) => $log
+                ->setAttribute('user_name', $log->user?->getAttribute('name'))
+                ->setAttribute('user_email', $log->user?->getAttribute('email'))
+                ->unsetRelation('user'));
     }
 
     /**
