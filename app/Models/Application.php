@@ -68,6 +68,7 @@ class Application extends Model
     public function delete(): ?bool
     {
         return $this->getConnection()->transaction(function (): ?bool {
+            self::query()->whereKey($this->getKey())->lockForUpdate()->first();
             $this->authenticationLogs()->update(['application_id' => null]);
 
             return parent::delete();

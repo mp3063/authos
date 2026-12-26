@@ -81,7 +81,7 @@ class OrganizationObserver
     public function deleting(Organization $organization): void
     {
         if ($organization->isForceDeleting()) {
-            $organization->applications()->each(fn (Application $application) => $application->delete());
+            $organization->applications()->eachById(fn (Application $application) => $application->delete());
         }
     }
 

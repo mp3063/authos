@@ -12,12 +12,14 @@ use App\Models\BulkImportJob;
 use App\Models\MigrationJob;
 use App\Models\Organization;
 use App\Models\User;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\Feature\Filament\Concerns\CallsHiddenActions;
 use Tests\Integration\IntegrationTestCase;
@@ -224,11 +226,14 @@ class OperationsActionAuthorizationTest extends IntegrationTestCase
     }
 
     #[Test]
-    public function it_reports_a_failed_rollback_and_deletes_nothing(): void
+    #[TestWith(['refused'])]
+    #[TestWith(['deadlock'])]
+    public function it_reports_a_failed_rollback_and_deletes_nothing(string $cause): void
     {
         $this->actingAs($this->createSuperAdmin());
         [$first, $stuck] = User::factory()->count(2)->create(['organization_id' => $this->organization->id]);
-        User::deleting(fn (User $user) => $user->is($stuck) ? throw new QueryException('testing', 'delete from "users"', [], new RuntimeException('still referenced')) : null);
+        $error = $cause === 'deadlock' ? new DeadlockException('deadlock detected') : new QueryException('testing', 'delete from "users"', [], new RuntimeException('still referenced'));
+        User::deleting(fn (User $user) => $user->is($stuck) ? throw $error : null);
         $completed = MigrationJob::factory()->completed()->create([
             'organization_id' => $this->organization->id,
             'migrated_data' => ['created_ids' => ['organizations' => [], 'roles' => [], 'applications' => [], 'users' => [$first->id, $stuck->id]]],

@@ -94,7 +94,7 @@ class UserActivityWidget extends BaseWidget
                 ->placeholder(fn ($record): string => $record->user_id === null ? 'System' : 'Former member')
                 ->limit(25)
                 ->tooltip(fn ($record) => $record->user?->email)
-                ->url(fn ($record) => $record->user && $user->can('viewAny', User::class) ?
+                ->url(fn ($record) => $record->user && ! $record->user->trashed() && $user->can('viewAny', User::class) ?
                     route('filament.admin.resources.users.view', $record->user->id) : null)
                 ->color('primary')
                 ->weight('medium'),

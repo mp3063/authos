@@ -211,12 +211,8 @@ class ComplianceReportService
         CarbonImmutable $start,
         CarbonImmutable $end,
     ): array {
-        $userIds = User::query()
-            ->where('organization_id', $organization->id)
-            ->pluck('id');
-
         $base = AuthenticationLog::query()
-            ->whereIn('user_id', $userIds)
+            ->forOrganization($organization->id)
             ->whereBetween('created_at', [$start, $end])
             ->whereIn('event', [...AuthenticationLog::SUCCESSFUL_SIGN_INS, ...AuthenticationLog::FAILED_SIGN_INS]);
 
@@ -261,12 +257,8 @@ class ComplianceReportService
         CarbonImmutable $start,
         CarbonImmutable $end,
     ): array {
-        $userIds = User::query()
-            ->where('organization_id', $organization->id)
-            ->pluck('id');
-
         $base = AuthenticationLog::query()
-            ->whereIn('user_id', $userIds)
+            ->forOrganization($organization->id)
             ->whereBetween('created_at', [$start, $end])
             ->where('success', false);
 
@@ -362,13 +354,9 @@ class ComplianceReportService
         CarbonImmutable $start,
         CarbonImmutable $end,
     ): array {
-        $userIds = User::query()
-            ->where('organization_id', $organization->id)
-            ->pluck('id');
-
-        $totalRecords = AuthenticationLog::query()->whereIn('user_id', $userIds)->count();
+        $totalRecords = AuthenticationLog::query()->forOrganization($organization->id)->count();
         $recordsInPeriod = AuthenticationLog::query()
-            ->whereIn('user_id', $userIds)
+            ->forOrganization($organization->id)
             ->whereBetween('created_at', [$start, $end])
             ->count();
 
@@ -392,12 +380,8 @@ class ComplianceReportService
         CarbonImmutable $start,
         CarbonImmutable $end,
     ): array {
-        $userIds = User::query()
-            ->where('organization_id', $organization->id)
-            ->pluck('id');
-
         $accessLogs = AuthenticationLog::query()
-            ->whereIn('user_id', $userIds)
+            ->forOrganization($organization->id)
             ->whereBetween('created_at', [$start, $end])
             ->count();
 

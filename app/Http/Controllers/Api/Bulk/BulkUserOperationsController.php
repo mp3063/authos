@@ -138,7 +138,7 @@ class BulkUserOperationsController extends BaseController
             'action' => 'sometimes|string|in:assign,revoke,remove',
         ]);
 
-        $userIds = $request->input('user_ids');
+        $userIds = array_values(array_unique($request->input('user_ids')));
         $customRoleIds = $request->input('custom_roles', []);
         $action = $request->input('action', 'assign');
 
@@ -172,7 +172,7 @@ class BulkUserOperationsController extends BaseController
                         'failed' => count($userIds),
                         'success_rate' => 0,
                     ],
-                ], 'Bulk role assignment completed with all failures');
+                ], sprintf('Bulk role %s completed with all failures', $action === 'assign' ? 'assignment' : 'revocation'));
             }
 
             // Determine if we're using standard roles or custom roles
@@ -200,11 +200,11 @@ class BulkUserOperationsController extends BaseController
                 $failed[] = ['user_id' => $invalidId, 'reason' => 'User not found or not in organization'];
             }
 
-            $totalAssignments = count($request->input('user_ids'));
+            $totalAssignments = count($userIds);
             $successfulCount = count($successful);
             $failedCount = count($failed);
 
-            $actionText = $action === 'revoke' ? 'revoke' : 'assign';
+            $actionText = $action === 'assign' ? 'assign' : 'revoke';
             $message = sprintf(
                 'Bulk role %s completed: %d successful, %d failed',
                 $actionText,
@@ -216,9 +216,9 @@ class BulkUserOperationsController extends BaseController
             $jobId = (string) Str::uuid();
 
             // Create audit trail for bulk role assignment
-            foreach ($successful as $changed) {
+            foreach (array_diff(array_column($successful, 'user_id'), $result['unchanged']) as $changedUserId) {
                 AuthenticationLog::create([
-                    'user_id' => $changed['user_id'],
+                    'user_id' => $changedUserId,
                     'event' => 'bulk_role_assignment',
                     'ip_address' => request()->ip(),
                     'user_agent' => request()->userAgent(),
@@ -278,20 +278,31 @@ class BulkUserOperationsController extends BaseController
         try {
             $caller = $request->user();
             $deletedCount = 0;
+            $failed = [];
             foreach ($users as $user) {
                 if (! $caller->can('delete', $user)) {
+                    $failed[] = ['user_id' => $user->id, 'reason' => 'You are not allowed to delete this user'];
+
                     continue;
                 }
 
-                // Soft delete the user
-                $user->delete();
-                $deletedCount++;
+                $user->deletionReason = $request->input('reason');
+
+                try {
+                    $user->delete();
+                    $deletedCount++;
+                } catch (Exception $e) {
+                    report($e);
+                    $failed[] = ['user_id' => $user->id, 'reason' => 'Failed to delete this user'];
+                }
             }
 
             return $this->successResponse([
                 'deleted_count' => $deletedCount,
+                'failed_count' => count($failed),
+                'failed' => $failed,
                 'reason' => $request->input('reason'),
-            ], sprintf('Successfully deleted %d users', $deletedCount));
+            ], $failed === [] ? "Successfully deleted {$deletedCount} users" : sprintf('Deleted %d users, %d failed', $deletedCount, count($failed)));
         } catch (Exception $e) {
             report($e);
 

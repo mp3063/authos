@@ -63,31 +63,38 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
         $results = [
             'successful' => [],
             'failed' => [],
+            'unchanged' => [],
         ];
 
         $revocable = $action === 'assign' || $roles === [] ? new Collection : $this->userRoleService->manageableRoles($currentUser, $organization->id);
 
-        return DB::transaction(function () use ($users, $roles, $customRoleIds, $action, $organization, $currentUser, $revocable, &$results) {
-            foreach ($users as $user) {
-                try {
-                    if ($action === 'assign') {
-                        $this->assignRolesToUser($user, $roles, $customRoleIds, $organization, $currentUser);
-                    } elseif (! $this->revokeRolesFromUser($user, $roles, $customRoleIds, $revocable)) {
-                        $results['failed'][] = $this->formatErrorResult($user, 'This user holds none of these roles, or you may not revoke them');
+        foreach ($users as $user) {
+            try {
+                $changed = DB::transaction(fn (): bool => $action === 'assign'
+                    ? $this->assignRolesToUser($user, $roles, $customRoleIds, $organization, $currentUser)
+                    : $this->revokeRolesFromUser($user, $roles, $customRoleIds, $revocable));
+            } catch (Exception $e) {
+                report($e);
 
-                        continue;
-                    }
+                $results['failed'][] = $this->formatErrorResult($user, 'Failed to update roles for this user');
 
-                    $results['successful'][] = $this->formatUserResult($user);
-                } catch (Exception $e) {
-                    report($e);
-
-                    $results['failed'][] = $this->formatErrorResult($user, 'Failed to update roles for this user');
-                }
+                continue;
             }
 
-            return $results;
-        });
+            if (! $changed && $action !== 'assign') {
+                $results['failed'][] = $this->formatErrorResult($user, 'This user holds none of these roles, or you may not revoke them');
+
+                continue;
+            }
+
+            $results['successful'][] = $this->formatUserResult($user);
+
+            if (! $changed) {
+                $results['unchanged'][] = $user->id;
+            }
+        }
+
+        return $results;
     }
 
     /**
@@ -118,28 +125,24 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
             'failed' => [],
         ];
 
-        return DB::transaction(function () use ($users, $organization, $applicationIds, $revokeAllAccess, $currentUser, &$results, $options) {
-            foreach ($users as $user) {
-                try {
-                    if ($revokeAllAccess) {
-                        $this->revokeAllUserAccess($user, $organization);
-                    } else {
-                        $this->revokeSpecificUserAccess($user, $organization, $applicationIds);
-                    }
+        foreach ($users as $user) {
+            try {
+                DB::transaction(fn () => $revokeAllAccess
+                    ? $this->revokeAllUserAccess($user, $organization)
+                    : $this->revokeSpecificUserAccess($user, $organization, $applicationIds));
 
-                    $results['successful'][] = $this->formatUserResult($user);
-                } catch (Exception $e) {
-                    report($e);
+                $results['successful'][] = $this->formatUserResult($user);
+            } catch (Exception $e) {
+                report($e);
 
-                    $results['failed'][] = $this->formatErrorResult($user, 'Failed to revoke access for this user');
-                }
+                $results['failed'][] = $this->formatErrorResult($user, 'Failed to revoke access for this user');
             }
+        }
 
-            // Log bulk revocation activity
-            $this->logBulkRevocationActivity($organization, $currentUser, $results, $applicationIds, $revokeAllAccess, $options['reason'] ?? null);
+        // Log bulk revocation activity
+        $this->logBulkRevocationActivity($organization, $currentUser, $results, $applicationIds, $revokeAllAccess, $options['reason'] ?? null);
 
-            return $results;
-        });
+        return $results;
     }
 
     /**
@@ -181,24 +184,22 @@ class BulkOperationService extends BaseService implements BulkOperationServiceIn
     }
 
     /**
-     * Assign roles to a user
+     * Assign roles to a user; false when they already held all of them
      */
-    private function assignRolesToUser(User $user, array $roles, array $customRoleIds, Organization $organization, User $currentUser): void
+    private function assignRolesToUser(User $user, array $roles, array $customRoleIds, Organization $organization, User $currentUser): bool
     {
+        $assigned = 0;
+
         // Assign standard roles
         foreach ($roles as $role) {
-            $this->userRoleService->assignRole($user, (string) $this->organizationRole($currentUser, $organization, $role)->id);
+            $assigned += (int) $this->userRoleService->assignRole($user, (string) $this->organizationRole($currentUser, $organization, $role)->id);
         }
 
         // Assign custom roles
-        foreach ($customRoleIds as $customRoleId) {
-            $user->customRoles()->syncWithoutDetaching([
-                $customRoleId => [
-                    'granted_at' => now(),
-                    'granted_by' => $currentUser->id,
-                ],
-            ]);
-        }
+        $missing = array_diff($customRoleIds, $user->customRoles()->pluck('custom_roles.id')->all());
+        $user->customRoles()->attach($missing, ['granted_at' => now(), 'granted_by' => $currentUser->id]);
+
+        return $assigned > 0 || $missing !== [];
     }
 
     private function organizationRole(User $caller, Organization $organization, string $name): Role

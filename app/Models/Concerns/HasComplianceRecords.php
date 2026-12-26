@@ -52,6 +52,6 @@ trait HasComplianceRecords
 
     public function authenticationLogs(): HasManyThrough
     {
-        return $this->hasManyThrough(AuthenticationLog::class, User::class);
+        return $this->hasManyThrough(AuthenticationLog::class, User::class)->withTrashedParents();
     }
 }

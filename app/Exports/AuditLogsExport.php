@@ -11,7 +11,7 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class AuditLogsExport extends TextValueBinder implements FromCollection, WithCustomValueBinder, WithHeadings, WithMapping
 {
-    private const array COLUMNS = ['id', 'user_id', 'application_id', 'event', 'success', 'ip_address', 'user_agent', 'details', 'metadata', 'created_at', 'updated_at'];
+    private const array COLUMNS = ['id', 'user_id', 'application_id', 'event', 'success', 'ip_address', 'user_agent', 'details', 'metadata', 'created_at', 'updated_at', 'user_name', 'user_email'];
 
     public function __construct(private Collection $logs) {}
 
@@ -37,7 +37,7 @@ class AuditLogsExport extends TextValueBinder implements FromCollection, WithCus
         $values = $row->toArray();
 
         return SpreadsheetText::escapeRow(array_map(
-            fn (string $column): mixed => in_array($column, ['details', 'metadata'], true) && $values[$column] !== null ? json_encode($values[$column]) : $values[$column],
+            fn (string $column): mixed => in_array($column, ['details', 'metadata'], true) && $values[$column] !== null ? json_encode($values[$column]) : $values[$column] ?? null,
             self::COLUMNS,
         ));
     }

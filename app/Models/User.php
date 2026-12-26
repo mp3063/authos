@@ -48,6 +48,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
      */
     public $permissionsTeamId;
 
+    public ?string $deletionReason = null;
+
     protected $fillable = [
         'name',
         'email',
@@ -285,12 +287,19 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return ! $this->isDeactivated() && ($this->isSuperAdmin() || $this->hasOrganizationPermission('admin.access'));
     }
 
+    public function delete(): ?bool
+    {
+        return $this->getConnection()->transaction(fn (): ?bool => parent::delete());
+    }
+
     /**
      * Delete the account for good; its log entries, incidents and lockouts and the roles it made or granted stay without it.
      */
     public function forceDeleteKeepingTraces(): bool
     {
         return DB::transaction(function (): bool {
+            self::withTrashed()->whereKey($this->id)->lockForUpdate()->first();
+
             foreach ([AuthenticationLog::class, SecurityIncident::class, AccountLockout::class] as $trace) {
                 $trace::query()->where('user_id', $this->id)->update(['user_id' => null]);
             }

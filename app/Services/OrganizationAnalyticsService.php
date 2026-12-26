@@ -28,11 +28,8 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
         // Get date range based on period
         $dateRange = $this->getDateRangeForPeriod($period);
 
-        // Get users in the organization (using direct organization_id)
-        $userIds = User::where('organization_id', $organization->id)->pluck('id');
-
         // Get authentication logs for users in this organization
-        $authLogs = AuthenticationLog::whereIn('user_id', $userIds)
+        $authLogs = AuthenticationLog::query()->forOrganization($organization->id)
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']]);
 
         $successfulLogins = $authLogs->clone()->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)->count();
@@ -273,10 +270,7 @@ class OrganizationAnalyticsService extends BaseService implements OrganizationAn
      */
     private function getLoginTrends(Organization $organization, array $dateRange): array
     {
-        // Get users in the organization (using direct organization_id)
-        $userIds = User::where('organization_id', $organization->id)->pluck('id');
-
-        $trends = AuthenticationLog::whereIn('user_id', $userIds)
+        $trends = AuthenticationLog::query()->forOrganization($organization->id)
             ->whereBetween('created_at', [$dateRange['start'], $dateRange['end']])
             ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
             ->selectRaw('DATE(created_at) as date, COUNT(*) as count')

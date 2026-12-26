@@ -338,13 +338,13 @@ class MetricsCollectionService
             // Active users (logged in recently)
             $activeUsers24h = DB::table('authentication_logs')
                 ->where('created_at', '>=', now()->subDay())
-                ->where('success', true)
+                ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                 ->distinct('user_id')
                 ->count('user_id');
 
             $activeUsers7Days = DB::table('authentication_logs')
                 ->where('created_at', '>=', $last7Days)
-                ->where('success', true)
+                ->whereIn('event', AuthenticationLog::SUCCESSFUL_SIGN_INS)
                 ->distinct('user_id')
                 ->count('user_id');
 

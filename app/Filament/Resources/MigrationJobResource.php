@@ -20,7 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
+use PDOException;
 use UnitEnum;
 
 class MigrationJobResource extends Resource
@@ -188,10 +188,10 @@ class MigrationJobResource extends Resource
                 ->action(function (MigrationJob $record) {
                     try {
                         $record->rollback();
-                    } catch (QueryException) {
+                    } catch (PDOException) {
                         Notification::make()
                             ->title('Rollback failed')
-                            ->body("Migration #{$record->id} could not be rolled back because other records still reference what it created. Nothing was deleted.")
+                            ->body("Migration #{$record->id} could not be rolled back because the database refused it. Nothing was deleted.")
                             ->danger()
                             ->send();
 
