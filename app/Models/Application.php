@@ -62,20 +62,15 @@ class Application extends Model
         return $this->getConnection()->transaction(fn (): bool => parent::save($options));
     }
 
-    public function delete(): ?bool
-    {
-        return $this->getConnection()->transaction(fn (): ?bool => parent::delete());
-    }
-
     /**
      * Delete the application and keep its log entries without it.
      */
-    public function deleteKeepingTraces(): bool
+    public function delete(): ?bool
     {
-        return $this->getConnection()->transaction(function (): bool {
+        return $this->getConnection()->transaction(function (): ?bool {
             $this->authenticationLogs()->update(['application_id' => null]);
 
-            return (bool) $this->delete();
+            return parent::delete();
         });
     }
 
