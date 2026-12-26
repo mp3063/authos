@@ -216,9 +216,9 @@ class BulkUserOperationsController extends BaseController
             $jobId = (string) Str::uuid();
 
             // Create audit trail for bulk role assignment
-            foreach ($users as $user) {
+            foreach ($successful as $changed) {
                 AuthenticationLog::create([
-                    'user_id' => $user->id,
+                    'user_id' => $changed['user_id'],
                     'event' => 'bulk_role_assignment',
                     'ip_address' => request()->ip(),
                     'user_agent' => request()->userAgent(),

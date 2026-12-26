@@ -16,6 +16,7 @@ use App\Notifications\SecurityIncidentAlert;
 use App\Services\UserRoleService;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Integration\IntegrationTestCase;
@@ -88,6 +89,53 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
             ->assertOk();
 
         $this->assertContains($own->id, app(UserRoleService::class)->assignedRoleIds($member)->all());
+    }
+
+    #[Test]
+    public function a_bulk_revoke_by_a_super_admin_takes_away_the_global_role_of_the_same_name(): void
+    {
+        $global = Role::create(['name' => 'Night Shift', 'guard_name' => 'web', 'organization_id' => null]);
+        $own = $this->organization->createRole('Night Shift');
+        $holdsGlobal = $this->memberWithRoles($global->id);
+        $holdsBoth = $this->memberWithRoles($global->id, $own->id);
+
+        $this->bulkRevoke($this->createApiSuperAdmin(), [$holdsGlobal, $holdsBoth], 'Night Shift')
+            ->assertJsonPath('data.success_count', 2)
+            ->assertJsonPath('data.failed_count', 0);
+
+        $this->assertSame([], app(UserRoleService::class)->assignedRoleIds($holdsGlobal)->all());
+        $this->assertSame([], app(UserRoleService::class)->assignedRoleIds($holdsBoth)->all());
+    }
+
+    #[Test]
+    public function a_bulk_revoke_that_takes_nothing_away_is_reported_as_failed(): void
+    {
+        $global = Role::create(['name' => 'Night Shift', 'guard_name' => 'web', 'organization_id' => null]);
+        $own = $this->organization->createRole('Night Shift');
+        $holdsGlobal = $this->memberWithRoles($global->id);
+        $holdsOwn = $this->memberWithRoles($own->id);
+
+        $this->bulkRevoke($this->createUser(['organization_id' => $this->organization->id], 'Organization Owner'), [$holdsGlobal, $holdsOwn], 'Night Shift')
+            ->assertJsonPath('data.success_count', 1)
+            ->assertJsonPath('data.failed_count', 1)
+            ->assertJsonPath('data.failed.0.user_id', $holdsGlobal->id);
+
+        $this->assertSame([$global->id], app(UserRoleService::class)->assignedRoleIds($holdsGlobal)->all());
+        $this->assertSame([], app(UserRoleService::class)->assignedRoleIds($holdsOwn)->all());
+        $this->assertDatabaseMissing('authentication_logs', ['user_id' => $holdsGlobal->id, 'event' => 'bulk_role_assignment']);
+        $this->assertDatabaseHas('authentication_logs', ['user_id' => $holdsOwn->id, 'event' => 'bulk_role_assignment']);
+    }
+
+    #[Test]
+    public function a_bulk_revoke_leaves_a_role_whose_name_differs_in_case(): void
+    {
+        $named = $this->organization->createRole('Night Shift');
+        $other = $this->organization->createRole('night shift');
+        $member = $this->memberWithRoles($named->id, $other->id);
+
+        $this->bulkRevoke($this->createApiSuperAdmin(), [$member], 'Night Shift')->assertJsonPath('data.success_count', 1);
+
+        $this->assertSame([$other->id], app(UserRoleService::class)->assignedRoleIds($member)->all());
     }
 
     #[Test]
@@ -173,6 +221,26 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
             ->assertOk();
 
         $this->assertSame([$role->id], app(UserRoleService::class)->assignedRoleIds($member)->all());
+    }
+
+    private function memberWithRoles(int ...$roleIds): User
+    {
+        $member = User::factory()->create(['organization_id' => $this->organization->id]);
+        foreach ($roleIds as $roleId) {
+            app(UserRoleService::class)->assignRole($member, (string) $roleId);
+        }
+
+        return $member;
+    }
+
+    /**
+     * @param  list<User>  $members
+     */
+    private function bulkRevoke(User $caller, array $members, string $role): TestResponse
+    {
+        return $this->actingAsApiUserWithToken($caller)
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => array_column($members, 'id'), 'role' => $role, 'action' => 'revoke'])
+            ->assertOk();
     }
 
     private function organizationPermission(string $name): int

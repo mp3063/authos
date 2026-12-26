@@ -195,6 +195,22 @@ class UserRoleService
             ->first();
     }
 
+    /**
+     * Every role with this name that the caller may take from a member of the organization; other spellings count only when no name matches exactly.
+     *
+     * @return EloquentCollection<int, Role>
+     */
+    public function revocableRolesNamed(User $caller, ?int $organizationId, string $name): EloquentCollection
+    {
+        $roles = Role::query()
+            ->whereRaw('LOWER(name) = LOWER(?)', [$name])
+            ->where(fn (Builder $query) => $this->scopeToAssignableRoles($query, $caller, $organizationId))
+            ->get();
+        $exact = $roles->where('name', $name);
+
+        return $exact->isEmpty() ? $roles : $exact;
+    }
+
     public function canGrantRoleNamed(User $caller, ?int $organizationId, string $name): bool
     {
         return $this->grantableRole($caller, $organizationId, $name) !== null;
