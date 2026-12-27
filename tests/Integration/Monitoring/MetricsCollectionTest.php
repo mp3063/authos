@@ -192,6 +192,8 @@ class MetricsCollectionTest extends IntegrationTestCase
     #[Test]
     public function webhook_metrics_show_delivery_statistics(): void
     {
+        $this->travelTo(now()->midDay());
+
         // ARRANGE: Create webhooks and deliveries
         $webhook = Webhook::factory()->create([
             'organization_id' => $this->organization->id,
