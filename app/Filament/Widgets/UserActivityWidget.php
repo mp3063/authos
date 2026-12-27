@@ -51,7 +51,7 @@ class UserActivityWidget extends BaseWidget
 
     public static function canView(): bool
     {
-        return Filament::auth()->user()?->hasOrganizationPermission('users.read') === true;
+        return Filament::auth()->user()?->hasOrganizationPermission('auth_logs.read') === true;
     }
 
     private function scopedLogs(): Builder

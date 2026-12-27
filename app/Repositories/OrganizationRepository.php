@@ -78,55 +78,6 @@ class OrganizationRepository extends BaseRepository implements OrganizationRepos
     }
 
     /**
-     * Get organization analytics data
-     */
-    public function getAnalyticsData(Organization $organization, string $startDate, string $endDate): array
-    {
-        // User analytics using Eloquent relationships
-        $totalUsers = $organization->users()->count();
-        $activeUsers = $organization->users()->where('is_active', true)->count();
-        $newUsers = $organization->users()
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->count();
-
-        // Application analytics using Eloquent relationships
-        $totalApplications = $organization->applications()->count();
-        $activeApplications = $organization->applications()->where('is_active', true)->count();
-
-        // Authentication analytics using Eloquent relationships and collections
-        $authLogs = $organization->users()
-            ->with(['authenticationLogs' => function ($query) use ($startDate, $endDate) {
-                $query->whereBetween('created_at', [$startDate, $endDate]);
-            }])
-            ->get()
-            ->pluck('authenticationLogs')
-            ->flatten();
-
-        $totalLogins = $authLogs->count();
-        $successfulLogins = $authLogs->where('status', 'success')->count();
-        $failedLogins = $authLogs->where('status', 'failed')->count();
-        $uniqueUsers = $authLogs->pluck('user_id')->unique()->count();
-
-        return [
-            'users' => [
-                'total' => $totalUsers,
-                'active' => $activeUsers,
-                'new' => $newUsers,
-            ],
-            'applications' => [
-                'total' => $totalApplications,
-                'active' => $activeApplications,
-            ],
-            'authentication' => [
-                'total_logins' => $totalLogins,
-                'successful_logins' => $successfulLogins,
-                'failed_logins' => $failedLogins,
-                'unique_users' => $uniqueUsers,
-            ],
-        ];
-    }
-
-    /**
      * Get organization settings
      */
     public function getSettings(Organization $organization): array

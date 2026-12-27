@@ -2,16 +2,24 @@
 
 namespace Tests\Integration\Security;
 
+use App\Filament\Resources\AccountLockoutResource\Pages\ListAccountLockouts;
+use App\Filament\Resources\AccountLockoutResource\Pages\ViewAccountLockout;
 use App\Filament\Resources\AuthenticationLogResource\Pages\ListAuthenticationLogs;
+use App\Filament\Resources\SecurityIncidentResource\Pages\ListSecurityIncidents;
+use App\Filament\Resources\SecurityIncidentResource\Pages\ViewSecurityIncident;
+use App\Models\AccountLockout;
 use App\Models\AuditExport;
 use App\Models\AuthenticationLog;
 use App\Models\Organization;
+use App\Models\SecurityIncident;
 use App\Models\User;
 use App\Services\AuditExportService;
 use App\Services\ComplianceReportService;
 use App\Services\OrganizationReportingService;
+use App\Services\Security\AccountLockoutService;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -108,6 +116,40 @@ class DeletedMembersLogTest extends IntegrationTestCase
         $this->assertSame(1, $report['security_incidents']['failed_login_attempts']);
         $this->assertSame([3, 3], array_values(Arr::only($service->generateISO27001Report($this->organization)['audit_trail'], ['total_audit_records', 'records_in_period'])));
         $this->assertSame(3, $service->generateGDPRReport($this->organization)['data_access_logs']['total_access_logs']);
+    }
+
+    #[Test]
+    public function incidents_and_lockouts_of_deleted_members_show_the_name_and_no_link(): void
+    {
+        $incident = SecurityIncident::factory()->create(['user_id' => $this->member->id, 'organization_id' => $this->organization->id]);
+        $lockout = AccountLockout::factory()->active()->create(['user_id' => $this->member->id]);
+        $foreign = User::factory()->create(['organization_id' => Organization::factory()->create()->id]);
+        $foreignLockout = AccountLockout::factory()->active()->create(['user_id' => $foreign->id]);
+        $foreign->delete();
+        $this->actingAs($this->owner->fresh(), 'web');
+        $link = route('filament.admin.resources.users.view', $this->member);
+
+        Livewire::test(ListSecurityIncidents::class)->assertCanSeeTableRecords([$incident])->assertSee('Gone Member');
+        Livewire::test(ViewSecurityIncident::class, ['record' => $incident->getRouteKey()])->assertSee('Gone Member');
+        Livewire::test(ListAccountLockouts::class)->assertCanSeeTableRecords([$lockout])->assertCanNotSeeTableRecords([$foreignLockout])->assertSee('Gone Member')->assertDontSee($link);
+        Livewire::test(ViewAccountLockout::class, ['record' => $lockout->getRouteKey()])->assertSee('Gone Member')->assertDontSee($link);
+        $this->assertFalse($this->owner->can('view', $foreignLockout->fresh()));
+        $this->assertFalse($this->owner->can('update', $foreignLockout->fresh()));
+    }
+
+    #[Test]
+    public function a_deleted_member_gets_no_mail_when_a_lockout_ends(): void
+    {
+        Notification::fake();
+        AccountLockout::factory()->active()->create(['user_id' => $this->member->id, 'email' => $this->member->email]);
+        $service = app(AccountLockoutService::class);
+
+        $this->assertTrue($service->unlockAccount($this->member->email, 'admin'));
+        AccountLockout::factory()->create(['user_id' => $this->member->id, 'email' => $this->member->email, 'unlocked_at' => null, 'unlock_at' => now()->subMinute()]);
+        $service->unlockExpiredAccounts();
+
+        $this->assertSame(0, AccountLockout::whereNull('unlocked_at')->count());
+        Notification::assertNothingSent();
     }
 
     #[Test]

@@ -84,7 +84,7 @@ class AccountLockoutResource extends Resource
                 ->label('User')
                 ->searchable()
                 ->placeholder('N/A')
-                ->url(fn ($record) => $record->user ? route('filament.admin.resources.users.view', $record->user) : null),
+                ->url(fn ($record) => $record->user && ! $record->user->trashed() ? route('filament.admin.resources.users.view', $record->user) : null),
 
             TextColumn::make('ip_address')
                 ->searchable()

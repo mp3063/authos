@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Tests\Integration\IntegrationTestCase;
 
 class OneCopyOfEveryRoleTest extends IntegrationTestCase
@@ -219,6 +221,56 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
         $this->assertDatabaseHas('user_custom_roles', ['user_id' => $holder->id, 'custom_role_id' => $customRole->id, 'granted_by' => $granter->id]);
         $this->assertDatabaseHas('user_custom_roles', ['user_id' => $other->id, 'custom_role_id' => $customRole->id]);
         $this->assertSame([$other->id], AuthenticationLog::where('event', 'bulk_role_assignment')->pluck('user_id')->all());
+    }
+
+    #[Test]
+    public function a_role_change_that_cannot_be_recorded_does_not_happen(): void
+    {
+        [$unrecorded, $other] = [$this->memberWithRoles(), $this->memberWithRoles()];
+        AuthenticationLog::creating(fn (AuthenticationLog $entry) => $entry->user_id === $unrecorded->id ? throw new RuntimeException('log is down') : null);
+
+        $this->bulk($this->createApiSuperAdmin(), [$unrecorded, $other], 'Auditor', 'assign')
+            ->assertJsonPath('data.success_count', 1)
+            ->assertJsonPath('data.failed.*.user_id', [$unrecorded->id]);
+
+        $this->assertCount(0, app(UserRoleService::class)->assignedRoleIds($unrecorded));
+        $this->assertCount(1, app(UserRoleService::class)->assignedRoleIds($other));
+    }
+
+    #[Test]
+    #[TestWith([['abc']])]
+    #[TestWith([[['id'], ['id']]])]
+    #[TestWith([[null]])]
+    public function custom_roles_that_are_no_ids_are_refused(array $customRoles): void
+    {
+        $id = CustomRole::factory()->create(['organization_id' => $this->organization->id])->id;
+        array_walk_recursive($customRoles, function (mixed &$value) use ($id): void {
+            $value = $value === 'id' ? $id : $value;
+        });
+
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin())
+            ->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => [$this->memberWithRoles()->id], 'custom_roles' => $customRoles])
+            ->assertUnprocessable()->assertJsonValidationErrors('custom_roles.0');
+    }
+
+    #[Test]
+    public function custom_roles_given_twice_inactive_or_deleted_never_break_a_bulk_change(): void
+    {
+        [$active, $inactive, $deleted] = CustomRole::factory()->count(3)->create(['organization_id' => $this->organization->id, 'is_active' => true]);
+        $member = $this->memberWithRoles();
+        $member->customRoles()->attach([$active->id, $inactive->id], ['granted_at' => now()]);
+        $inactive->update(['is_active' => false]);
+        $deleted->delete();
+        $this->actingAsApiUserWithToken($this->createApiSuperAdmin());
+        $send = fn (string $action, array $ids): TestResponse => $this->postJson("/api/v1/organizations/{$this->organization->id}/bulk/assign-roles", ['user_ids' => [$member->id], 'custom_roles' => $ids, 'action' => $action]);
+
+        $send('assign', [$inactive->id])->assertUnprocessable()->assertJsonValidationErrors('custom_roles.0');
+        $send('assign', [$deleted->id])->assertUnprocessable()->assertJsonValidationErrors('custom_roles.0');
+        $send('revoke', [$inactive->id])->assertOk()->assertJsonPath('data.success_count', 1);
+        $send('revoke', [$active->id, $active->id])->assertOk()->assertJsonPath('data.success_count', 1);
+        $send('assign', [$active->id, "+{$active->id}"])->assertOk()->assertJsonPath('data.success_count', 1);
+
+        $this->assertSame([$active->id], $member->customRoles()->pluck('custom_roles.id')->all());
     }
 
     #[Test]

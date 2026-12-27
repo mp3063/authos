@@ -151,7 +151,7 @@ class AccountLockoutService
         ]);
 
         // Send notification to user
-        if ($lockout->user) {
+        if ($lockout->user && ! $lockout->user->trashed()) {
             try {
                 $lockout->user->notify(new AccountUnlockedNotification($lockout));
             } catch (\Exception $e) {
@@ -203,7 +203,7 @@ class AccountLockoutService
             ]);
 
             // Send notification
-            if ($lockout->user) {
+            if ($lockout->user && ! $lockout->user->trashed()) {
                 try {
                     $lockout->user->notify(new AccountUnlockedNotification($lockout));
                 } catch (\Exception $e) {

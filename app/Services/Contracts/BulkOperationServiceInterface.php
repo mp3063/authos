@@ -20,10 +20,5 @@ interface BulkOperationServiceInterface extends BaseServiceInterface
      *
      * @param  array<int, int|string>  $applicationIds
      */
-    public function bulkRevokeAccess(array $userIds, array $applicationIds, Organization $organization, User $caller): array;
-
-    /**
-     * Perform bulk user operations (activate, deactivate, delete)
-     */
-    public function bulkUserOperations(array $userIds, string $operation, Organization $organization): array;
+    public function bulkRevokeAccess(array $userIds, array $applicationIds, Organization $organization, User $caller, ?string $reason = null): array;
 }

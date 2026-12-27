@@ -246,6 +246,7 @@ class InvitationSignUpTest extends IntegrationTestCase
     #[Test]
     public function an_invitation_from_the_panel_is_mailed(): void
     {
+        $this->freezeTime();
         $this->actingAs($this->admin);
 
         Livewire::test(CreateInvitation::class)

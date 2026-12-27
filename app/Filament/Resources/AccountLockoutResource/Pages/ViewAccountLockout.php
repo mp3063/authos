@@ -95,7 +95,7 @@ class ViewAccountLockout extends ViewRecord
                     TextEntry::make('user.name')
                         ->label('User')
                         ->placeholder('N/A')
-                        ->url(fn ($record) => $record->user ? route('filament.admin.resources.users.view', $record->user) : null),
+                        ->url(fn ($record) => $record->user && ! $record->user->trashed() ? route('filament.admin.resources.users.view', $record->user) : null),
 
                     TextEntry::make('ip_address')
                         ->label('IP Address')
