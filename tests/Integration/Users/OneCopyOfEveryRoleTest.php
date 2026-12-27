@@ -268,7 +268,7 @@ class OneCopyOfEveryRoleTest extends IntegrationTestCase
         $send('assign', [$deleted->id])->assertUnprocessable()->assertJsonValidationErrors('custom_roles.0');
         $send('revoke', [$inactive->id])->assertOk()->assertJsonPath('data.success_count', 1);
         $send('revoke', [$active->id, $active->id])->assertOk()->assertJsonPath('data.success_count', 1);
-        $send('assign', [$active->id, $active->id])->assertOk()->assertJsonPath('data.success_count', 1);
+        $send('assign', [$active->id, "+{$active->id}"])->assertOk()->assertJsonPath('data.success_count', 1);
 
         $this->assertSame([$active->id], $member->customRoles()->pluck('custom_roles.id')->all());
     }

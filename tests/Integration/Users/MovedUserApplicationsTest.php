@@ -177,9 +177,8 @@ class MovedUserApplicationsTest extends IntegrationTestCase
         $this->actingAs($this->previousOwner);
 
         foreach ([Livewire::test(ListSecurityIncidents::class), Livewire::test(ViewSecurityIncident::class, ['record' => $incident->getRouteKey()])] as $page) {
-            foreach ([$page, $page->refresh()] as $shown) {
-                $shown->assertSee('Former member')->assertDontSee('Name after the move')->assertDontSee('after@example.com');
-            }
+            $page->assertSee('Former member')->assertDontSee('Name after the move')->assertDontSee('after@example.com');
+            $page->refresh()->assertSee('Former member')->assertDontSee('Name after the move')->assertDontSee('after@example.com');
         }
         Livewire::test(ListSecurityIncidents::class)->searchTable('Name after the move')->assertCanNotSeeTableRecords([$incident]);
     }

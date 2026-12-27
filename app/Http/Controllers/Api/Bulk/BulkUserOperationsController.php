@@ -143,7 +143,7 @@ class BulkUserOperationsController extends BaseController
         ]);
 
         $userIds = array_values(array_unique($request->input('user_ids')));
-        $customRoleIds = array_values(array_unique($request->input('custom_roles', [])));
+        $customRoleIds = array_values(array_unique(array_map(intval(...), $request->input('custom_roles', []))));
         $action = $request->input('action', 'assign');
 
         // Validate that all users belong to the organization (filter out invalid ones)
